@@ -6,6 +6,8 @@
   width: 100%;
   position: relative;
   overflow: hidden;
+  margin: 0;
+  margin-top: auto;
 
   // Subtle decorative top accent
   &::before {
@@ -210,6 +212,10 @@
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     color: rgba(255, 255, 255, 0.55);
     letter-spacing: 0.3px;
+  }
+
+  @media (max-width: 900px) {
+    padding-bottom: 72px; // Seamless maroon background behind mobile floating BottomNav
   }
 
   @media (max-width: 768px) {

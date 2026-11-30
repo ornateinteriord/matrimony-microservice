@@ -9,6 +9,8 @@ import {
   Chip,
   CircularProgress,
   useTheme,
+  Paper,
+  TextField,
   Button,
   Tooltip,
   IconButton
@@ -47,18 +49,22 @@ import {
   Verified,
   ContentCopy,
   WhatsApp,
-  Check
+  PersonAdd,
+  Check,
+  Link as LinkIcon,
+  Key
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { useGetPromoterDashboard } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
+import GenerateLoginLinkDialog from './GenerateLoginLinkDialog';
 
-const DashboardContent = () => {
+const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
   const navigate = useNavigate();
   const theme = useTheme();
   const decodedToken = TokenService.decodeToken();
-  const promoterId = decodedToken?.promoter_id || decodedToken?.username;
+  const promoterId = decodedToken?.promoter_id;
 
   const { data: dashboardData, isLoading } = useGetPromoterDashboard(promoterId);
 
@@ -74,13 +80,13 @@ const DashboardContent = () => {
     totalUsers: 0,
     activeUsers: 0,
     pendingUsers: 0,
-    freeUsers: 0,
     totalEarnings: 0,
     paidAmount: 0,
     pendingAmount: 0
   };
 
   const [copied, setCopied] = useState(false);
+  const [loginLinkDialogOpen, setLoginLinkDialogOpen] = useState(false);
   const promoCode = promoter?.promoter_id || promoterId || "";
   const referralLink = typeof window !== 'undefined' ? `${window.location.origin}/register?ref=${promoCode}` : "";
 
@@ -170,7 +176,7 @@ const DashboardContent = () => {
     {
       title: "My Total Earnings",
       value: `₹${Number(stats.totalEarnings ?? 0).toLocaleString()}`,
-      color: "#881337",
+      color: "#800000",
       icon: "AttachMoney",
     },
     {
@@ -193,7 +199,7 @@ const DashboardContent = () => {
         variant="h4" 
         gutterBottom 
         sx={{ 
-          color: '#881337',
+          color: '#800000',
           fontWeight: 'bold', 
           textAlign: { xs: 'start', md: 'center' },
           fontSize: { xs: '1.5rem', sm: '2rem' },
@@ -218,18 +224,18 @@ const DashboardContent = () => {
         <Card
           sx={{
             backgroundColor: '#fff1f2',
-            borderRadius: '8px',
-            boxShadow: '0 4px 12px rgba(136,19,55,0.08)',
-            border: '1px solid rgba(136,19,55,0.15)',
+            borderRadius: '12px',
+            boxShadow: '0 4px 12px rgba(128,0,0,0.08)',
+            border: '1px solid rgba(128,0,0,0.15)',
             flex: 1,
             minWidth: { xs: '100%', sm: '260px' },
           }}
         >
           <CardContent sx={{ textAlign: 'center', p: 2 }}>
-            <Typography variant="body1" sx={{ color: '#881337', fontWeight: 'bold' }}>
+            <Typography variant="body1" sx={{ color: '#800000', fontWeight: 'bold' }}>
               Promoter Plan
             </Typography>
-            <Typography variant="h5" sx={{ color: '#881337', fontWeight: 'bold', mt: 1 }}>
+            <Typography variant="h5" sx={{ color: '#800000', fontWeight: 'bold', mt: 1 }}>
               {promoter?.membership_type || "Partner"}
             </Typography>
           </CardContent>
@@ -279,43 +285,77 @@ const DashboardContent = () => {
             minWidth: { xs: '100%', sm: '260px' },
           }}
         >
-          <CardContent sx={{ textAlign: 'center', p: 2 }}>
-            <Typography variant="body1" sx={{ color: '#1565c0', fontWeight: 'bold' }}>
-              Account Info
-            </Typography>
-            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mt: 1 }}>
+          <CardContent
+            sx={{
+              p: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+              <Event color="primary" sx={{ mr: 1 }} />
+              <Typography variant="body1" sx={{ color: '#1565c0', fontWeight: 'bold' }}>
+                Account Info
+              </Typography>
+            </Box>
+
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: 'center',
+                gap: 1.5,
+                mt: 0.5,
+              }}
+            >
               <Chip
-                label={`Joined: ${promoter?.registration_date || "N/A"}`}
-                size="small"
-                variant="outlined"
+                label={`Joined: ${promoter?.registration_date || "Active"}`}
                 color="primary"
-                sx={{ fontSize: '0.8rem' }}
+                variant="outlined"
+                sx={{
+                  fontWeight: 'bold',
+                  borderWidth: 2,
+                  fontSize: '0.85rem',
+                }}
               />
               <Chip
-                label={promoter?.status?.toUpperCase() || "ACTIVE"}
-                size="small"
-                color={promoter?.status === 'active' ? 'success' : 'default'}
-                sx={{ fontWeight: 'bold', fontSize: '0.75rem' }}
+                label={promoter?.status ? promoter.status.toUpperCase() : "ACTIVE"}
+                color="success"
+                variant="filled"
+                sx={{
+                  fontWeight: 'bold',
+                  fontSize: '0.85rem',
+                }}
               />
             </Box>
           </CardContent>
         </Card>
       </Box>
 
-      {/* Referral Link Action Card */}
+      {/* Referral Link */}
       <Card
         sx={{
-          mt: 3,
-          p: 2.5,
           borderRadius: '12px',
-          backgroundColor: '#ffffff',
           boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
           border: '1px solid #e2e8f0',
+          backgroundColor: '#ffffff',
+          my: 2.5,
+          p: { xs: 2, sm: 2.5 },
         }}
       >
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: 'space-between', gap: 2 }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            alignItems: { xs: 'flex-start', md: 'center' },
+            justifyContent: 'space-between',
+            gap: 2,
+          }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
               Your Referral Link
             </Typography>
             <Typography
@@ -382,7 +422,92 @@ const DashboardContent = () => {
             >
               Add User
             </Button>
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() => setLoginLinkDialogOpen(true)}
+              startIcon={<Key />}
+              sx={{
+                background: 'linear-gradient(135deg, #800000 0%, #991B1B 100%)',
+                color: '#fff',
+                textTransform: 'none',
+                fontWeight: 600,
+                borderRadius: '8px',
+                px: 2,
+                '&:hover': { background: 'linear-gradient(135deg, #660000 0%, #800000 100%)' },
+              }}
+            >
+              Generate User Login Link
+            </Button>
           </Box>
+        </Box>
+      </Card>
+
+      {/* Quick Assisted Login Card */}
+      <Card
+        sx={{
+          borderRadius: '12px',
+          boxShadow: '0 2px 8px rgba(128,0,0,0.06)',
+          border: '1.5px solid rgba(212, 175, 55, 0.4)',
+          backgroundColor: '#FFFDF9',
+          my: 2,
+          p: { xs: 2, sm: 2.2 },
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            alignItems: { xs: 'flex-start', md: 'center' },
+            justifyContent: 'space-between',
+            gap: 2,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #800000 0%, #991B1B 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#D4AF37',
+                flexShrink: 0,
+              }}
+            >
+              <Key />
+            </Box>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#800000' }}>
+                Assisted 1-Click Login Link Generator
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#4b5563', fontSize: '0.85rem' }}>
+                Help non-tech-savvy users log in directly without entering credentials. Generates a secure, 15-day single-use link.
+              </Typography>
+            </Box>
+          </Box>
+
+          <Button
+            variant="contained"
+            onClick={() => setLoginLinkDialogOpen(true)}
+            startIcon={<Key />}
+            sx={{
+              background: 'linear-gradient(135deg, #800000 0%, #991B1B 100%)',
+              color: '#FFFDF9',
+              textTransform: 'none',
+              fontWeight: 700,
+              borderRadius: '8px',
+              px: 2.5,
+              py: 1,
+              whiteSpace: 'nowrap',
+              boxShadow: '0 4px 12px rgba(128,0,0,0.25)',
+              '&:hover': { background: 'linear-gradient(135deg, #660000 0%, #800000 100%)' },
+            }}
+          >
+            Generate Login Link
+          </Button>
         </Box>
       </Card>
 
@@ -393,7 +518,7 @@ const DashboardContent = () => {
         variant="h5" 
         gutterBottom 
         sx={{ 
-          color: '#881337', 
+          color: '#800000', 
           fontWeight: 'bold', 
           mb: 3,
           textAlign: 'center',
@@ -497,6 +622,12 @@ const DashboardContent = () => {
           ))}
         </Box>
       )}
+
+      {/* Dialog for Generating One-Time User Login Link */}
+      <GenerateLoginLinkDialog
+        open={loginLinkDialogOpen}
+        onClose={() => setLoginLinkDialogOpen(false)}
+      />
     </>
   );
 };

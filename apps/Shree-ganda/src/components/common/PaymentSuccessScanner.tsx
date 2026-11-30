@@ -121,19 +121,22 @@ const PaymentSuccessScanner = ({ open, onClose, userType, buttonText }) => {
               src={ScannerImg}
               alt="Payment Scanner - Shreeganda Enterprises"
               sx={{
-                width: "100%",
-                maxWidth: "300px",
-                maxHeight: { xs: "200px", md: "300px" },
+                width: { xs: "220px", sm: "250px", md: "270px" },
+                height: { xs: "220px", sm: "250px", md: "270px" },
+                aspectRatio: "1 / 1",
                 objectFit: "contain",
-                borderRadius: "8px",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                display: 'block',
-                margin: '0 auto'
+                bgcolor: "#ffffff",
+                p: 1,
+                borderRadius: "12px",
+                border: "1px solid #e5e7eb",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                display: "block",
+                margin: "0 auto",
               }}
             />
             <Box sx={{ mt: 1.5, px: 2, py: 0.8, bgcolor: '#f3f4f6', borderRadius: '6px', border: '1px solid #e5e7eb', width: '100%', maxWidth: '280px', textAlign: 'center' }}>
               <Typography variant="body2" sx={{ color: '#374151', fontWeight: 700, fontSize: '0.85rem' }}>
-                UPI Name: <span style={{ color: '#b91c1c' }}>Shreeganda Enterprises</span>
+                UPI Name: <span style={{ color: '#b91c1c' }}>Ornate Interior Decor</span>
               </Typography>
             </Box>
             <Typography variant="body2" sx={{ mt: 1, textAlign: "center", color: '#6b7280', fontSize: '0.85rem', display: { xs: 'none', md: 'block' } }}>

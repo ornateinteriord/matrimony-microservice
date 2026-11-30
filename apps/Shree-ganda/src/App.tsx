@@ -75,6 +75,12 @@ const PreWelcome = lazy(() => import('./components/PreWelcome/PreWelcome'));
 const PromoterLogin = lazy(() => import('./components/PromotersDash/Auth/PromoterLogin'));
 const PromoterRegister = lazy(() => import('./components/PromotersDash/Auth/PromoterRegister'));
 const MyReferrals = lazy(() => import('./components/PromotersDash/myReferals/MyReferrals'));
+const AssistancePending = lazy(() => import('./components/PromotersDash/myReferals/AssistancePending'));
+const AssistanceSuccess = lazy(() => import('./components/PromotersDash/myReferals/AssistanceSuccess'));
+const SentInterests = lazy(() => import('./components/PromotersDash/UserInterests/SentInterests'));
+const ReceivedInterests = lazy(() => import('./components/PromotersDash/UserInterests/ReceivedInterests'));
+const SearchProfiles = lazy(() => import('./components/PromotersDash/SearchProfiles/SearchProfiles'));
+const PromoterImageVerification = lazy(() => import('./components/PromotersDash/ImageVerification/PromoterImageVerification'));
 
 export const LoadingComponent = () => {
   return (
@@ -164,6 +170,12 @@ const App = () => {
                     <Route path="expired" element={<Expired />} />
                     <Route path="inactive" element={<InActive />} />
                     <Route path="team-users" element={<TeamUsers />} />
+                    <Route path="assistance-pending" element={<AssistancePending />} />
+                    <Route path="assistance-success" element={<AssistanceSuccess />} />
+                    <Route path="interests/sent" element={<SentInterests />} />
+                    <Route path="interests/received" element={<ReceivedInterests />} />
+                    <Route path="search-profiles" element={<SearchProfiles />} />
+                    <Route path="image-verification" element={<PromoterImageVerification />} />
                   </Route>
                 </Route>
 

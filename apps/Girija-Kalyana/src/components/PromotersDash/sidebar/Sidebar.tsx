@@ -1,129 +1,268 @@
-import React from "react";
-import DynamicSidebar from "../../common/DynamicSidebar";
-import { SidebarConfig, NavItemConfig } from "../../../types/navigation";
+import React, { useState } from 'react';
+import {
+  Box,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Collapse,
+  Drawer,
+  Toolbar,
+} from '@mui/material';
+import {
+  Dashboard,
+  Person,
+  Share,
+  Search,
+  ManageSearch,
+  ImageSearch,
+  TrendingUp,
+  ArrowDropDown as ArrowDropDownIcon,
+  Pending,
+  CheckCircle,
+  TimerOff,
+  Groups,
+  HowToReg,
+  SupportAgent,
+  Autorenew,
+  Send,
+  Inbox,
+  AttachMoney,
+  AccountBalanceWallet,
+  Favorite,
+  GroupAdd,
+  PersonOff,
+  PendingActions,
+  TaskAlt,
+  Event,
+  Settings,
+  Lock,
+  Notifications,
+  Email,
+  Logout,
+} from '@mui/icons-material';
+import { useNavigate, useLocation } from 'react-router-dom';
+import defaultSidebarData, { promoterSidebarConfig } from './data';
+import TokenService from '../../token/tokenService';
 
-export interface PromoterSidebarProps {
-  isMobile: boolean;
-  open: boolean;
-  toggleDrawer: () => void;
-  sidebarData?: any;
+interface SidebarProps {
+  isMobile?: boolean;
+  open?: boolean;
+  toggleDrawer?: () => void;
+  sidebarData?: typeof defaultSidebarData;
+  onLogout?: () => void;
 }
 
-const defaultPromoterConfig: SidebarConfig = {
-  brandTitle: "Girija Kalyana",
-  homePath: "/PromotAdmin",
-  items: [
-    {
-      id: "dashboard",
-      title: "Dashboard",
-      path: "/PromotAdmin",
-      icon: "Dashboard",
-    },
-    {
-      id: "profile",
-      title: "My Profile",
-      path: "/PromotAdmin/profilepage",
-      icon: "Person",
-    },
-    {
-      id: "refer",
-      title: "Refer",
-      path: "/PromotAdmin/refer",
-      icon: "Share",
-    },
-    {
-      id: "my-referrals",
-      title: "My Referrals",
-      path: "/PromotAdmin/my-referrals",
-      icon: "Groups",
-    },
-    {
-      id: "assistance-services",
-      title: "Assistance Services",
-      path: "/PromotAdmin/pending",
-      icon: "SupportAgent",
-      children: [
-        {
-          id: "pending-assistance",
-          title: "Pending",
-          path: "/PromotAdmin/pending",
-          icon: "Pending",
-        },
-        {
-          id: "success-assistance",
-          title: "Success",
-          path: "/PromotAdmin/success",
-          icon: "CheckCircle",
-        },
-      ],
-    },
-    {
-      id: "team-users",
-      title: "Team Users",
-      path: "/PromotAdmin/team-users",
-      icon: "Groups",
-    },
-    {
-      id: "expired",
-      title: "Expired Referrals",
-      path: "/PromotAdmin/expired",
-      icon: "TimerOff",
-    },
-    {
-      id: "inactive",
-      title: "Inactive Referrals",
-      path: "/PromotAdmin/inactive",
-      icon: "Person",
-    },
-    {
-      id: "logout",
-      title: "Logout",
-      path: "/",
-      icon: "Logout",
-    },
-  ],
-};
-
-const Sidebar: React.FC<PromoterSidebarProps> = ({
-  isMobile,
-  open,
+const Sidebar: React.FC<SidebarProps> = ({
+  isMobile = false,
+  open = true,
   toggleDrawer,
-  sidebarData,
+  sidebarData = defaultSidebarData,
+  onLogout,
 }) => {
-  // Convert custom sidebarData to SidebarConfig if provided
-  const config: SidebarConfig = React.useMemo(() => {
-    if (!sidebarData?.menuItems) return defaultPromoterConfig;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
-    const items: NavItemConfig[] = sidebarData.menuItems.map(
-      (m: any, idx: number) => ({
-        id: `item-${idx}-${m.text.toLowerCase().replace(/\s+/g, "-")}`,
-        title: m.text,
-        path: m.path || "",
-        icon: m.icon || "ChevronRight",
-        children: m.subItems?.map((s: any, sIdx: number) => ({
-          id: `sub-${idx}-${sIdx}-${s.text.toLowerCase().replace(/\s+/g, "-")}`,
-          title: s.text,
-          path: s.path || `/PromotAdmin/${s.text.toLowerCase().replace(/\s+/g, "-")}`,
-          icon: "ChevronRight",
-        })),
-      })
-    );
+  const handleLogoutAction = () => {
+    if (isMobile && toggleDrawer) {
+      toggleDrawer();
+    }
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    TokenService.removeToken();
+    localStorage.removeItem('promoter_token');
+    window.dispatchEvent(new window.Event('storage'));
+    navigate('/', { replace: true });
+  };
 
-    return {
-      brandTitle: sidebarData.title?.trim() || "Girija Kalyana",
-      homePath: "/PromotAdmin",
-      items,
+  const handleItemClick = (text: string, hasSubItems = false, path?: string) => {
+    if (text.toLowerCase() === 'logout') {
+      handleLogoutAction();
+      return;
+    }
+    if (hasSubItems) {
+      setOpenSubmenus((prev) => ({
+        ...prev,
+        [text]: !prev[text],
+      }));
+    } else if (path) {
+      navigate(path);
+      if (isMobile && toggleDrawer) {
+        toggleDrawer();
+      }
+    }
+  };
+
+  const handleSubItemClick = (parentText: string, subItem: { text: string; path?: string }) => {
+    if (subItem.path) {
+      navigate(subItem.path);
+      if (isMobile && toggleDrawer) {
+        toggleDrawer();
+      }
+    }
+  };
+
+  const getIconComponent = (iconName: string, props = {}) => {
+    const iconComponents: Record<string, React.ComponentType<any>> = {
+      Logout,
+      Dashboard,
+      Person,
+      Share,
+      Search,
+      ManageSearch,
+      ImageSearch,
+      TrendingUp,
+      ArrowDropDown: ArrowDropDownIcon,
+      Pending,
+      CheckCircle,
+      TimerOff,
+      Groups,
+      HowToReg,
+      SupportAgent,
+      Autorenew,
+      Send,
+      Inbox,
+      AttachMoney,
+      AccountBalanceWallet,
+      Favorite,
+      GroupAdd,
+      PersonOff,
+      PendingActions,
+      TaskAlt,
+      Event,
+      Settings,
+      Lock,
+      Notifications,
+      Email,
     };
-  }, [sidebarData]);
+
+    const IconComponent = iconComponents[iconName];
+    return IconComponent ? <IconComponent {...props} /> : null;
+  };
+
+  const isPathActive = (path?: string) => {
+    if (!path) return false;
+    return location.pathname === path;
+  };
+
+  const renderSubItems = (subItems: { text: string; path?: string }[], parentText: string) => (
+    <Collapse in={openSubmenus[parentText]} timeout="auto" unmountOnExit>
+      <List component="div" disablePadding>
+        {subItems.map((item, index) => {
+          const active = isPathActive(item.path);
+          return (
+            <ListItem key={index} disablePadding sx={{ my: 0.25 }}>
+              <ListItemButton
+                onClick={() => handleSubItemClick(parentText, item)}
+                sx={{
+                  pl: 4,
+                  py: 0.6,
+                  borderRadius: '4px',
+                  mx: 1,
+                  backgroundColor: active ? 'rgba(212, 175, 55, 0.2)' : 'transparent',
+                  borderLeft: active ? '3px solid #D4AF37' : '3px solid transparent',
+                  color: active ? '#D4AF37' : '#FFFFFF',
+                  '&:hover': {
+                    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+                    color: '#D4AF37',
+                  },
+                }}
+              >
+                <ListItemText
+                  primary={item.text}
+                  sx={{
+                    color: 'inherit',
+                  }}
+                  primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: active ? 700 : 500 }}
+                />
+              </ListItemButton>
+            </ListItem>
+          );
+        })}
+      </List>
+    </Collapse>
+  );
 
   return (
-    <DynamicSidebar
-      config={config}
-      isOpen={open}
+    <Drawer
+      variant={isMobile ? 'temporary' : 'persistent'}
+      open={open}
       onClose={toggleDrawer}
-      variant={isMobile ? "temporary" : "permanent"}
-      width={240}
-    />
+      sx={{
+        width: 250,
+        flexShrink: 0,
+        '& .MuiDrawer-paper': {
+          width: 250,
+          boxSizing: 'border-box',
+          backgroundColor: '#1E040A',
+          color: '#FFFFFF',
+          borderRight: '1px solid rgba(212, 175, 55, 0.2)',
+        },
+      }}
+    >
+      <Toolbar />
+      <Box sx={{ overflow: 'auto', py: 1 }}>
+        <List sx={{ mt: '10px' }}>
+          {sidebarData.menuItems.map((item, index) => {
+            const hasSub = Boolean(item.subItems && item.subItems.length > 0);
+            const active = isPathActive(item.path);
+            const isOpen = Boolean(openSubmenus[item.text]);
+
+            return (
+              <Box key={index}>
+                <ListItem disablePadding sx={{ my: 0.3 }}>
+                  <ListItemButton
+                    onClick={() => handleItemClick(item.text, hasSub, item.path)}
+                    sx={{
+                      cursor: 'pointer',
+                      px: 2,
+                      py: 0.9,
+                      mx: 1,
+                      borderRadius: '6px',
+                      backgroundColor: active ? 'rgba(212, 175, 55, 0.2)' : 'transparent',
+                      borderLeft: active ? '3px solid #D4AF37' : '3px solid transparent',
+                      color: active ? '#D4AF37' : '#FFFFFF',
+                      '&:hover': {
+                        backgroundColor: 'rgba(212, 175, 55, 0.12)',
+                        color: '#D4AF37',
+                      },
+                    }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 35, color: active ? '#D4AF37' : 'rgba(255, 255, 255, 0.85)' }}>
+                      {getIconComponent(item.icon)}
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={item.text}
+                      sx={{ color: 'inherit' }}
+                      primaryTypographyProps={{ fontSize: '0.95rem', fontWeight: active ? 700 : 500 }}
+                    />
+                    {hasSub && (
+                      <ArrowDropDownIcon
+                        sx={{
+                          color: active ? '#D4AF37' : '#FFFFFF',
+                          transform: isOpen ? 'rotate(180deg)' : 'none',
+                          transition: 'transform 0.3s',
+                        }}
+                      />
+                    )}
+                  </ListItemButton>
+                </ListItem>
+
+                {hasSub && item.subItems && (
+                  <Box sx={{ ml: 1 }}>
+                    {renderSubItems(item.subItems, item.text)}
+                  </Box>
+                )}
+              </Box>
+            );
+          })}
+        </List>
+      </Box>
+    </Drawer>
   );
 };
 

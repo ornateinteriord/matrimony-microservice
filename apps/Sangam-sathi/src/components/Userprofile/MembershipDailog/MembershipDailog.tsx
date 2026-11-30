@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -19,6 +19,7 @@ import {
 import { AiOutlineClose } from "react-icons/ai";
 import { CheckCircle } from "@mui/icons-material";
 import { membershipOptions } from "../../../assets/memberShipOptions/MemberShipPlans";
+import PaymentSuccessScanner from "../../common/PaymentSuccessScanner";
 
 const MembershipDialog = ({
   open,
@@ -29,8 +30,27 @@ const MembershipDialog = ({
 }: any) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const [internalScannerOpen, setInternalScannerOpen] = useState(false);
+  const [internalPlan, setInternalPlan] = useState<any>(null);
+
+  const handlePlanClick = (plan: any) => {
+    if (onSelectPlan) {
+      onSelectPlan(plan);
+      return;
+    }
+    setInternalPlan(plan);
+    setInternalScannerOpen(true);
+    if (onClose) onClose();
+  };
+
+  const handleInternalScannerClose = () => {
+    setInternalScannerOpen(false);
+    setInternalPlan(null);
+    if (onConfirm) onConfirm();
+  };
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={onClose}
@@ -186,7 +206,7 @@ const MembershipDialog = ({
                       borderRadius: 2,
                       boxShadow: 2,
                     }}
-                    onClick={() => onSelectPlan(plan)}
+                    onClick={() => handlePlanClick(plan)}
                   >
                     Get Started
                   </Button>
@@ -228,6 +248,15 @@ const MembershipDialog = ({
   </Button>
       </DialogActions>
     </Dialog>
+
+    <PaymentSuccessScanner
+      open={internalScannerOpen}
+      onClose={handleInternalScannerClose}
+      onSubmitSuccess={handleInternalScannerClose}
+      userType={internalPlan?.name || "Premium Plan"}
+      buttonText="Submit"
+    />
+    </>
   );
 };
 

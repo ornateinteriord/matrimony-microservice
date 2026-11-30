@@ -31,40 +31,67 @@ export const useSignupMutation = ()=>{
         }
       },
       onError: (error) => {
-        toast.error(error.response.data.message);
+        toast.error(extractErrorMessage(error, "Signup failed. Please try again."));
       },
     });
 }
+
+export const extractErrorMessage = (error: any, defaultMsg = "An error occurred. Please try again.") => {
+  const data = error?.response?.data;
+  if (typeof data === "string" && data.trim()) return data;
+  if (data?.message) return data.message;
+  if (data?.error?.message) return data.error.message;
+  if (typeof data?.error === "string") return data.error;
+  if (data?.msg) return data.msg;
+
+  const status = error?.response?.status;
+  if (status === 400) return "Invalid username or password. Please try again.";
+  if (status === 401) return "Incorrect password. Please try again.";
+  if (status === 403) return "Member under pending approval by admin.";
+  if (status === 404) return "Account not found. Please check your credentials.";
+  if (status >= 500) return "Server error. Please try again later.";
+
+  if (error?.message && !error.message.includes("status code")) {
+    return error.message;
+  }
+
+  return defaultMsg;
+};
 
 export const useLoginMutation = () => {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: async (data) => {
+    mutationFn: async (data: any) => {
       return await post("/api/auth/login", data);
     },
 
-    onSuccess: (response) => {
+    onSuccess: (response: any) => {
       if (response?.success && response?.token) {
         TokenService.setToken(response.token);
         window.dispatchEvent(new Event("storage")); 
 
         const userStatus = response?.user?.status;
         const role = TokenService.getRole();
+        const roleLower = role?.toString().trim().toLowerCase();
 
-        if (role === "promoter") {
-          navigate("/promoter/dashboard");
+        toast.success(response.message || "Logged in successfully");
+
+        if (roleLower === "promoter") {
+          navigate("/PromotAdmin");
+        } else if (roleLower === "admin") {
+          navigate("/admin/dashboard");
         } else if (userStatus === "active") {
           navigate("/user/userDashboard");
         } else {
           navigate("/activation-pending");
         }
       } else if (response?.success === false) {
-        toast.error(response?.message);
+        toast.error(response?.message || "Login failed");
       }
     },
-    onError: (error) => {
-      toast.error(error?.response?.data?.message || "An error occurred during login");
+    onError: (error: any) => {
+      toast.error(extractErrorMessage(error, "An error occurred during login"));
     },
   });
 };
@@ -105,6 +132,55 @@ export const useGetRecentRegisters = () => {
     queryFn: async () => {
       const response = await get("/api/auth/recentregisters");
       return response;
+    },
+  });
+};
+
+export const useGenerateLoginLinkMutation = () => {
+  return useMutation<any, any, { username: string; password: string }>({
+    mutationFn: async (data: { username: string; password: string }) => {
+      return await post("/api/promoter/generate-login-link", data);
+    },
+    onSuccess: (response) => {
+      if (response?.success) {
+        toast.success(response.message || "Login link generated successfully!");
+      }
+    },
+    onError: (error) => {
+      const errorMsg = extractErrorMessage(
+        error,
+        "Failed to generate login link. Please check credentials."
+      );
+      toast.error(errorMsg);
+    },
+  });
+};
+
+export const useMagicLoginMutation = () => {
+  const navigate = useNavigate();
+
+  return useMutation<any, any, { token: string }>({
+    mutationFn: async (data: { token: string }) => {
+      return await post("/api/auth/magic-login", data);
+    },
+    onSuccess: (response) => {
+      if (response?.success && response?.token) {
+        TokenService.setToken(response.token);
+        window.dispatchEvent(new Event("storage"));
+
+        const role = TokenService.getRole();
+        toast.success(response.message || "Logged in successfully!");
+
+        const roleLower = role?.toString().trim().toLowerCase();
+
+        if (roleLower === "promoter") {
+          navigate("/PromotAdmin");
+        } else if (roleLower === "admin") {
+          navigate("/admin/dashboard");
+        } else {
+          navigate("/user/userDashboard");
+        }
+      }
     },
   });
 };

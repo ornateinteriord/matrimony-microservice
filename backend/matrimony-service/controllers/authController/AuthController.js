@@ -7,14 +7,31 @@ const { sendMail } = require("../../utils/EmailService");
 const { generateOTP, storeOTP, verifyOTP } = require("../../utils/OtpService");
 const { FormatDate } = require("../../utils/DateFormate");
 const PromotersModel = require("../../models/promoters/Promoters");
+const AdminModel = require("../../models/Admin");
 const { getWelcomeMessage, getResetPasswordMessage, getPostResetPasswordMessage } = require("../../utils/EmailMessages");
 const { detectPlatform } = require("../../utils/common");
 const { creditPromoterOnAdminAction } = require("../payment.controller");
 const { handleControllerError } = require("../../utils/errorHandler");
+const {
+  generateNextUserIdentifiers,
+  getNextTransactionId,
+  formatRefNo,
+  isSequenceDuplicateError,
+} = require("../../utils/generator");
 
 const signUp = async (req, res) => {
   try {
-    const { username, password, user_role, status, ...otherDetails } = req.body;
+    const {
+      username,
+      password,
+      user_role,
+      status,
+      _id: _ignoredId,
+      user_id: _ignoredUserId,
+      ref_no: _ignoredRefNo,
+      registration_no: _ignoredRegNo,
+      ...otherDetails
+    } = req.body;
 
     // Process Full Name splitting and synchronization
     const rawFullName = (otherDetails.full_name || otherDetails.fullname || otherDetails.name || "").trim();
@@ -90,9 +107,7 @@ const signUp = async (req, res) => {
           const TransactionModel = require("../../models/Transaction");
           const existingTxn = await TransactionModel.findOne({ registration_no: existingUser.ref_no });
           if (!existingTxn) {
-            const lastTrans = await TransactionModel.findOne({}).sort({ transaction_id: -1, transcation_id: -1 }).lean();
-            const lastId = lastTrans?.transaction_id || lastTrans?.transcation_id || 0;
-            const nextId = Number(lastId) + 1;
+            const nextId = await getNextTransactionId(TransactionModel);
             let finalAmount = user_role === "PremiumUser" ? 999 : 799;
 
             const retryOrderNo = `ORD_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`;
@@ -134,52 +149,11 @@ const signUp = async (req, res) => {
       return res.status(409).json({ success: false, message: "Username already exists" });
     }
 
-    // Calculate candidateUserId and candidateRefNo with collision verification
-    // 1. Determine highest existing user_id
-    const maxUserById = await UserModel.findOne({ user_id: { $type: "number" } })
-      .sort({ user_id: -1 })
-      .select({ user_id: 1 })
-      .lean();
-    let candidateUserId = (maxUserById && !isNaN(maxUserById.user_id)) ? maxUserById.user_id + 1 : 1;
-
-    // 2. Determine highest existing S-number in ref_no or registration_no
-    const maxUserByRef = await UserModel.findOne({ ref_no: /^S\d+/ })
-      .sort({ ref_no: -1 })
-      .select({ ref_no: 1 })
-      .lean();
-    let candidateNum = candidateUserId;
-    if (maxUserByRef && maxUserByRef.ref_no) {
-      const extracted = parseInt(String(maxUserByRef.ref_no).replace(/\D/g, ''));
-      if (!isNaN(extracted) && extracted >= candidateNum) {
-        candidateNum = extracted + 1;
-      }
-    }
-    let candidateRefNo = `S${String(candidateNum).padStart(4, "0")}`;
-
-    // Loop until both candidateUserId and candidateRefNo are guaranteed unique
-    let hasCollision = true;
-    let attempts = 0;
-    while (hasCollision && attempts < 500) {
-      attempts++;
-      const existing = await UserModel.findOne({
-        $or: [
-          { user_id: candidateUserId },
-          { ref_no: candidateRefNo },
-          { registration_no: candidateRefNo }
-        ]
-      }).select({ _id: 1, user_id: 1, ref_no: 1 }).lean();
-
-      if (!existing) {
-        hasCollision = false;
-      } else {
-        if (existing.user_id === candidateUserId) candidateUserId++;
-        candidateNum++;
-        candidateRefNo = `S${String(candidateNum).padStart(4, "0")}`;
-      }
-    }
-
-    let newUserId = candidateUserId;
-    let newRefNo = candidateRefNo;
+    // Calculate next unique user_id and ref_no/registration_no (numeric sort, checks user_tbl & legacy registration_tbl)
+    const initialIds = await generateNextUserIdentifiers(UserModel);
+    let newUserId = initialIds.userId;
+    let candidateNum = initialIds.sequenceNum;
+    let newRefNo = initialIds.refNo;
 
     // For new users, set initial status to Pending
     const userStatus = status || "Pending";
@@ -193,11 +167,14 @@ const signUp = async (req, res) => {
       : "FreeUser";
 
     let newUser = null;
+    let lastSaveErr = null;
     let saveAttempts = 0;
-    while (!newUser && saveAttempts < 5) {
+    const maxSaveAttempts = 20;
+    while (!newUser && saveAttempts < maxSaveAttempts) {
       saveAttempts++;
       try {
         const userToSave = new UserModel({
+          ...otherDetails,
           user_id: newUserId,
           username,
           email_id: username,
@@ -208,32 +185,31 @@ const signUp = async (req, res) => {
           type_of_user: typeOfUser,
           status: userStatus,
           registration_date: formattedDate,
-          ...otherDetails,
         });
         await userToSave.save();
         newUser = userToSave;
       } catch (saveErr) {
-        if (saveErr.code === 11000 && (saveErr.keyPattern?.ref_no || saveErr.keyPattern?.registration_no || saveErr.keyPattern?.user_id || saveErr.message?.includes('ref_no') || saveErr.message?.includes('user_id'))) {
-          console.warn(`[SIGNUP CONCURRENCY] Collision on ${newRefNo} or user_id ${newUserId}. Incrementing sequence...`);
-          newUserId++;
-          candidateNum++;
-          newRefNo = `S${String(candidateNum).padStart(4, "0")}`;
+        lastSaveErr = saveErr;
+        if (isSequenceDuplicateError(saveErr) && saveAttempts < maxSaveAttempts) {
+          console.warn(`[SIGNUP CONCURRENCY] Collision on ${newRefNo} or user_id ${newUserId} (attempt ${saveAttempts}). Advancing sequence...`);
+          const refreshed = await generateNextUserIdentifiers(UserModel);
+          newUserId = Math.max(refreshed.userId, newUserId + 1);
+          candidateNum = Math.max(refreshed.sequenceNum, candidateNum + 1);
+          newRefNo = formatRefNo(candidateNum);
         } else {
           throw saveErr;
         }
       }
+    }
+    if (!newUser) {
+      throw lastSaveErr || new Error("Unable to allocate unique registration number");
     }
     const newProfile = newUser;
 
     if (newProfile && (newProfile.type_of_user === "SilverUser" || newProfile.type_of_user === "PremiumUser" || otherDetails.refered_by)) {
       try {
         const TransactionModel = require("../../models/Transaction");
-        const lastTrans = await TransactionModel.findOne({}).sort({ transaction_id: -1, transcation_id: -1 }).lean();
-        const lastId = lastTrans?.transaction_id || lastTrans?.transcation_id || 0;
-        let nextId = Number(lastId) + 1;
-        while (await TransactionModel.exists({ $or: [{ transaction_id: nextId }, { transcation_id: nextId }] })) {
-          nextId++;
-        }
+        const nextId = await getNextTransactionId(TransactionModel);
         let finalAmount = newProfile.type_of_user === "PremiumUser" ? 999 : 799;
 
         const signupOrderNo = `ORD_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`;
@@ -331,17 +307,26 @@ const login = async (req, res) => {
       });
     }
 
-    const user = await UserModel.findOne({ username });
-    const promoter = await PromotersModel.findOne({
+    const trimmedUsername = String(username).trim();
+    const lowerUsername = trimmedUsername.toLowerCase();
+
+    const admin = await AdminModel.findOne({
       $or: [
-        { username: username },
-        { email: username.toLowerCase() },
-        { promoter_id: username.toUpperCase() }
+        { username: lowerUsername },
+        { email: lowerUsername },
+        { email_id: lowerUsername }
+      ]
+    });
+    const user = admin ? null : await UserModel.findOne({ username: trimmedUsername });
+    const promoter = (admin || user) ? null : await PromotersModel.findOne({
+      $or: [
+        { username: trimmedUsername },
+        { email: lowerUsername },
+        { promoter_id: trimmedUsername.toUpperCase() }
       ]
     });
 
-    const authUser = user || promoter;
-    const userType = user ? "user" : "promoter";
+    const authUser = admin || user || promoter;
 
     if (!authUser) {
       return res.status(400).json({
@@ -360,7 +345,7 @@ const login = async (req, res) => {
     }
 
     // Check if account is active
-    const targetStatus = user ? user.status : (promoter ? promoter.status : "active");
+    const targetStatus = admin ? (admin.status || "active") : (user ? user.status : (promoter ? promoter.status : "active"));
     if (targetStatus && targetStatus.toLowerCase() !== "active") {
       const isPending =
         targetStatus.toLowerCase() === "pending" ||
@@ -375,68 +360,81 @@ const login = async (req, res) => {
     }
 
     const validUserRoles = ["user", "FreeUser", "PremiumUser", "SilverUser", "Admin", "promoter"];
-    const userRole = user
-      ? (validUserRoles.includes(user.user_role) ? user.user_role : "user")
-      : "promoter";
+    let userRole;
+    if (admin) {
+      const rawAdminRole = admin.user_role || admin.role || "Admin";
+      userRole = rawAdminRole.toLowerCase() === "admin" ? "Admin" : rawAdminRole;
+    } else if (user) {
+      userRole = validUserRoles.includes(user.user_role) ? user.user_role : "user";
+    } else {
+      userRole = "promoter";
+    }
 
-    const profileData = await profile.findOne({ registration_no: authUser.ref_no });
-    const userFullName = profileData?.full_name || profileData?.fullname || `${profileData?.first_name || authUser?.first_name || ""} ${profileData?.last_name || authUser?.last_name || ""}`.trim();
+    const resolvedUserId = admin ? (admin.admin_id || 1) : authUser.user_id;
+    const resolvedRefNo = admin ? (admin.ref_no || `ADM${String(resolvedUserId).padStart(3, "0")}`) : authUser.ref_no;
+
+    const profileData = (!admin && user && resolvedRefNo)
+      ? await profile.findOne({ registration_no: resolvedRefNo })
+      : null;
+    const userFullName = profileData?.full_name || profileData?.fullname || authUser?.full_name || `${profileData?.first_name || authUser?.first_name || ""} ${profileData?.last_name || authUser?.last_name || ""}`.trim();
 
     const token = jwt.sign(
       {
-        user_id: authUser.user_id,
+        user_id: resolvedUserId,
+        admin_id: admin ? resolvedUserId : undefined,
         username: authUser.username,
         user_role: userRole,
-        ref_no: authUser.ref_no,
+        ref_no: resolvedRefNo,
         promoter_id: promoter ? promoter.promoter_id : undefined,
         first_name: profileData?.first_name || authUser?.first_name,
         last_name: profileData?.last_name || authUser?.last_name,
         full_name: userFullName,
         fullname: userFullName,
-        email_id: profileData?.email_id || authUser?.email_id,
+        email_id: profileData?.email_id || authUser?.email_id || authUser?.email,
         mobile_no: profileData?.mobile_no || authUser?.mobile_no,
         mobile_numbers: profileData?.mobile_numbers || authUser?.mobile_numbers,
         age: profileData?.age || authUser?.age,
         city: profileData?.city || authUser?.city,
-        type_of_user: profileData?.type_of_user || authUser?.type_of_user,
-        status: authUser.status || profileData?.status,
+        type_of_user: admin ? "Admin" : (profileData?.type_of_user || authUser?.type_of_user),
+        status: targetStatus || profileData?.status,
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
     );
 
     const platform = detectPlatform(req);
+    const loginMeta = {
+      last_loggedin: new Date().toISOString(),
+      loggedin_from: req.ip,
+      loggedin_platform: platform,
+    };
 
-    await UserModel.updateOne(
-      { username },
-      {
-        $set: {
-          last_loggedin: new Date().toISOString(),
-          loggedin_from: req.ip,
-          loggedin_platform: platform,
-        },
-      }
-    );
+    if (admin) {
+      await AdminModel.updateOne({ _id: admin._id }, { $set: loginMeta });
+    } else if (user) {
+      await UserModel.updateOne({ _id: user._id }, { $set: loginMeta });
+    }
 
     res.status(200).json({
       success: true,
       token,
       user: {
-        user_id: authUser.user_id,
+        user_id: resolvedUserId,
+        admin_id: admin ? resolvedUserId : undefined,
         username: authUser.username,
         user_role: userRole,
-        ref_no: authUser.ref_no,
+        ref_no: resolvedRefNo,
         first_name: profileData?.first_name || authUser?.first_name,
         last_name: profileData?.last_name || authUser?.last_name,
         full_name: userFullName,
         fullname: userFullName,
-        email_id: profileData?.email_id || authUser?.email_id,
+        email_id: profileData?.email_id || authUser?.email_id || authUser?.email,
         mobile_no: profileData?.mobile_no || authUser?.mobile_no,
         mobile_numbers: profileData?.mobile_numbers || authUser?.mobile_numbers,
         age: profileData?.age || authUser?.age,
         city: profileData?.city || authUser?.city,
-        type_of_user: profileData?.type_of_user || authUser?.type_of_user,
-        status: authUser.status || profileData?.status,
+        type_of_user: admin ? "Admin" : (profileData?.type_of_user || authUser?.type_of_user),
+        status: targetStatus || profileData?.status,
       },
       message: "Login successful",
     });
@@ -451,7 +449,13 @@ const resetPassword = async (req, res) => {
     const { username, otp, newPassword, projectName } = req.body;
     const resolvedProjectName = projectName || process.env.PROJECT_NAME;
 
-    const user = await UserModel.findOne({ username });
+    const trimmedResetUsername = String(username || "").trim();
+    const lowerResetUsername = trimmedResetUsername.toLowerCase();
+    const user =
+      (await UserModel.findOne({ username: trimmedResetUsername })) ||
+      (await AdminModel.findOne({
+        $or: [{ username: lowerResetUsername }, { email: lowerResetUsername }, { email_id: lowerResetUsername }]
+      }));
     if (!user) {
       return res
         .status(400)

@@ -51,10 +51,10 @@ const PromotersDashboard = () => {
   };
 
   const handleConfirmLogout = () => {
-
-    navigation("/home");
     TokenService.removeToken();
+    localStorage.removeItem("promoter_token");
     window.dispatchEvent(new Event("storage"));
+    navigation("/home", { replace: true });
   };
 
 
@@ -209,6 +209,7 @@ const PromotersDashboard = () => {
         open={open}
         toggleDrawer={toggleDrawer}
         sidebarData={sidebarData}
+        onLogout={handleConfirmLogout}
       />
 
       <Box

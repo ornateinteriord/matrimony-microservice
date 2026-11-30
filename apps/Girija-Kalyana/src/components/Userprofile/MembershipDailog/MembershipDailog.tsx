@@ -19,14 +19,11 @@ import {
 } from "@mui/material";
 import { AiOutlineClose } from "react-icons/ai";
 import { CheckCircle } from "@mui/icons-material";
-import { load } from "@cashfreepayments/cashfree-js";
-import { toast } from "react-toastify";
 import { membershipOptions } from "../../../assets/memberShipOptions/MemberShipPlans";
-import { useCreatePaymentOrder } from "../../api/Payment";
 import PromocodeDialog from "./PromocodeDialog";
-import TokenService from "../../token/tokenService";
+import PaymentSuccessScanner from "../../common/PaymentSuccessScanner";
 
-const MembershipDialog = ({ open, onClose, onSelectPlan }) => {
+const MembershipDialog = ({ open, onClose, onSelectPlan, onConfirm }: any) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [selectedPlanForPromocode, setSelectedPlanForPromocode] = useState(null);
@@ -34,8 +31,8 @@ const MembershipDialog = ({ open, onClose, onSelectPlan }) => {
   const [appliedPromocode, setAppliedPromocode] = useState(null);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [processingPlanId, setProcessingPlanId] = useState(null);
-  
-  const createOrderMutation = useCreatePaymentOrder();
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannerPlan, setScannerPlan] = useState<{ name: string; amount: number } | null>(null);
   
   // Reset processing state when dialog is closed
   useEffect(() => {
@@ -72,91 +69,29 @@ const MembershipDialog = ({ open, onClose, onSelectPlan }) => {
     return appliedPromocode && appliedPromocode.isValid && appliedPromocode.planId === plan.name;
   };
   
-  const handleGetStarted = useCallback(async (plan) => {
-    // Prevent multiple simultaneous payment processes
-    if (isProcessingPayment || processingPlanId) {
-      console.log('Payment already in progress, ignoring click');
-      return;
-    }
-    
-    console.log('Starting payment for plan:', plan.name);
-    
+  const handleGetStarted = useCallback((plan) => {
     if (onSelectPlan) {
       onSelectPlan(plan);
     }
-    
-    setIsProcessingPayment(true);
-    setProcessingPlanId(plan.name);
-    
-    try {
-      const userProfile = TokenService.getUser();
-      
-      // Validate user profile data
-      if (!userProfile) {
-        throw new Error('User not authenticated. Please login again.');
-      }
-      
-      if (!userProfile.mobile_no || !userProfile.email_id || !userProfile.first_name) {
-        throw new Error('Incomplete user profile. Please complete your profile first.');
-      }
-      
-      const orderId = "order_" + Date.now();
-      const originalAmount = parseInt(plan.discountedPrice.replace('₹', '').replace(',', '').replace('.', ''));
-      const finalAmount = calculateFinalAmount(plan);
-      const planType = plan.name.includes('PREMIUM') ? 'premium' : 'silver';
-      
-      console.log('Payment request data:', {
-        orderId,
-        orderAmount: finalAmount,
-        customerName: userProfile.first_name,
-        customerEmail: userProfile.email_id,
-        customerPhone: userProfile.mobile_no,
-        planType,
-        promocode: appliedPromocode?.promocode || null,
-        originalAmount,
-      });
-      
-      // Create payment order
-      const orderResponse = await createOrderMutation.mutateAsync({
-        orderId,
-        orderAmount: finalAmount,
-        customerName: userProfile.first_name,
-        customerEmail: userProfile.email_id,
-        customerPhone: userProfile.mobile_no,
-        planType,
-        promocode: appliedPromocode?.promocode || null,
-        originalAmount,
-      });
-      
-      if (orderResponse?.payment_session_id) {
-        // Store the order ID and timestamp in localStorage for later verification
-        localStorage.setItem('pendingOrderId', orderId);
-        localStorage.setItem(`orderTimestamp_${orderId}`, Date.now().toString());
-        console.log('Stored pending order ID with timestamp:', orderId);
-        
-        // Initialize Cashfree payment
-        const cashfree = await load({ mode: "sandbox" }); // Change to "production" for live
-        
-        // Start payment process
-        cashfree.checkout({
-          paymentSessionId: orderResponse.payment_session_id,
-          redirectTarget: "_self", // Will redirect to return URL after completion
-        });
-        
-        // Don't close dialog immediately - let Cashfree handle the redirect
-      }
-    } catch (error) {
-      console.error("Payment initiation failed:", error);
-      toast.error("Failed to initiate payment. Please try again.");
-    } finally {
-      // Note: We don't reset the processing state here because the user will be redirected
-      // The state will be reset when the component remounts
-      // setIsProcessingPayment(false);
-      // setProcessingPlanId(null);
+
+    const finalAmount = calculateFinalAmount(plan);
+    setScannerPlan({ name: plan.name, amount: finalAmount });
+    setShowScanner(true);
+    if (onClose) {
+      onClose();
     }
-  }, [isProcessingPayment, processingPlanId, onSelectPlan, createOrderMutation, appliedPromocode, onClose]);
+  }, [onSelectPlan, appliedPromocode, onClose]);
+
+  const handleScannerClose = () => {
+    setShowScanner(false);
+    setScannerPlan(null);
+    if (onConfirm) {
+      onConfirm();
+    }
+  };
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={onClose}
@@ -440,6 +375,16 @@ const MembershipDialog = ({ open, onClose, onSelectPlan }) => {
         onPromocodeApply={handlePromocodeApply}
       />
     </Dialog>
+
+    <PaymentSuccessScanner
+      open={showScanner}
+      onClose={handleScannerClose}
+      onSubmitSuccess={handleScannerClose}
+      userType={scannerPlan?.name || "Premium Plan"}
+      amount={scannerPlan?.amount}
+      buttonText="Submit"
+    />
+    </>
   );
 };
 

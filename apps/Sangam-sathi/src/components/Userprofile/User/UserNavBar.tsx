@@ -111,9 +111,9 @@ const UserNavBar = () => {
 
   const handleConfirmLogout = () => {
     handleCloseLogoutDialog();
-    navigation("/");
     TokenService.removeToken();
     window.dispatchEvent(new Event("storage"));
+    navigation("/", { replace: true });
   };
 
   const handleOpenChangePassword = () => {

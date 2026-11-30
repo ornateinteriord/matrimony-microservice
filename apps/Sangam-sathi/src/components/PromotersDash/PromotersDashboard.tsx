@@ -49,12 +49,12 @@ const PromotersDashboard = () => {
     handleMenuClose();
   };
 
-   const handleConfirmLogout = () => {
-     
-      navigation("/");
-      TokenService.removeToken();
-      window.dispatchEvent(new Event("storage"));
-    };
+  const handleConfirmLogout = () => {
+    TokenService.removeToken();
+    localStorage.removeItem("promoter_token");
+    window.dispatchEvent(new Event("storage"));
+    navigation("/", { replace: true });
+  };
 
 
   return (
@@ -205,6 +205,7 @@ const PromotersDashboard = () => {
         open={open}
         toggleDrawer={toggleDrawer}
         sidebarData={sidebarData}
+        onLogout={handleConfirmLogout}
       />
 
       <Box

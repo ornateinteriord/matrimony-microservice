@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import {
+  Avatar,
   Box,
+  Chip,
   Divider,
   Stack,
+  Tooltip,
   Typography,
   Pagination,
   useMediaQuery,
   useTheme
 } from "@mui/material";
+import { Star, LocationOn } from "@mui/icons-material";
 import { toast } from "react-toastify";
 import TokenService from "../../token/tokenService";
 import HomeUserTable from "../../userupgrade/HomeUserTable";
@@ -15,6 +19,7 @@ import { LoadingComponent, } from "../../../App";
 import { isSilverOrPremiumUser, LoadingTextSpinner } from "../../../utils/common";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import UserCard from "../../common/UserCard";
+import PageBlurLoader from "../../common/PageBlurLoader";
 import { useGetConnections, useGetMemberDetails } from "../../api/User";
 
 const UserDashboard = () => {
@@ -335,75 +340,220 @@ useEffect(() => {
         mt: "0",
       }}
     >
+      {/* Welcome & Profile Card Banner */}
       <Box sx={{
         width: "100%",
-        mb: 3,
+        mb: 3.5,
         mt: 1,
-        backgroundColor: "#700F2B",
-        borderRadius: "6px",
-        border: "1px solid #881337",
-        padding: { xs: "16px 20px", sm: "24px 28px" },
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
+        borderRadius: "16px",
+        border: "1px solid rgba(255, 255, 255, 0.12)",
+        padding: { xs: "20px 20px", sm: "24px 28px" },
+        boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
         position: "relative",
+        overflow: "hidden",
       }}>
+        {/* Subtle decorative gold ambient glow */}
+        <Box
+          sx={{
+            position: "absolute",
+            top: -50,
+            right: -50,
+            width: 220,
+            height: 220,
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0) 70%)",
+            pointerEvents: "none",
+          }}
+        />
+
         <Box sx={{
-          display: "flex", flexDirection: { xs: "column", md: "row" },
-          alignItems: { xs: "flex-start", md: "center" },
+          display: "flex",
+          flexDirection: { xs: "column", lg: "row" },
+          alignItems: { xs: "flex-start", lg: "center" },
           justifyContent: "space-between",
-          gap: 2.5
+          gap: 2.5,
+          position: "relative",
+          zIndex: 1,
         }}>
-          {/* Welcome Text */}
-          <Box sx={{ flex: 1 }}>
-            <Typography
-              variant={isSmallScreen ? "h5" : "h4"}
-              fontWeight="700"
-              color="#ffffff"
-              sx={{
-                fontSize: { xs: "1.4rem", sm: "1.8rem" },
-                letterSpacing: "-0.3px",
-                mb: 1
-              }}
-            >
-              Welcome back,{" "}
-              <span style={{ color: '#fbbf24' }}>{userProfile?.full_name || userProfile?.fullname || `${userProfile?.first_name || "User"} ${userProfile?.last_name || ""}`.trim()}</span>
-            </Typography>
-            <Box display="flex" alignItems="center" gap={1}>
-              <Typography sx={{
-                color: "#881337",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                backgroundColor: "#fbbf24",
-                padding: "3px 10px",
-                borderRadius: "4px",
-                letterSpacing: "0.5px"
-              }}>
-                ID: {userProfile?.registration_no}
+          {/* User Profile & Welcome Info */}
+          <Box sx={{ display: "flex", alignItems: { xs: "flex-start", sm: "center" }, gap: { xs: 2, sm: 2.5 }, flex: 1 }}>
+            {/* User Avatar with Gold Ring */}
+            <Box sx={{ position: "relative", flexShrink: 0 }}>
+              <Avatar
+                src={userProfile?.image}
+                alt={userProfile?.full_name || userProfile?.first_name || "User"}
+                sx={{
+                  width: { xs: 68, sm: 80 },
+                  height: { xs: 68, sm: 80 },
+                  border: "3px solid #D4AF37",
+                  boxShadow: "0 0 16px rgba(212, 175, 55, 0.45)",
+                  backgroundColor: "#5c0000",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: { xs: "1.6rem", sm: "1.9rem" },
+                }}
+              >
+                {(userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "U").charAt(0).toUpperCase()}
+              </Avatar>
+              {isSilverOrPremiumUser(userProfile?.type_of_user) && (
+                <Tooltip title="Verified Premium Member">
+                  <Box
+                    sx={{
+                      position: "absolute",
+                      bottom: -2,
+                      right: -2,
+                      backgroundColor: "#D4AF37",
+                      borderRadius: "50%",
+                      width: 24,
+                      height: 24,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      border: "2px solid #800000",
+                      boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
+                    }}
+                  >
+                    <Star sx={{ fontSize: 14, color: "#800000" }} />
+                  </Box>
+                </Tooltip>
+              )}
+            </Box>
+
+            {/* Welcome & Member Details */}
+            <Box sx={{ flex: 1 }}>
+              <Typography
+                variant={isSmallScreen ? "h5" : "h4"}
+                fontWeight="800"
+                color="#ffffff"
+                sx={{
+                  fontSize: { xs: "1.35rem", sm: "1.75rem" },
+                  letterSpacing: "-0.3px",
+                  mb: 0.75,
+                }}
+              >
+                Welcome back,{" "}
+                <span style={{ color: '#FDE68A' }}>
+                  {userProfile?.full_name || userProfile?.fullname || `${userProfile?.first_name || "User"} ${userProfile?.last_name || ""}`.trim()}
+                </span>
               </Typography>
-              <Typography sx={{ color: "#fecdd3", fontSize: "0.85rem" }}>
-                {userProfile?.city ? `${userProfile.city}, ` : ""}{userProfile?.state || ""}
-              </Typography>
+
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 1.2,
+                }}
+              >
+                <Chip
+                  label={`ID: ${userProfile?.registration_no || "GK-Member"}`}
+                  size="small"
+                  sx={{
+                    height: 24,
+                    fontSize: "0.76rem",
+                    fontWeight: 700,
+                    backgroundColor: "#FDE68A",
+                    color: "#5B0000",
+                    borderRadius: "6px",
+                    letterSpacing: "0.5px",
+                    fontFamily: "monospace",
+                  }}
+                />
+
+                {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ") && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.5,
+                      color: "rgba(255, 255, 255, 0.85)",
+                    }}
+                  >
+                    <LocationOn sx={{ fontSize: 15, color: "#D4AF37" }} />
+                    <Typography variant="body2" sx={{ fontSize: "0.84rem" }}>
+                      {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ")}
+                    </Typography>
+                  </Box>
+                )}
+
+                {isSilverOrPremiumUser(userProfile?.type_of_user) && (
+                  <Chip
+                    label={`★ ${userProfile?.type_of_user || "Premium Member"}`}
+                    size="small"
+                    sx={{
+                      height: 24,
+                      fontSize: "0.74rem",
+                      fontWeight: 700,
+                      background: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
+                      color: "#1F2937",
+                      border: "1px solid rgba(255, 255, 255, 0.4)",
+                      borderRadius: "12px",
+                      px: 0.75,
+                    }}
+                  />
+                )}
+              </Box>
             </Box>
           </Box>
 
           {/* Quick Stats Card */}
-          <Box sx={{
-            backgroundColor: "rgba(255, 255, 255, 0.08)",
-            border: "1px solid rgba(255,255,255,0.15)",
-            borderRadius: "8px",
-            padding: "14px 20px",
-            display: "flex",
-            alignItems: "center",
-            gap: 3,
-            width: { xs: "100%", sm: "auto" }
-          }}>
+          <Box
+            sx={{
+              backgroundColor: "rgba(255, 255, 255, 0.10)",
+              backdropFilter: "blur(8px)",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              borderRadius: "12px",
+              padding: "14px 22px",
+              display: "flex",
+              alignItems: "center",
+              gap: 3,
+              width: { xs: "100%", lg: "auto" },
+              justifyContent: { xs: "space-around", sm: "flex-start" },
+            }}
+          >
             <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography sx={{ color: "#fecdd3", fontSize: "0.72rem", textTransform: "uppercase", fontWeight: 700, mb: 0.2 }}>Interests Sent</Typography>
-              <Typography sx={{ color: "#ffffff", fontSize: "1.3rem", fontWeight: 800 }}>{connectionsData?.totalRecords || 0}</Typography>
+              <Typography
+                sx={{
+                  color: "#fecdd3",
+                  fontSize: "0.72rem",
+                  textTransform: "uppercase",
+                  fontWeight: 700,
+                  mb: 0.25,
+                  letterSpacing: "0.5px",
+                }}
+              >
+                Interests Sent
+              </Typography>
+              <Typography sx={{ color: "#ffffff", fontSize: "1.4rem", fontWeight: 800 }}>
+                {connectionsData?.totalRecords || 0}
+              </Typography>
             </Box>
-            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.2)" }} />
+            <Divider
+              orientation="vertical"
+              flexItem
+              sx={{ borderColor: "rgba(255, 255, 255, 0.22)" }}
+            />
             <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography sx={{ color: "#fecdd3", fontSize: "0.72rem", textTransform: "uppercase", fontWeight: 700, mb: 0.2 }}>Membership Tier</Typography>
-              <Typography sx={{ color: "#fbbf24", fontSize: "1.1rem", fontWeight: 800 }}>
+              <Typography
+                sx={{
+                  color: "#fecdd3",
+                  fontSize: "0.72rem",
+                  textTransform: "uppercase",
+                  fontWeight: 700,
+                  mb: 0.25,
+                  letterSpacing: "0.5px",
+                }}
+              >
+                Membership Tier
+              </Typography>
+              <Typography
+                sx={{
+                  color: isSilverOrPremiumUser(userProfile?.type_of_user) ? "#FDE68A" : "#ffffff",
+                  fontSize: "1.15rem",
+                  fontWeight: 800,
+                }}
+              >
                 {isSilverOrPremiumUser(userProfile?.type_of_user) ? 'Premium' : 'Free Member'}
               </Typography>
             </Box>
@@ -450,8 +600,8 @@ useEffect(() => {
   }}
 >
  {isLoadingConnections ? (
-  <Box sx={{ gridColumn: "1 / -1", textAlign: "center" }}>
-    <LoadingTextSpinner />
+  <Box sx={{ gridColumn: "1 / -1" }}>
+    <PageBlurLoader message="Loading interested profiles..." />
   </Box>
   ) : connectionsData?.connections?.length > 0 ? (
     connectionsData.connections.map((connection) => (

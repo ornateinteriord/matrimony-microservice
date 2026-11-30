@@ -62,6 +62,50 @@ export const useGetPromoterReceivedInterests = (promoter_id) => {
   });
 };
 
+export const useGetPromoterSearchProfiles = (input) => {
+  return useQuery({
+    queryKey: ["promoterSearchProfiles", input],
+    queryFn: async () => {
+      const response = await get(`/api/promoter/search?input=${input}`);
+      if (response?.success) {
+        return response.users || response.content || [];
+      } else {
+        throw new Error(response?.data?.error?.message || response?.message || "Failed to search profiles");
+      }
+    },
+    enabled: false,
+  });
+};
+
+export const useGetPromoterImageVerification = () => {
+  return useMutation({
+    mutationFn: async ({ promoter_id, page, pageSize }) => {
+      if (!promoter_id) throw new Error("promoter_id is required");
+      const response = await post(`/api/promoter/image-verification/${promoter_id}`, {
+        page,
+        pageSize,
+      });
+      if (response?.success) {
+        return response;
+      } else {
+        throw new Error(response?.message || "Failed to fetch pending images");
+      }
+    },
+  });
+};
+
+export const useUpgradePromoterUserStatus = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ regno, image_verification }) => {
+      const response = await put(`/api/promoter/upgrade-user/${regno}`, {
+        image_verification,
+      });
+      return response;
+    },
+  });
+};
+
 export const usePromoterRegister = () => {
   return useMutation({
     mutationFn: async (data) => {

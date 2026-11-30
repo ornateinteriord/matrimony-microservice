@@ -3,12 +3,14 @@ import {  useNavigate } from "react-router-dom";
 import { CheckCircleOutline, HourglassEmpty, MailOutline, Upgrade } from "@mui/icons-material";
 import TokenService from "../token/tokenService";
 import MembershipDialog from "../Userprofile/MembershipDailog/MembershipDailog";
+import PaymentSuccessScanner from "../common/PaymentSuccessScanner";
 import { useEffect, useState } from "react";
 
 
 const ActivationPending = () => {
-  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [open, setOpen] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -241,7 +243,21 @@ const ActivationPending = () => {
       <MembershipDialog
         open={open}
         onClose={handleClose}
-        onSelectPlan={setSelectedPlan}
+        onSelectPlan={(plan: any) => {
+          setSelectedPlan(plan);
+          setOpen(false);
+          setShowScanner(true);
+        }}
+      />
+
+      <PaymentSuccessScanner
+        open={showScanner}
+        onClose={() => {
+          setShowScanner(false);
+          setSelectedPlan(null);
+        }}
+        userType={selectedPlan?.name || "Premium Plan"}
+        buttonText="Submit"
       />
     </Box>
   );

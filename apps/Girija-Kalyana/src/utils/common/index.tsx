@@ -5,7 +5,7 @@ export const isSilverOrPremiumUser = (role = " ") => {
   return normalizedRole === "silveruser" || normalizedRole === "premiumuser";
 };
 
-export const LoadingTextSpinner = () => {
+export const LoadingTextSpinner = ({ text = "Loading..." }: { text?: string }) => {
   return (
     <Box
       sx={{
@@ -13,12 +13,35 @@ export const LoadingTextSpinner = () => {
         justifyContent: "center",
         alignItems: "center",
         flexDirection: "column",
-        gap: 1,
-        height: "50vh",
+        gap: 1.5,
+        minHeight: "260px",
+        width: "100%",
+        py: 4,
       }}
     >
-      <CircularProgress size={60} color="#000" />
-      <Typography color="#000">Loading...</Typography>
+      <Box sx={{ position: "relative", width: 50, height: 50, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <CircularProgress
+          size={46}
+          thickness={4}
+          sx={{
+            color: "#800000",
+            "& .MuiCircularProgress-circle": {
+              strokeLinecap: "round",
+            },
+          }}
+        />
+      </Box>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "#4B5563",
+          fontWeight: 500,
+          letterSpacing: "0.02em",
+          fontSize: "14px",
+        }}
+      >
+        {text}
+      </Typography>
     </Box>
   );
 };

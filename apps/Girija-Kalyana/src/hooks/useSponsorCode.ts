@@ -1,77 +1,118 @@
-import { useState, useEffect, useCallback } from "react";
-import { post } from "../components/api/authHooks";
-import { SponsorLockState } from "../types/sponsor";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { SponsorLockState } from '../types/sponsor';
+import { post } from '../components/api/authHooks';
+import { toast } from 'react-toastify';
 
 export const useSponsorCode = () => {
+  const location = useLocation();
   const [sponsorState, setSponsorState] = useState<SponsorLockState>({
-    code: "",
-    promoterName: "",
+    code: '',
+    promoterName: '',
     isLocked: false,
     isVerified: false,
     isAutoPopulated: false,
     error: null,
   });
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  const [isValidating, setIsValidating] = useState<boolean>(false);
+  const initialCheckDone = useRef<boolean>(false);
 
-  // Check URL query parameters on mount
+  const getQueryCode = useCallback((): string => {
+    try {
+      const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+      const params = new URLSearchParams(search);
+      const rawCode =
+        params.get('ref') ||
+        params.get('promo') ||
+        params.get('sponsor') ||
+        params.get('refered_by') ||
+        '';
+      return rawCode.trim().toUpperCase();
+    } catch {
+      return '';
+    }
+  }, [location.search]);
+
+  const verifyCode = useCallback(
+    async (codeToVerify: string, isAuto: boolean = false) => {
+      const trimmed = codeToVerify.trim().toUpperCase();
+      if (!trimmed) {
+        setSponsorState((prev) => ({
+          ...prev,
+          error: 'Please enter a valid sponsor code',
+        }));
+        return;
+      }
+
+      setIsValidating(true);
+      setSponsorState((prev) => ({ ...prev, error: null }));
+
+      try {
+        const response: any = await post('/api/promoter/promocheck', {
+          promocode: trimmed,
+        });
+
+        if (response?.success && response?.data?.promoterName) {
+          const promoterName = response.data.promoterName;
+          setSponsorState({
+            code: trimmed,
+            promoterName,
+            isLocked: true, // Immutable once verified
+            isVerified: true,
+            isAutoPopulated: isAuto,
+            error: null,
+          });
+          toast.success(
+            `Sponsor verified: ${trimmed} (${promoterName})`,
+            { toastId: 'sponsor-verify-success' }
+          );
+        } else {
+          const errMsg = response?.message || 'Invalid or inactive sponsor code';
+          setSponsorState((prev) => ({
+            ...prev,
+            error: errMsg,
+            // If from URL, remain locked to prevent tampering with referral link
+            isLocked: isAuto ? true : false,
+            isVerified: false,
+          }));
+        }
+      } catch (err: any) {
+        const errMsg =
+          err?.response?.data?.message || 'Failed to verify sponsor code';
+        setSponsorState((prev) => ({
+          ...prev,
+          error: errMsg,
+          isLocked: isAuto ? true : false,
+          isVerified: false,
+        }));
+      } finally {
+        setIsValidating(false);
+      }
+    },
+    []
+  );
+
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (initialCheckDone.current) return;
+    initialCheckDone.current = true;
 
-    const params = new URLSearchParams(window.location.search);
-    const queryCode =
-      params.get("ref") ||
-      params.get("promo") ||
-      params.get("sponsor") ||
-      params.get("refered_by") ||
-      params.get("promocode");
-
-    if (queryCode && queryCode.trim()) {
-      const codeValue = queryCode.trim().toUpperCase();
-      // Lock immediately when auto-populated
+    const queryCode = getQueryCode();
+    if (queryCode) {
       setSponsorState({
-        code: codeValue,
-        promoterName: "",
-        isLocked: true,
+        code: queryCode,
+        promoterName: '',
+        isLocked: true, // Immediately locked from URL
         isVerified: false,
         isAutoPopulated: true,
         error: null,
       });
-
-      // Verify immediately with backend
-      setIsVerifying(true);
-      post("/api/promoter/promocheck", { promocode: codeValue, code: codeValue })
-        .then((res: any) => {
-          if (res?.success) {
-            setSponsorState((prev) => ({
-              ...prev,
-              promoterName: res?.data?.promoterName || res?.data?.name || "Verified Sponsor",
-              isVerified: true,
-              error: null,
-            }));
-          } else {
-            setSponsorState((prev) => ({
-              ...prev,
-              error: res?.message || "Invalid or inactive referral code",
-              isVerified: false,
-            }));
-          }
-        })
-        .catch((err: any) => {
-          setSponsorState((prev) => ({
-            ...prev,
-            error: err?.response?.data?.message || err?.message || "Invalid referral code",
-            isVerified: false,
-          }));
-        })
-        .finally(() => {
-          setIsVerifying(false);
-        });
+      verifyCode(queryCode, true);
     }
-  }, []);
+  }, [getQueryCode, verifyCode]);
 
-  // Manual code input change
   const setCode = useCallback(
     (newCode: string) => {
+      // Prevent modification if already locked
       if (sponsorState.isLocked) return;
       setSponsorState((prev) => ({
         ...prev,
@@ -82,77 +123,33 @@ export const useSponsorCode = () => {
     [sponsorState.isLocked]
   );
 
-  // Manual code verification
-  const verifyCode = useCallback(
-    async (codeToVerify?: string) => {
-      const targetCode = (codeToVerify || sponsorState.code).trim().toUpperCase();
-      if (!targetCode) {
-        setSponsorState((prev) => ({
-          ...prev,
-          error: "Please enter a referral / sponsor code",
-        }));
-        return false;
-      }
+  const handleManualVerify = useCallback(() => {
+    if (sponsorState.isLocked && sponsorState.isVerified) return;
+    verifyCode(sponsorState.code, false);
+  }, [sponsorState.code, sponsorState.isLocked, sponsorState.isVerified, verifyCode]);
 
-      setIsVerifying(true);
-      setSponsorState((prev) => ({ ...prev, error: null }));
-
-      try {
-        const res: any = await post("/api/promoter/promocheck", {
-          promocode: targetCode,
-          code: targetCode,
-        });
-
-        if (res?.success) {
-          setSponsorState({
-            code: targetCode,
-            promoterName: res?.data?.promoterName || res?.data?.name || "Verified Sponsor",
-            isLocked: true,
-            isVerified: true,
-            isAutoPopulated: false,
-            error: null,
-          });
-          return true;
-        } else {
-          setSponsorState((prev) => ({
-            ...prev,
-            isVerified: false,
-            error: res?.message || "Invalid sponsor code",
-          }));
-          return false;
-        }
-      } catch (err: any) {
-        setSponsorState((prev) => ({
-          ...prev,
-          isVerified: false,
-          error: err?.response?.data?.message || err?.message || "Invalid sponsor code",
-        }));
-        return false;
-      } finally {
-        setIsVerifying(false);
-      }
-    },
-    [sponsorState.code]
-  );
-
-  const resetCode = useCallback(() => {
-    if (sponsorState.isAutoPopulated) return;
+  const resetIfNotLocked = useCallback(() => {
+    if (sponsorState.isLocked) return; // Do not clear locked code
     setSponsorState({
-      code: "",
-      promoterName: "",
+      code: '',
+      promoterName: '',
       isLocked: false,
       isVerified: false,
       isAutoPopulated: false,
       error: null,
     });
-  }, [sponsorState.isAutoPopulated]);
+  }, [sponsorState.isLocked]);
 
   return {
-    ...sponsorState,
-    isVerifying,
+    sponsorState,
+    isValidating,
     setCode,
-    verifyCode,
-    resetCode,
+    handleManualVerify,
+    resetIfNotLocked,
+    // Compatibility fields
+    ...sponsorState,
+    isVerifying: isValidating,
+    verifyCode: handleManualVerify,
   };
 };
 

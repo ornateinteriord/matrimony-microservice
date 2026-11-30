@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState, useRef } from "react";
-import axios from "axios";
-// Cashfree JS SDK v3 is loaded via <script> tag in index.html (window.Cashfree)
 import {
   Box,
   Paper,
@@ -27,9 +25,9 @@ import rawJsonData from "../Userprofile/profile/eduction/jsondata/data.json";
 import Navbar from "../navbar/Navbar";
 import Footer from "../footer/Footer";
 import { toast } from "react-toastify";
-import { useSignupMutation } from "../api/Auth";
+import { useSignupMutation, extractErrorMessage } from "../api/Auth";
 import { post } from "../api/authHooks";
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -38,17 +36,13 @@ import { LoadingComponent } from "../../App";
 import CustomAutocomplete from "../Autocomplete/CustomAutocomplete";
 import useSponsorCode from "../../hooks/useSponsorCode";
 import SEOHead from "../common/SEOHead";
-
-declare global {
-  interface Window {
-    Cashfree: any;
-  }
-}
+import PaymentSuccessScanner from "../common/PaymentSuccessScanner";
 
 const datas: any = (rawJsonData as any[]).reduce((acc: any, curr: any) => ({ ...acc, ...curr }), {});
 
 const Register = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { mutate, isPending } = useSignupMutation();
@@ -123,6 +117,7 @@ const Register = () => {
 
   const [formData, setFormData] = useState<any>(initialFormState);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [agreeConsent, setAgreeConsent] = useState(false);
 
   const {
@@ -410,65 +405,33 @@ const Register = () => {
       return;
     }
 
-    // --- Paid User: Create order → Open Cashfree Checkout ---
+    // --- Paid User: Register as pending and open QR Scanner (Cashfree disabled) ---
     (async () => {
       try {
         setIsProcessingPayment(true);
-
-        // Guard: Make sure Cashfree SDK is loaded (from index.html CDN script)
-        if (typeof window.Cashfree !== "function") {
-          toast.error(
-            "Payment SDK not loaded. Please check your internet connection and refresh the page."
-          );
-          return;
-        }
-
-        const orderId = `REG-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-        const BACKEND_URL = import.meta.env.VITE_API_URL || "";
-
-        const payload = {
-          orderId,
-          orderAmount: amount,
-          customerName: formData.full_name.trim(),
-          customerEmail: formData.username.trim().toLowerCase(),
-          customerPhone: primaryMobile,
-          planType: planName,
-          context: "registration",
-          originalAmount: amount,
-        };
-
-        const resp = await axios.post(`${BACKEND_URL}/api/payment/create-order`, payload, {
-          headers: { "Content-Type": "application/json" },
-          timeout: 30000,
+        const registrationResponse = await post("/api/auth/signup", {
+          ...submissionData,
+          status: "inactive",
         });
 
-        const data = resp.data || {};
-        const sessionId = data.payment_session_id;
-        const cashfreeEnv = data.cashfree_env === "production" ? "production" : "sandbox";
-
-        if (!sessionId) {
-          toast.error("Could not initiate payment. Please try again.");
-          return;
+        if (!registrationResponse?.success) {
+          throw new Error(registrationResponse?.message || "Registration failed. Please try again.");
         }
 
-        // Open Cashfree hosted checkout page
-        const cashfree = window.Cashfree({ mode: cashfreeEnv });
-        cashfree.checkout({
-          paymentSessionId: sessionId,
-          redirectTarget: "_self", // redirects back to return_url after payment
-        });
-
-      } catch (err) {
-        console.error("Payment error:", err);
-        const message =
-          err?.response?.data?.error ||
-          err?.message ||
-          "Failed to start payment. Please try again.";
+        setShowScanner(true);
+      } catch (err: any) {
+        console.error("Registration error:", err);
+        const message = extractErrorMessage(err, "Failed to complete registration. Please try again.");
         toast.error(message);
       } finally {
         setIsProcessingPayment(false);
       }
     })();
+  };
+
+  const handleScannerClose = () => {
+    setShowScanner(false);
+    navigate("/activation-pending");
   };
 
 
@@ -1304,11 +1267,20 @@ const Register = () => {
                 borderRadius: 2,
               }}
             >
-              {isProcessingPayment ? 'Redirecting to Payment...' : displayAmount > 0 ? `Pay ₹${displayAmount}` : 'Submit'}
+              {isProcessingPayment ? 'Processing...' : displayAmount > 0 ? `Pay ₹${displayAmount}` : 'Submit'}
             </Button>
           </Box>
         </Box>
       </Box>
+      <PaymentSuccessScanner
+        open={showScanner}
+        onClose={handleScannerClose}
+        onSubmitSuccess={handleScannerClose}
+        userType={getUserRole() === "PremiumUser" ? "Premium Membership" : "Silver Membership"}
+        amount={displayAmount}
+        skipSubmitApi={true}
+        buttonText="Submit"
+      />
       <Footer />
     </>
   );

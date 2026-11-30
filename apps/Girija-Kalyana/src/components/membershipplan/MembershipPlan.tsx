@@ -178,7 +178,7 @@ const MembershipPlans = () => {
                     fontSize: isMobile ? "16px" : "23px",
                     mb: 0,
                     fontWeight: 500,
-                    color: '#1a4f72',
+                    color: '#800000',
                     textAlign: 'left',
                   }}
                 >
@@ -288,7 +288,7 @@ const MembershipPlans = () => {
                 textAlign: 'center',
               }}
             >
-              <VerifiedUser sx={{ fontSize: 40, color: '#1a4f72' }} />
+              <VerifiedUser sx={{ fontSize: 40, color: '#800000' }} />
               Trusted By Thousands of Users
             </Typography>
 
@@ -311,7 +311,7 @@ const MembershipPlans = () => {
                   minWidth: isMobile ? "100%" : 280,
                 }}
               >
-                <Shield sx={{ fontSize: 50, color: "#1a4f72", mb: 1 }} />
+                <Shield sx={{ fontSize: 50, color: "#800000", mb: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 500, mb: 1, }}>
                   Secure Payment
                 </Typography>
@@ -330,7 +330,7 @@ const MembershipPlans = () => {
                   minWidth: isMobile ? "100%" : 280,
                 }}
               >
-                <VerifiedUser sx={{ fontSize: 50, color: '#1a4f72', mb: 2 }} />
+                <VerifiedUser sx={{ fontSize: 50, color: '#800000', mb: 2 }} />
                 <Typography variant="h6" sx={{ fontWeight: 500, mb: 1, color: '#000' }}>
                   Verified Profiles
                 </Typography>
@@ -349,7 +349,7 @@ const MembershipPlans = () => {
                   minWidth: isMobile ? "100%" : 280,
                 }}
               >
-                <CreditCard sx={{ fontSize: 50, color: '#1a4f72', mb: 2 }} />
+                <CreditCard sx={{ fontSize: 50, color: '#800000', mb: 2 }} />
                 <Typography variant="h6" sx={{ fontWeight: 500, mb: 1, color: '#000' }}>
                   Payment Options
                 </Typography>
