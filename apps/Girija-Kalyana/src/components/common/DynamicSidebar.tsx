@@ -152,42 +152,45 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: "#ffffff",
-        borderRight: "1px solid rgba(217, 119, 6, 0.15)",
+        background: "#800000",
+        color: "#ffffff",
+        borderRight: "1px solid rgba(255, 255, 255, 0.08)",
       }}
     >
-      {/* Brand Header */}
-      <Box
-        sx={{
-          p: 2.5,
-          background: "#700F2B",
-          color: "#ffffff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-        }}
-      >
-        <Link
-          to={config.homePath}
-          style={{ textDecoration: "none", color: "inherit", width: "100%" }}
+      {/* Brand Header - only displayed when brandTitle is provided */}
+      {Boolean(config.brandTitle) && (
+        <Box
+          sx={{
+            p: 2.5,
+            background: "#800000",
+            color: "#ffffff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+          }}
         >
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: 700,
-              letterSpacing: "0.5px",
-              color: "#ffffff",
-            }}
+          <Link
+            to={config.homePath}
+            style={{ textDecoration: "none", color: "inherit", width: "100%" }}
           >
-            {config.brandTitle}
-          </Typography>
-        </Link>
-      </Box>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 700,
+                letterSpacing: "0.5px",
+                color: "#ffffff",
+              }}
+            >
+              {config.brandTitle}
+            </Typography>
+          </Link>
+        </Box>
+      )}
 
       {/* Optional Custom Header Content (e.g. user avatar/chip) */}
       {headerContent && (
-        <Box sx={{ p: 2, borderBottom: "1px solid #f1f5f9" }}>
+        <Box sx={{ p: 2, borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>
           {headerContent}
         </Box>
       )}
@@ -205,31 +208,38 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
 
             return (
               <React.Fragment key={item.id}>
-                <ListItem disablePadding sx={{ px: 1, my: 0.25 }}>
+                <ListItem disablePadding sx={{ px: 1.25, my: 0.35 }}>
                   <ListItemButton
                     onClick={() => handleItemClick(item)}
                     sx={{
-                      borderRadius: "8px",
-                      py: 1,
-                      px: 1.5,
+                      borderRadius: "10px",
+                      py: 1.15,
+                      px: 1.8,
                       backgroundColor: isActive
-                        ? "rgba(136, 19, 55, 0.08)"
+                        ? "rgba(255, 255, 255, 0.18)"
                         : "transparent",
-                      color: isActive ? "#881337" : "#374151",
+                      color: isActive ? "#ffffff" : "rgba(255, 255, 255, 0.88)",
                       borderLeft: isActive
-                        ? "3px solid #881337"
-                        : "3px solid transparent",
+                        ? "4px solid #D4AF37"
+                        : "4px solid transparent",
+                      boxShadow: isActive
+                        ? "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.15)"
+                        : "none",
+                      transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
                       "&:hover": {
                         backgroundColor: isActive
-                          ? "rgba(136, 19, 55, 0.12)"
-                          : "rgba(136, 19, 55, 0.04)",
+                          ? "rgba(255, 255, 255, 0.24)"
+                          : "rgba(255, 255, 255, 0.12)",
+                        color: "#ffffff",
+                        transform: "translateX(3px)",
                       },
                     }}
                   >
                     <ListItemIcon
                       sx={{
-                        minWidth: 36,
-                        color: isActive ? "#881337" : "#6b7280",
+                        minWidth: 38,
+                        color: isActive ? "#D4AF37" : "rgba(255, 255, 255, 0.82)",
+                        transition: "color 0.2s ease",
                       }}
                     >
                       {renderIcon(item.icon)}
@@ -237,8 +247,10 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                     <ListItemText
                       primary={item.title}
                       primaryTypographyProps={{
-                        fontSize: "0.9rem",
-                        fontWeight: isActive ? 600 : 500,
+                        fontSize: "0.93rem",
+                        fontWeight: isActive ? 700 : 500,
+                        color: isActive ? "#ffffff" : "rgba(255, 255, 255, 0.92)",
+                        letterSpacing: "0.2px",
                       }}
                     />
 
@@ -249,8 +261,8 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                         sx={{
                           height: 20,
                           fontSize: "0.75rem",
-                          backgroundColor: "#D97706",
-                          color: "#ffffff",
+                          backgroundColor: "#D4AF37",
+                          color: "#1F2937",
                           fontWeight: 700,
                           mr: 0.5,
                         }}
@@ -259,9 +271,9 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
 
                     {hasChildren &&
                       (isSubmenuOpen ? (
-                        <ExpandLess sx={{ color: "#6b7280" }} />
+                        <ExpandLess sx={{ color: "rgba(255, 255, 255, 0.85)" }} />
                       ) : (
-                        <ExpandMore sx={{ color: "#6b7280" }} />
+                        <ExpandMore sx={{ color: "rgba(255, 255, 255, 0.85)" }} />
                       ))}
                   </ListItemButton>
                 </ListItem>
@@ -281,18 +293,19 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                                 py: 0.75,
                                 px: 1.5,
                                 backgroundColor: isChildActive
-                                  ? "rgba(136, 19, 55, 0.08)"
+                                  ? "rgba(255, 255, 255, 0.16)"
                                   : "transparent",
-                                color: isChildActive ? "#881337" : "#4b5563",
+                                color: isChildActive ? "#ffffff" : "rgba(255, 255, 255, 0.85)",
                                 "&:hover": {
-                                  backgroundColor: "rgba(136, 19, 55, 0.04)",
+                                  backgroundColor: "rgba(255, 255, 255, 0.1)",
+                                  color: "#ffffff",
                                 },
                               }}
                             >
                               <ListItemIcon
                                 sx={{
                                   minWidth: 28,
-                                  color: isChildActive ? "#881337" : "#9ca3af",
+                                  color: isChildActive ? "#D4AF37" : "rgba(255, 255, 255, 0.85)",
                                 }}
                               >
                                 {renderIcon(child.icon)}
@@ -301,7 +314,8 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                                 primary={child.title}
                                 primaryTypographyProps={{
                                   fontSize: "0.85rem",
-                                  fontWeight: isChildActive ? 600 : 400,
+                                  fontWeight: isChildActive ? 700 : 400,
+                                  color: isChildActive ? "#ffffff" : "rgba(255, 255, 255, 0.85)",
                                 }}
                               />
                               {child.badge !== undefined && (

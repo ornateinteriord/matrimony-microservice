@@ -51,7 +51,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs from "dayjs";
 import { LoadingComponent } from "../../App";
 import CustomAutocomplete from "../Autocomplete/CustomAutocomplete";
-import { load } from "@cashfreepayments/cashfree-js";
+import PaymentSuccessScanner from "../common/PaymentSuccessScanner";
 import { post } from "../api/authHooks";
 import { membershipOptions } from "../../assets/memberShipOptions/MemberShipPlans";
 
@@ -87,6 +87,8 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannerPlanAmount, setScannerPlanAmount] = useState<number>(0);
 
   const getUserRole = () => {
     console.log("getUserRole called with planType:", planType);
@@ -423,39 +425,19 @@ const Register = () => {
     setPaymentDialogOpen(false);
 
     try {
-      // Step 1: Create payment order FIRST (before registering user)
-      const orderId = "order_" + Date.now();
       const planName = planType === "PremiumUser" ? "PREMIUM MEMBERSHIP" : "SILVER MEMBERSHIP";
       const plan = membershipOptions.find(p => p.name === planName);
 
       const originalAmount = parseInt(plan.discountedPrice.replace('₹', '').replace(',', ''));
       const finalAmount = isPromoApplied ? Math.max(originalAmount - 100, 0) : originalAmount;
-      const planTypeCode = planType === "PremiumUser" ? 'premium' : 'silver';
 
-      const promoToUse = sponsor.code || promocode || null;
       const primaryMobile = (formData.mobile_numbers?.[0] || formData.mobile_no || "").trim();
       const nameParts = (formData.full_name || "").trim().split(/\s+/);
       const firstName = nameParts[0] || "";
       const lastName = nameParts.slice(1).join(" ") || "";
       const validMobileNumbers = (formData.mobile_numbers || [primaryMobile]).map((n: string) => n.trim()).filter(Boolean);
 
-      const orderResponse = await post("/api/payment/create-order", {
-        orderId,
-        orderAmount: finalAmount,
-        customerName: formData.full_name.trim(),
-        customerEmail: formData.username,
-        customerPhone: primaryMobile,
-        planType: planTypeCode,
-        promocode: promoToUse,
-        originalAmount,
-        context: "registration"
-      });
-
-      if (!orderResponse?.payment_session_id) {
-        throw new Error(orderResponse?.error || "Failed to create payment order. Please try again.");
-      }
-
-      // Step 2: Order created successfully — now register user as inactive
+      // Register user as pending/inactive and show QR payment scanner (Cashfree disabled)
       const registrationResponse = await post("/api/auth/signup", {
         ...formData,
         full_name: formData.full_name.trim(),
@@ -472,21 +454,12 @@ const Register = () => {
         throw new Error(registrationResponse.message || "Registration failed. Please try again.");
       }
 
-      // Step 3: Store order details for post-payment verification
-      localStorage.setItem('pendingOrderId', orderId);
-      localStorage.setItem('pendingOrderEmail', formData.username);
-      localStorage.setItem(`orderTimestamp_${orderId}`, Date.now().toString());
-
-      // Step 4: Open Cashfree checkout (redirects user to payment page)
-      const cashfreeMode = orderResponse.cashfree_env || "sandbox";
-      const cashfree = await load({ mode: cashfreeMode });
-      cashfree.checkout({
-        paymentSessionId: orderResponse.payment_session_id,
-        redirectTarget: "_self"  // Same tab
-      });
+      setScannerPlanAmount(finalAmount);
+      setShowScanner(true);
+      setIsProcessingPayment(false);
 
     } catch (error) {
-      console.error("Payment initiation failed:", error);
+      console.error("Registration failed:", error);
 
       // Extract friendly message from backend response or use fallbacks
       const status = error?.response?.status;
@@ -508,6 +481,11 @@ const Register = () => {
       toast.error(toastMessage);
       setIsProcessingPayment(false);
     }
+  };
+
+  const handleScannerClose = () => {
+    setShowScanner(false);
+    navigate("/activation-pending?registration_success=true");
   };
 
   const isValidAge = (value) => {
@@ -1491,7 +1469,7 @@ const Register = () => {
           </Box>
 
           <Typography variant="body2" color="text.secondary">
-            After payment, you will be redirected back. Your account will be activated after successful payment and admin verification.
+            Click below to scan the UPI QR code and complete your payment. Your account will be activated after payment confirmation and admin verification.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
@@ -1504,10 +1482,21 @@ const Register = () => {
             fullWidth
             sx={{ fontWeight: 600, bgcolor: "#881337", "&:hover": { backgroundColor: "#70102e" }, borderRadius: "8px" }}
           >
-            Pay ₹{discountedPrice}
+            Proceed to Scan &amp; Pay ₹{discountedPrice}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* QR Scanner Payment Dialog */}
+      <PaymentSuccessScanner
+        open={showScanner}
+        onClose={handleScannerClose}
+        onSubmitSuccess={handleScannerClose}
+        userType={planType === "PremiumUser" ? "Premium Membership" : "Silver Membership"}
+        amount={scannerPlanAmount || discountedPrice}
+        skipSubmitApi={true}
+        buttonText="Submit"
+      />
 
       {/* Promocode Dialog */}
       <Dialog open={promoDialogOpen} onClose={handleClosePromoDialog} maxWidth="xs" fullWidth>

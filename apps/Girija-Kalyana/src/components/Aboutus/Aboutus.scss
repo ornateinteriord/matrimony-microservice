@@ -32,7 +32,7 @@
 
       .highlight-text {
         font-size: clamp(1rem, 2vw, 1.375rem);
-        color: #1A4F72 !important;
+        color: #800000 !important;
         font-weight: bold;
         text-transform: uppercase;
       }
@@ -65,7 +65,7 @@
         font-size: 0.875rem;
         font-weight: 500;
         color: #fff;
-        background-color: #1a4f72;
+        background-color: #800000;
         border: none;
         border-radius: 5px;
         cursor: pointer;
@@ -73,7 +73,7 @@
         display: inline-block;
 
         &:hover {
-          background-color: #245a7e;
+          background-color: #660000;
         }
       }
     }

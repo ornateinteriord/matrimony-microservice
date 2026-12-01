@@ -6,6 +6,11 @@ import {
   People,
   Person,
   VolunteerActivism,
+  Home,
+  Handshake,
+  Info,
+  ContactMail,
+  Login as LoginIcon,
 } from "@mui/icons-material";
 import { useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../hook/UseAuth";
@@ -15,22 +20,27 @@ export const BottomNav: React.FC = () => {
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
 
-  // If user is logged in, use authenticated routes, else fallback to public / login routes
-  const homePath = isLoggedIn ? "/user/MyMatches" : "/";
-  const interestPath = isLoggedIn ? "/user/myintrest" : "/register";
-  const searchPath = isLoggedIn ? "/user/search" : "/about";
-  const viewAllPath = isLoggedIn ? "/user/viewAll" : "/membership";
-  const profilePath = isLoggedIn ? "/user/profile" : "/contact";
+  const isUserArea = location.pathname.toLowerCase().startsWith("/user");
+  const showAuthenticatedNav = Boolean(isLoggedIn && isUserArea);
 
-  // Determine active tab
+  // Determine active tab depending on whether user is in the authenticated member area or public area
   const getActiveTab = () => {
     const p = location.pathname.toLowerCase();
-    if (p.includes("mymatches") || (p === "/" && !isLoggedIn)) return 0;
-    if (p.includes("myintrest")) return 1;
-    if (p.includes("search")) return 2;
-    if (p.includes("viewall") || p.includes("membership")) return 3;
-    if (p.includes("profile") || p.includes("contact")) return 4;
-    return 0;
+    if (!showAuthenticatedNav) {
+      if (p === "/" || p === "") return 0;
+      if (p.includes("service")) return 1;
+      if (p.includes("about")) return 2;
+      if (p.includes("contact")) return 3;
+      if (p.includes("register") || p.includes("membership") || p.includes("test-plan")) return 4;
+      return 0;
+    } else {
+      if (p.includes("mymatches") || p.includes("userdashboard")) return 0;
+      if (p.includes("myintrest") || p.includes("myinterest")) return 1;
+      if (p.includes("search")) return 2;
+      if (p.includes("viewall") || p.includes("directory")) return 3;
+      if (p.includes("profile")) return 4;
+      return 0;
+    }
   };
 
   const activeTab = getActiveTab();
@@ -55,56 +65,147 @@ export const BottomNav: React.FC = () => {
       }}
     >
       <Paper
-        elevation={8}
+        elevation={10}
         sx={{
-          borderTop: "1px solid rgba(217, 119, 6, 0.25)",
-          borderRadius: 0,
-          background: "#ffffff",
+          borderTop: "1.5px solid rgba(212, 175, 55, 0.35)",
+          borderRadius: "20px 20px 0 0",
+          background: "rgba(255, 255, 255, 0.98)",
+          backdropFilter: "blur(20px)",
+          boxShadow: "0 -4px 24px rgba(0, 0, 0, 0.09)",
+          overflow: "hidden",
         }}
       >
-        <BottomNavigation
-          showLabels
-          value={activeTab}
-          sx={{
-            height: 64,
-            backgroundColor: "#ffffff",
-            "& .MuiBottomNavigationAction-root": {
-              minWidth: "auto",
-              padding: "6px 0",
-              color: "#6b7280",
-              "&.Mui-selected": {
-                color: "#700F2B",
-                fontWeight: 700,
+        {showAuthenticatedNav ? (
+          /* Authenticated Dashboard / Member Area Bottom Navigation */
+          <BottomNavigation
+            showLabels
+            value={activeTab}
+            sx={{
+              height: 64,
+              backgroundColor: "transparent",
+              "& .MuiBottomNavigationAction-root": {
+                minWidth: "auto",
+                padding: "6px 0",
+                color: "#64748B",
+                transition: "all 0.2s ease",
+                "&.Mui-selected": {
+                  color: "#800000",
+                  fontWeight: 700,
+                  "& .MuiSvgIcon-root": {
+                    transform: "scale(1.15)",
+                    color: "#800000",
+                  },
+                },
               },
-            },
-          }}
-        >
-          <BottomNavigationAction
-            label="Matches"
-            icon={<Favorite />}
-            onClick={() => navigate(homePath)}
-          />
-          <BottomNavigationAction
-            label="Interests"
-            icon={<VolunteerActivism />}
-            onClick={() => navigate(interestPath)}
-          />
-          <BottomNavigationAction
-            label="Search"
-            icon={<Search />}
-            onClick={() => navigate(searchPath)}
-          />
-          <BottomNavigationAction
-            label="View All"
-            icon={<People />}
-            onClick={() => navigate(viewAllPath)}
-          />
-          <BottomNavigationAction
-            label="Profile"
-            icon={<Person />}
-            onClick={() => navigate(profilePath)}
-          />
-        </BottomNavigation>
+            }}
+          >
+            <BottomNavigationAction
+              label="Matches"
+              icon={<Favorite />}
+              onClick={() => navigate("/user/MyMatches")}
+            />
+            <BottomNavigationAction
+              label="Interests"
+              icon={<VolunteerActivism />}
+              onClick={() => navigate("/user/myintrest")}
+            />
+            <BottomNavigationAction
+              label="Search"
+              icon={<Search />}
+              onClick={() => navigate("/user/search")}
+            />
+            <BottomNavigationAction
+              label="View All"
+              icon={<People />}
+              onClick={() => navigate("/user/viewAll")}
+            />
+            <BottomNavigationAction
+              label="Profile"
+              icon={<Person />}
+              onClick={() => navigate("/user/profile")}
+            />
+          </BottomNavigation>
+        ) : (
+          /* Public / Before-Login Website Bottom Navigation */
+          <BottomNavigation
+            showLabels
+            value={activeTab}
+            sx={{
+              height: 64,
+              backgroundColor: "transparent",
+              "& .MuiBottomNavigationAction-root": {
+                minWidth: "auto",
+                padding: "6px 0",
+                color: "#64748B",
+                transition: "all 0.2s ease",
+                "&.Mui-selected": {
+                  color: "#800000",
+                  fontWeight: 700,
+                  "& .MuiSvgIcon-root": {
+                    transform: "scale(1.15)",
+                    color: "#800000",
+                  },
+                },
+              },
+            }}
+          >
+            <BottomNavigationAction
+              label="Home"
+              icon={<Home />}
+              onClick={() => navigate("/")}
+            />
+            <BottomNavigationAction
+              label="Services"
+              icon={<Handshake />}
+              onClick={() => navigate("/service")}
+            />
+            <BottomNavigationAction
+              label="About Us"
+              icon={<Info />}
+              onClick={() => navigate("/about")}
+            />
+            <BottomNavigationAction
+              label="Contact"
+              icon={<ContactMail />}
+              onClick={() => navigate("/contact")}
+            />
+            {isLoggedIn ? (
+              <BottomNavigationAction
+                label="Dashboard"
+                icon={<Person />}
+                onClick={() => navigate("/user/userDashboard")}
+              />
+            ) : (
+              <BottomNavigationAction
+                label="Login"
+                icon={
+                  <Box
+                    sx={{
+                      backgroundColor: "rgba(128, 0, 0, 0.08)",
+                      borderRadius: "50%",
+                      p: 0.5,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      border: "1.5px solid #D4AF37",
+                      transition: "transform 0.2s ease",
+                    }}
+                  >
+                    <LoginIcon sx={{ fontSize: 18, color: "#800000" }} />
+                  </Box>
+                }
+                onClick={() => {
+                  if (location.pathname !== "/") {
+                    navigate("/");
+                  }
+                  setTimeout(() => {
+                    window.dispatchEvent(new CustomEvent("open-login-dialog"));
+                  }, 80);
+                }}
+              />
+            )}
+          </BottomNavigation>
+        )}
       </Paper>
     </Box>
   );

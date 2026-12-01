@@ -1,5 +1,4 @@
 import React from "react";
-import { Box, Typography, Chip } from "@mui/material";
 import DynamicSidebar from "../common/DynamicSidebar";
 import { SidebarConfig } from "../../types/navigation";
 
@@ -16,7 +15,7 @@ export interface SidebarMenuProps {
 }
 
 const userSidebarConfig: SidebarConfig = {
-  brandTitle: "Girija Kalyana",
+  brandTitle: "",
   homePath: "/user/userDashboard",
   items: [
     {
@@ -42,6 +41,12 @@ const userSidebarConfig: SidebarConfig = {
       title: "My Interest",
       path: "/user/myintrest",
       icon: "Favorite",
+    },
+    {
+      id: "directory",
+      title: "Member Directory",
+      path: "/user/directory",
+      icon: "People",
     },
     {
       id: "view-all",
@@ -72,7 +77,6 @@ const SidebarMenu: React.FC<SidebarMenuProps> = ({
   handleViewAllClick,
   handleSearchClick,
   handleOpenLogoutDialog,
-  userProfile,
 }) => {
   const handleItemClick = (item: any) => {
     switch (item.id) {
@@ -88,6 +92,9 @@ const SidebarMenu: React.FC<SidebarMenuProps> = ({
       case "interest":
         if (handleInterestClick) handleInterestClick();
         break;
+      case "directory":
+        // Handled via path navigation in DynamicSidebar
+        break;
       case "view-all":
         if (handleViewAllClick) handleViewAllClick();
         break;
@@ -102,38 +109,9 @@ const SidebarMenu: React.FC<SidebarMenuProps> = ({
     }
   };
 
-  const header = (
-    <Box sx={{ textAlign: "center", py: 1 }}>
-      <Typography
-        variant="h6"
-        textTransform="capitalize"
-        sx={{ fontWeight: 700, color: "#700F2B" }}
-      >
-        {userProfile?.first_name || "Member"}
-      </Typography>
-      <Chip
-        label={userProfile?.type_of_user || "FreeUser"}
-        size="small"
-        sx={{
-          mt: 1,
-          fontSize: "0.75rem",
-          backgroundColor:
-            userProfile?.type_of_user === "PremiumUser" ||
-            userProfile?.type_of_user === "SilverUser"
-              ? "#B45309"
-              : "#700F2B",
-          color: "#ffffff",
-          fontWeight: "bold",
-          borderRadius: "4px",
-        }}
-      />
-    </Box>
-  );
-
   return (
     <DynamicSidebar
       config={userSidebarConfig}
-      headerContent={header}
       onItemClick={handleItemClick}
       width="100%"
       variant="permanent"

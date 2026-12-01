@@ -44,12 +44,14 @@ import {
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import defaultSidebarData, { promoterSidebarConfig } from './data';
+import TokenService from '../../token/tokenService';
 
 interface SidebarProps {
   isMobile?: boolean;
   open?: boolean;
   toggleDrawer?: () => void;
   sidebarData?: typeof defaultSidebarData;
+  onLogout?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -57,12 +59,31 @@ const Sidebar: React.FC<SidebarProps> = ({
   open = true,
   toggleDrawer,
   sidebarData = defaultSidebarData,
+  onLogout,
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
+  const handleLogoutAction = () => {
+    if (isMobile && toggleDrawer) {
+      toggleDrawer();
+    }
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    TokenService.removeToken();
+    localStorage.removeItem('promoter_token');
+    window.dispatchEvent(new window.Event('storage'));
+    navigate('/', { replace: true });
+  };
+
   const handleItemClick = (text: string, hasSubItems = false, path?: string) => {
+    if (text.toLowerCase() === 'logout') {
+      handleLogoutAction();
+      return;
+    }
     if (hasSubItems) {
       setOpenSubmenus((prev) => ({
         ...prev,
@@ -70,12 +91,18 @@ const Sidebar: React.FC<SidebarProps> = ({
       }));
     } else if (path) {
       navigate(path);
+      if (isMobile && toggleDrawer) {
+        toggleDrawer();
+      }
     }
   };
 
   const handleSubItemClick = (parentText: string, subItem: { text: string; path?: string }) => {
     if (subItem.path) {
       navigate(subItem.path);
+      if (isMobile && toggleDrawer) {
+        toggleDrawer();
+      }
     }
   };
 

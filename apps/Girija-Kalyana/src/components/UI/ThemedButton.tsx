@@ -13,8 +13,8 @@ const ThemedButton = ({
       onClick={onClick}
       sx={{
         color:'#fff',
-        backgroundColor: '#1a4f72',
-        '&:hover': { backgroundColor: '#1a4f72' },
+        backgroundColor: '#800000',
+        '&:hover': { backgroundColor: '#660000' },
         borderRadius: '8px',
         textTransform: 'capitalize',
         ...sx,

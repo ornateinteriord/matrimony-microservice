@@ -15,17 +15,46 @@ export interface CustomJwtPayload {
 }
 
 class TokenService {
-
   static setToken(token: string) {
+    if (!token || token === "undefined" || token === "null") {
+      this.removeToken();
+      return;
+    }
     localStorage.setItem("token", token);
   }
 
+  static isValidToken(): boolean {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token || token === "undefined" || token === "null" || token.trim() === "") {
+        return false;
+      }
+      const decoded: any = jwtDecode(token);
+      if (!decoded) {
+        this.removeToken();
+        return false;
+      }
+      if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+        this.removeToken();
+        return false;
+      }
+      return true;
+    } catch {
+      this.removeToken();
+      return false;
+    }
+  }
+
   static getToken(): string | null {
+    if (!this.isValidToken()) {
+      return null;
+    }
     return localStorage.getItem("token");
   }
 
   static decodeToken<T = CustomJwtPayload>(): T | null {
-    const token = this.getToken();
+    if (!this.isValidToken()) return null;
+    const token = localStorage.getItem("token");
     if (!token) return null;
 
     try {
@@ -33,6 +62,7 @@ class TokenService {
       return decoded;
     } catch (error) {
       console.error("Invalid token", error);
+      this.removeToken();
       return null;
     }
   }

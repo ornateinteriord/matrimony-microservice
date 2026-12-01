@@ -51,16 +51,19 @@ import {
   WhatsApp,
   PersonAdd,
   Check,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Key
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { useGetPromoterDashboard } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
+import GenerateLoginLinkDialog from './GenerateLoginLinkDialog';
 
 const DashboardContent = () => {
   const navigate = useNavigate();
   const theme = useTheme();
+  const [loginLinkDialogOpen, setLoginLinkDialogOpen] = useState(false);
   const decodedToken = TokenService.decodeToken();
   const promoterId = decodedToken?.promoter_id || decodedToken?.username;
 
@@ -426,6 +429,74 @@ const DashboardContent = () => {
         </Box>
       </Card>
 
+      {/* Assisted Direct 1-Click Login Link Generator */}
+      <Card
+        sx={{
+          mt: 2.5,
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: '12px',
+          boxShadow: '0 4px 14px rgba(120, 53, 15, 0.08)',
+          border: '1.5px solid rgba(197, 160, 89, 0.35)',
+          background: 'linear-gradient(135deg, #ffffff 0%, #FFFDF9 100%)',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            justifyContent: 'space-between',
+            alignItems: { xs: 'flex-start', sm: 'center' },
+            gap: 2,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #78350F 0%, #991B1B 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#C5A059',
+                flexShrink: 0,
+              }}
+            >
+              <Key />
+            </Box>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#78350F' }}>
+                Assisted 1-Click Login Link Generator
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#4b5563', fontSize: '0.85rem' }}>
+                Help non-tech-savvy users log in directly without entering credentials. Generates a secure, 15-day single-use link.
+              </Typography>
+            </Box>
+          </Box>
+
+          <Button
+            variant="contained"
+            onClick={() => setLoginLinkDialogOpen(true)}
+            startIcon={<Key />}
+            sx={{
+              background: 'linear-gradient(135deg, #78350F 0%, #991B1B 100%)',
+              color: '#FFFDF9',
+              textTransform: 'none',
+              fontWeight: 700,
+              borderRadius: '8px',
+              px: 2.5,
+              py: 1,
+              whiteSpace: 'nowrap',
+              boxShadow: '0 4px 12px rgba(120, 53, 15, 0.25)',
+              '&:hover': { background: 'linear-gradient(135deg, #5b2609 0%, #78350F 100%)' },
+            }}
+          >
+            Generate Login Link
+          </Button>
+        </Box>
+      </Card>
+
       <Divider sx={{ height: '1px', my: 3 }} />
 
       {/* User Cards Section */}
@@ -520,6 +591,12 @@ const DashboardContent = () => {
           ))}
         </Box>
       )}
+
+      {/* 1-Click Login Link Dialog */}
+      <GenerateLoginLinkDialog
+        open={loginLinkDialogOpen}
+        onClose={() => setLoginLinkDialogOpen(false)}
+      />
     </>
   );
 };

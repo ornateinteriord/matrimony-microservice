@@ -17,9 +17,13 @@ import {
 } from "@mui/material";
 import { AiOutlineClose } from "react-icons/ai";
 import MembershipUpgradeCards from "../common/MembershipUpgradeCards";
+import PaymentSuccessScanner from "../common/PaymentSuccessScanner";
 
 const HomeUserTable = () => {
   const [open, setOpen] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<{ name: string; amount: number } | null>(null);
+  const [appliedPromocode, setAppliedPromocode] = useState<any>(null);
   const [currentMembership, ] = useState(null);
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
@@ -30,6 +34,25 @@ const HomeUserTable = () => {
 
   const handleClose = () => {
     setOpen(false);
+  };
+
+  const handlePlanSelect = (plan: any) => {
+    const baseAmount = parseInt(String(plan.discountedPrice || "0").replace(/[^\d]/g, ""), 10) || 0;
+    const discount =
+      appliedPromocode?.isValid && appliedPromocode?.planId === plan.name
+        ? Number(appliedPromocode.discount || 0)
+        : 0;
+    setSelectedPlan({
+      name: plan.name,
+      amount: Math.max(baseAmount - discount, 0),
+    });
+    setOpen(false);
+    setShowScanner(true);
+  };
+
+  const handleScannerClose = () => {
+    setShowScanner(false);
+    setSelectedPlan(null);
   };
 
   return (
@@ -114,42 +137,44 @@ const HomeUserTable = () => {
               sx={{
                 p: 0,
                 textAlign: "center",
-                boxShadow: 6,
+                boxShadow: "0 8px 24px rgba(128, 0, 0, 0.22)",
                 borderRadius: 3,
                 position: "relative",
                 overflow: "hidden",
-                background: "linear-gradient(135deg,rgb(235, 247, 101) 0%,rgb(136, 126, 8) 100%)",
+                background: "linear-gradient(135deg, #800000 0%, #991B1B 45%, #B45309 100%)",
                 color: "#fff",
-                width:isSmallScreen? "300px": "500px",
+                width: isSmallScreen ? "300px" : "500px",
                 marginBottom: "15px",
+                border: "1px solid rgba(255, 255, 255, 0.15)",
               }}
             >
-              <CardContent sx={{ p: isSmallScreen ? 2 : 3 }}>
+              <CardContent sx={{ p: isSmallScreen ? 2.5 : 3.5 }}>
                 <Typography
                   variant={isSmallScreen ? "h6" : "h5"}
                   fontWeight={700}
-                  sx={{ fontSize: isSmallScreen ? "1.25rem" : "1.5rem",color:'#000' }}
+                  sx={{ fontSize: isSmallScreen ? "1.25rem" : "1.5rem", color: "#ffffff", letterSpacing: "0.3px" }}
                 >
                   Upgrade Your Membership
                 </Typography>
                 <Typography
                   variant={isSmallScreen ? "subtitle1" : "h6"}
-                  sx={{ mt: 1, opacity: 0.9 ,color:'#000'}}
+                  sx={{ mt: 1, opacity: 0.95, color: "#FDE68A", fontSize: isSmallScreen ? "0.95rem" : "1.05rem" }}
                 >
-                  Unlock premium features
+                  Unlock premium features & connect directly
                 </Typography>
                 <Button
                   variant="contained"
                   sx={{
-                    mt: 2,
-                    backgroundColor: "#fff",
-                    color: "#333",
-                    fontWeight: "bold",
+                    mt: 2.5,
+                    backgroundColor: "#D4AF37",
+                    color: "#1F2937",
+                    fontWeight: 700,
                     borderRadius: "20px",
                     textTransform: "capitalize",
                     fontSize: isSmallScreen ? "0.875rem" : "1rem",
-                    padding: isSmallScreen ? "6px 16px" : "8px 22px",
-                    "&:hover": { backgroundColor: "#eee" },
+                    padding: isSmallScreen ? "6px 20px" : "8px 26px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)",
+                    "&:hover": { backgroundColor: "#E6CA65" },
                   }}
                   onClick={handleUpgrade}
                 >
@@ -191,11 +216,10 @@ const HomeUserTable = () => {
 
         <DialogContent dividers sx={{ p: isSmallScreen ? 2 : 3 }}>
           <MembershipUpgradeCards
-            onPlanSelect={(plan) => {
-              // Handle plan selection
-              console.log("Selected plan:", plan);
-              // Add your logic here for handling plan selection
-            }}
+            onPlanSelect={handlePlanSelect}
+            onPromocodeApply={() => {}}
+            appliedPromocode={appliedPromocode}
+            setAppliedPromocode={setAppliedPromocode}
             isProcessingPayment={false}
             setIsProcessingPayment={() => {}}
             processingPlanId={null}
@@ -222,6 +246,15 @@ const HomeUserTable = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <PaymentSuccessScanner
+        open={showScanner}
+        onClose={handleScannerClose}
+        onSubmitSuccess={handleScannerClose}
+        userType={selectedPlan?.name || "Premium Plan"}
+        amount={selectedPlan?.amount}
+        buttonText="Submit"
+      />
     </Box>
   );
 };

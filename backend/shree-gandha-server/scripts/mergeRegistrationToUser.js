@@ -11,6 +11,8 @@
 const mongoose = require('mongoose');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const UserModel = require('../models/user');
+const { generateNextUserIdentifiers } = require('../utils/generator');
 
 const isDryRun = process.argv.includes('--dry-run');
 
@@ -73,14 +75,23 @@ async function mergeRegistrationToUser() {
     try {
       const emailRegex = new RegExp(`^${escapeRegex(cleanEmail)}$`, 'i');
 
-      // Check user_tbl username (or email_id)
-      const existingUser = await userCollection.findOne({
+      // Match user_tbl by email/username first so colliding registration_no values never merge wrong users
+      let existingUser = await userCollection.findOne({
         $or: [
           { username: { $regex: emailRegex } },
-          { email_id: { $regex: emailRegex } },
-          ...(regDoc.registration_no ? [{ registration_no: regDoc.registration_no }, { ref_no: regDoc.registration_no }] : [])
+          { email_id: { $regex: emailRegex } }
         ]
       });
+
+      // Fallback to registration_no only when no email conflict exists
+      if (!existingUser && regDoc.registration_no) {
+        const regMatch = await userCollection.findOne({
+          $or: [{ registration_no: regDoc.registration_no }, { ref_no: regDoc.registration_no }]
+        });
+        if (regMatch && !regMatch.email_id && !regMatch.username) {
+          existingUser = regMatch;
+        }
+      }
 
       // Prepare fields to merge from registration_tbl
       // Exclude _id to prevent overwriting user_tbl _id
@@ -128,6 +139,19 @@ async function mergeRegistrationToUser() {
           delete fieldsToMerge.user_id; // Do not overwrite unique user_id
         }
 
+        // Prevent E11000 if regDoc's registration_no/ref_no is already owned by a different user_tbl record
+        const candidateReg = fieldsToMerge.registration_no || fieldsToMerge.ref_no;
+        if (candidateReg) {
+          const conflictingOwner = await userCollection.findOne({
+            _id: { $ne: existingUser._id },
+            $or: [{ registration_no: candidateReg }, { ref_no: candidateReg }]
+          });
+          if (conflictingOwner || (existingUser.ref_no && existingUser.ref_no !== candidateReg)) {
+            delete fieldsToMerge.registration_no;
+            delete fieldsToMerge.ref_no;
+          }
+        }
+
         if (!isDryRun) {
           await userCollection.updateOne(
             { _id: existingUser._id },
@@ -139,16 +163,27 @@ async function mergeRegistrationToUser() {
         console.log(`[MERGED] email_id "${cleanEmail}" matched user_tbl username "${existingUser.username}" (Ref: ${existingUser.ref_no || existingUser.registration_no})`);
       } else {
         // Document in registration_tbl does not exist in user_tbl -> move to user_tbl
-        const lastUser = await userCollection.findOne({ user_id: { $type: "number" } }, { sort: { user_id: -1 } });
-        const nextUserId = (lastUser?.user_id || 1000) + 1;
+        const { userId: nextUserId, refNo: fallbackRefNo } = await generateNextUserIdentifiers(UserModel);
+        let targetRegNo = fieldsToMerge.registration_no || fieldsToMerge.ref_no;
+        if (targetRegNo) {
+          const regConflict = await userCollection.findOne({
+            $or: [{ registration_no: targetRegNo }, { ref_no: targetRegNo }]
+          });
+          if (regConflict) {
+            console.warn(`[CONFLICT] registration_no "${targetRegNo}" already exists in user_tbl; assigning "${fallbackRefNo}" for ${cleanEmail}`);
+            targetRegNo = fallbackRefNo;
+          }
+        } else {
+          targetRegNo = fallbackRefNo;
+        }
 
         const newUserData = {
           ...fieldsToMerge,
           user_id: nextUserId,
           username: cleanEmail,
           email_id: cleanEmail,
-          ref_no: fieldsToMerge.registration_no || fieldsToMerge.ref_no || `REF_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-          registration_no: fieldsToMerge.registration_no || fieldsToMerge.ref_no,
+          ref_no: targetRegNo,
+          registration_no: targetRegNo,
           user_role: fieldsToMerge.type_of_user || 'FreeUser',
           type_of_user: fieldsToMerge.type_of_user || 'FreeUser',
           status: fieldsToMerge.status || 'Pending',
@@ -161,7 +196,7 @@ async function mergeRegistrationToUser() {
         }
 
         insertedCount++;
-        console.log(`[INSERTED] email_id "${cleanEmail}" moved as new record into user_tbl`);
+        console.log(`[INSERTED] email_id "${cleanEmail}" moved as new record into user_tbl (Ref: ${targetRegNo})`);
       }
     } catch (docErr) {
       errorCount++;

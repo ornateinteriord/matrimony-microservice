@@ -3,6 +3,7 @@ import { Drawer, Box } from '@mui/material';
 import DynamicSidebar from '../../common/DynamicSidebar';
 import { SidebarConfig } from '../../../types/navigation';
 import { useNavigate } from 'react-router-dom';
+import TokenService from '../../token/tokenService';
 
 export const PROMOTER_SIDEBAR_CONFIG: SidebarConfig = {
   brandTitle: 'Shree Ganda Promoter',
@@ -40,9 +41,41 @@ export const PROMOTER_SIDEBAR_CONFIG: SidebarConfig = {
       ],
     },
     {
+      id: 'assistance-services',
+      title: 'Assistance Services',
+      path: '/PromotAdmin/assistance-pending',
+      icon: 'SupportAgent',
+      children: [
+        { id: 'asst-pending', title: 'Pending', path: '/PromotAdmin/assistance-pending', icon: 'Pending' },
+        { id: 'asst-success', title: 'Success', path: '/PromotAdmin/assistance-success', icon: 'HowToReg' },
+      ],
+    },
+    {
+      id: 'interests',
+      title: 'User Interests',
+      path: '/PromotAdmin/interests/sent',
+      icon: 'Favorite',
+      children: [
+        { id: 'interests-sent', title: 'Sent', path: '/PromotAdmin/interests/sent', icon: 'Send' },
+        { id: 'interests-received', title: 'Received', path: '/PromotAdmin/interests/received', icon: 'Inbox' },
+      ],
+    },
+    {
+      id: 'search-profiles',
+      title: 'Search Profiles',
+      path: '/PromotAdmin/search-profiles',
+      icon: 'Search',
+    },
+    {
+      id: 'image-verification',
+      title: 'Image Verification',
+      path: '/PromotAdmin/image-verification',
+      icon: 'ImageSearch',
+    },
+    {
       id: 'logout',
       title: 'Logout',
-      path: '/promoter/login',
+      path: '',
       icon: 'Logout',
     },
   ],
@@ -53,23 +86,30 @@ interface SidebarProps {
   open?: boolean;
   toggleDrawer?: () => void;
   sidebarData?: any;
+  onLogout?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
   isMobile,
   open,
   toggleDrawer,
+  onLogout,
 }) => {
   const navigate = useNavigate();
 
   const handleItemClick = (item: any) => {
     if (item.id === 'logout') {
-      localStorage.removeItem('promoter_token');
-      localStorage.removeItem('token');
-      navigate('/promoter/login');
       if (isMobile && toggleDrawer) {
         toggleDrawer();
       }
+      if (onLogout) {
+        onLogout();
+        return;
+      }
+      TokenService.removeToken();
+      localStorage.removeItem('promoter_token');
+      window.dispatchEvent(new Event('storage'));
+      navigate('/promoter/login', { replace: true });
     }
   };
 

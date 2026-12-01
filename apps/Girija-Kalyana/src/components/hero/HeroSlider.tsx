@@ -115,7 +115,8 @@ const HeroSlider = () => {
             gutterBottom
             fontFamily={'Outfit, sans-serif'}
             sx={{
-              textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
+              color: '#ffffff !important',
+              textShadow: '2px 2px 8px rgba(0,0,0,0.7)',
               mb: isMobile ? 1 : 2,
               fontSize: isMobile ? '2.5rem' : isTablet ? '2.2rem' : '2.8rem',
               lineHeight: isMobile ? '1.2' : '1.3',

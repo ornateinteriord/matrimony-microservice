@@ -15,24 +15,37 @@ import { toast } from "react-toastify";
 import { post } from "../api/authHooks";
 import TokenService from "../token/tokenService";
 
-const PaymentSuccessScanner = ({ open, onClose, userType, buttonText }) => {
+const PaymentSuccessScanner = ({
+  open,
+  onClose,
+  onSubmitSuccess,
+  userType,
+  amount,
+  buttonText,
+  skipSubmitApi = false,
+}: any) => {
   const handleSubmit = async () => {
     const planName = userType || "Premium Plan";
     try {
-      const regNo = TokenService?.getRegistrationNo?.();
-      const userId = TokenService?.getUserId?.();
-      if (regNo || userId) {
-        await post("/api/user/submit-qr-payment", {
-          registration_no: regNo,
-          user_id: userId,
-          planName: planName
-        });
+      if (!skipSubmitApi) {
+        const regNo = TokenService?.getRegistrationNo?.();
+        const userId = TokenService?.getUserId?.();
+        if (regNo || userId) {
+          await post("/api/user/submit-qr-payment", {
+            registration_no: regNo,
+            user_id: userId,
+            planName: planName,
+            ...(typeof amount === "number" && amount > 0 ? { amount } : {}),
+          });
+        }
       }
     } catch (err) {
       console.log("Error submitting QR payment:", err);
     }
     toast.success(`🎉 Payment request submitted for ${planName}! Admin will verify your transaction and activate your account shortly.`);
-    if (onClose) {
+    if (onSubmitSuccess) {
+      onSubmitSuccess();
+    } else if (onClose) {
       onClose();
     }
   };
@@ -90,6 +103,7 @@ const PaymentSuccessScanner = ({ open, onClose, userType, buttonText }) => {
               }}
             >
               {userType || "Premium Plan"}
+              {typeof amount === "number" && amount > 0 ? ` — ₹${amount}` : ""}
             </Box>
           </Typography>
         </Box>
@@ -121,19 +135,22 @@ const PaymentSuccessScanner = ({ open, onClose, userType, buttonText }) => {
               src={ScannerImg}
               alt="Payment Scanner - Sangamsathi"
               sx={{
-                width: "100%",
-                maxWidth: "300px",
-                maxHeight: { xs: "200px", md: "300px" },
+                width: { xs: "220px", sm: "250px", md: "270px" },
+                height: { xs: "220px", sm: "250px", md: "270px" },
+                aspectRatio: "1 / 1",
                 objectFit: "contain",
-                borderRadius: "8px",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                display: 'block',
-                margin: '0 auto'
+                bgcolor: "#ffffff",
+                p: 1,
+                borderRadius: "12px",
+                border: "1px solid #e5e7eb",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                display: "block",
+                margin: "0 auto",
               }}
             />
             <Box sx={{ mt: 1.5, px: 2, py: 0.8, bgcolor: '#f3f4f6', borderRadius: '6px', border: '1px solid #e5e7eb', width: '100%', maxWidth: '280px', textAlign: 'center' }}>
               <Typography variant="body2" sx={{ color: '#374151', fontWeight: 700, fontSize: '0.85rem' }}>
-                UPI Name: <span style={{ color: '#0B192C' }}>Sangamsathi</span>
+                UPI Name: <span style={{ color: '#0B192C' }}>Ornate Interior Decor</span>
               </Typography>
             </Box>
             <Typography variant="body2" sx={{ mt: 1, textAlign: "center", color: '#6b7280', fontSize: '0.85rem', display: { xs: 'none', md: 'block' } }}>

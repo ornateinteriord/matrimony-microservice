@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { FaBars } from "react-icons/fa";
 import {
   Avatar,
@@ -33,14 +33,9 @@ import IncompletePaymentTicket from "../IncompletePaymentTicket/IncompletePaymen
 import { toast } from "react-toastify";
 import { LoadingComponent } from "../../../App";
 import SidebarMenu from "../../sidebar/SidebarMenu";
+import PageBlurLoader from "../../common/PageBlurLoader";
 
-const drawerWidth = 240;
-
-const theme = createTheme({
-  typography: {
-    fontFamily: "Outfit sans-serif",
-  },
-});
+const drawerWidth = 260;
 
 const UserNavBar = () => {
   const [anchorEl, setAnchorEl] = useState(null);
@@ -84,6 +79,7 @@ const UserNavBar = () => {
     if (path.includes("profile")) return "My Profile";
     if (path.includes("MyMatches")) return "My Matches";
     if (path.includes("myintrest")) return "My Interest";
+    if (path.includes("directory")) return "Member Directory";
     if (path.includes("viewAll")) return "View All";
     if (path.includes("search")) return "Search";
     return "Dashboard"; // Default to Dashboard
@@ -91,9 +87,10 @@ const UserNavBar = () => {
 
   const [selectedItem, setSelectedItem] = useState(getSelectedItemFromRoute());
 
-  // Update selected item when route changes
+  // Update selected item and scroll to top when route changes
   useEffect(() => {
     setSelectedItem(getSelectedItemFromRoute());
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -151,9 +148,9 @@ const UserNavBar = () => {
 
   const handleConfirmLogout = () => {
     handleCloseLogoutDialog();
-    navigation("/");
     TokenService.removeToken();
     window.dispatchEvent(new Event("storage"));
+    navigation("/", { replace: true });
   };
 
   const handleOpenChangePassword = () => {
@@ -257,20 +254,20 @@ const UserNavBar = () => {
   };
 
   return (
-    <ThemeProvider theme={theme}>
+    <>
       <Box sx={{ display: "flex" }}>
         <CssBaseline />
 
-        <AppBar
-          position="fixed"
-          sx={{
-            zIndex: (theme) => theme.zIndex.drawer + 1,
-            background: "#700F2B",
-            height: "60px",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.12)",
-            borderBottom: "1px solid rgba(255,255,255,0.08)",
-          }}
-        >
+      <AppBar
+        position="fixed"
+        sx={{
+          zIndex: (theme) => theme.zIndex.drawer + 1,
+          background: "#800000",
+          height: "60px",
+          boxShadow: "0 2px 4px rgba(0,0,0,0.12)",
+          borderBottom: "1px solid rgba(255,255,255,0.12)",
+        }}
+      >
           <Toolbar
             sx={{
               display: "flex",
@@ -279,45 +276,68 @@ const UserNavBar = () => {
             }}
           >
             {!isLargeScreen && (
-              <IconButton edge="start" color="inherit" onClick={toggleSidebar}>
-                <FaBars style={{ fontSize: "20px" }} />
+              <IconButton edge="start" color="inherit" onClick={toggleSidebar} sx={{ mr: 1 }}>
+                <FaBars style={{ fontSize: "18px" }} />
               </IconButton>
             )}
 
-            <Box sx={{ textAlign: "left", width: "100%" }}>
+            <Box sx={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
               <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
-                <Typography variant="h6" noWrap component="div">
+                <Typography
+                  variant="h6"
+                  noWrap
+                  component="div"
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: { xs: "1.05rem", sm: "1.25rem" },
+                    letterSpacing: "0.2px",
+                  }}
+                >
                   Girija Kalyana
                 </Typography>
               </Link>
             </Box>
 
-            <IconButton onClick={handleMenuOpen} sx={{ p: 0 }}>
-              <Typography
-                color="#fff"
-                fontFamily={"Outfit sans-serif"}
-                fontSize={"20px"}
-                marginRight={"10px"}
-                textTransform={"capitalize"}
-              >
-                {userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "User"}
-              </Typography>
-              <Avatar
-                src={userProfile?.image}
-                sx={{
-                  color: "black",
-                  fontWeight: "500px",
-                  textTransform: "uppercase",
-                }}
-              >
-                {(userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "U")[0]}
-              </Avatar>
-            </IconButton>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+              <IconButton onClick={handleMenuOpen} sx={{ p: 0.5, borderRadius: "8px" }}>
+                <Typography
+                  sx={{
+                    display: { xs: "none", md: "block" },
+                    color: "#fff",
+                    fontFamily: '"Outfit", sans-serif',
+                    fontSize: "0.95rem",
+                    fontWeight: 600,
+                    marginRight: "8px",
+                    textTransform: "capitalize",
+                    maxWidth: 160,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "User"}
+                </Typography>
+                <Avatar
+                  src={userProfile?.image}
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    backgroundColor: "#D4AF37",
+                    color: "#800000",
+                    fontWeight: 700,
+                    fontSize: "0.95rem",
+                    border: "2px solid #ffffff",
+                  }}
+                >
+                  {(userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "U")[0]}
+                </Avatar>
+              </IconButton>
 
-            {/* Help/Settings Icon */}
-            <IconButton onClick={handleHelpMenuOpen} sx={{ ml: 1 }}>
-              <Settings sx={{ color: "#fff" }} />
-            </IconButton>
+              {/* Help/Settings Icon */}
+              <IconButton onClick={handleHelpMenuOpen} sx={{ ml: 0.5 }}>
+                <Settings sx={{ color: "#fff", fontSize: 22 }} />
+              </IconButton>
+            </Box>
 
             <Menu
               anchorEl={anchorEl}
@@ -373,7 +393,7 @@ const UserNavBar = () => {
             [`& .MuiDrawer-paper`]: {
               width: isSidebarOpen ? drawerWidth : 0,
               boxSizing: "border-box",
-              background: "#700F2B",
+              background: "#800000",
               color: "#fff",
               borderRight: "1px solid rgba(255,255,255,0.08)",
               transition: "width 0.6s ease, opacity 0.6s ease",
@@ -401,13 +421,18 @@ const UserNavBar = () => {
           component="main"
           sx={{
             flexGrow: 1,
-            marginTop: 1,
-            paddingLeft: isSidebarOpen ? `30px` : "20px",
+            minHeight: "100vh",
+            backgroundColor: "#F8FAFC",
+            paddingLeft: isSidebarOpen ? { xs: 0, sm: "16px", md: "24px" } : { xs: 0, sm: "16px" },
+            paddingRight: { xs: 0, sm: "16px", md: "24px" },
+            pb: 4,
             transition: "padding-left 0.4s ease",
           }}
         >
           <Toolbar />
-          <Outlet />
+          <Suspense fallback={<PageBlurLoader message="Loading..." />}>
+            <Outlet />
+          </Suspense>
         </Box>
 
        <Dialog
@@ -592,7 +617,7 @@ const UserNavBar = () => {
         onSubmit={handleTicketSubmit}
         isLoading={isRaisingTicket}
       />
-    </ThemeProvider>
+    </>
   );
 };
 

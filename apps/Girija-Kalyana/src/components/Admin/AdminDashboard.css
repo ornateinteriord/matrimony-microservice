@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   height: 75px;
-  background: #1a4f72;
+  background: #800000;
   color: white;
   z-index: 1001;
   font-family: 'Outfit sans-serif';
@@ -52,7 +52,7 @@
 }
 
 .sidebar {
-  background: #1a4f72;
+  background: #800000;
   color: white;
   width: 290px !important;
   position: fixed; 

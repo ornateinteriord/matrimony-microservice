@@ -121,3 +121,23 @@ export const useGetDashboardStats = () => {
     },
   });
 };
+
+export const useGenerateLoginLinkMutation = () => {
+  return useMutation<any, any, { username: string; password: string }>({
+    mutationFn: async (data: { username: string; password: string }) => {
+      return await post("/api/promoter/generate-login-link", data);
+    },
+    onSuccess: (response) => {
+      if (response?.success) {
+        toast.success(response.message || "Login link generated successfully!");
+      }
+    },
+    onError: (error) => {
+      const errorMsg = extractErrorMessage(
+        error,
+        "Failed to generate login link. Please check credentials."
+      );
+      toast.error(errorMsg);
+    },
+  });
+};

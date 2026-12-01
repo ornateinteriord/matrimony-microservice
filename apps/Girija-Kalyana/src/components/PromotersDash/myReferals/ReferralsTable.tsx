@@ -23,6 +23,7 @@ import {
   Tabs,
   Tab,
   Tooltip,
+  Stack,
   Alert
 } from '@mui/material';
 import {
@@ -31,7 +32,8 @@ import {
   CheckCircle as CheckCircleIcon,
   ContentCopy as ContentCopyIcon,
   Check as CheckIcon,
-  HourglassEmpty as HourglassIcon
+  HourglassEmpty as HourglassIcon,
+  Groups as GroupsIcon
 } from '@mui/icons-material';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -47,6 +49,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
 
+  // Map legacy filter strings or URL params to tab keys
   const getStartingTab = () => {
     if (urlTab) return urlTab.toLowerCase();
     if (initialTab) return initialTab.toLowerCase();
@@ -66,34 +69,37 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Activation dialog state
   const [selectedUserToActivate, setSelectedUserToActivate] = useState<any>(null);
   const [activateDialogOpen, setActivateDialogOpen] = useState<boolean>(false);
 
+  // Sync tab with URL if changed externally
   useEffect(() => {
     if (urlTab) {
       setActiveTab(urlTab.toLowerCase());
     }
   }, [urlTab]);
 
-  const decodedToken: any = TokenService.decodeToken();
+  const decodedToken = TokenService.decodeToken();
   const promoterId = decodedToken?.promoter_id || decodedToken?.username;
 
   const { data, isLoading, error, refetch } = useGetMyUsers(promoterId);
   const activateUserMutation = useActivateFreeUser();
 
+  // Check if current project allows promoter activation (Sangam-Sathi and Girija-Kalyana only)
   const projectName = (import.meta.env.VITE_PROJECT_NAME || '').toLowerCase();
   const isActivationAllowed = !projectName.includes('shree');
 
   const users: any[] = data?.users || [];
 
+  // Helper checks
   const isPaidUser = (user: any) => {
     const role = (user?.user_role || user?.type_of_user || '').toLowerCase().trim();
-    return role === 'silveruser' || role === 'premiumuser' || role === 'golduser' || (role !== 'freeuser' && role !== 'free' && role !== '');
+    return role.includes('silver') || role.includes('premium') || role.includes('gold');
   };
 
   const isFreeUser = (user: any) => {
-    const role = (user?.user_role || user?.type_of_user || '').toLowerCase().trim();
-    return role === 'freeuser' || role === 'free' || !role;
+    return !isPaidUser(user);
   };
 
   const isUserPending = (user: any) => {
@@ -116,6 +122,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
     return status === 'inactive';
   };
 
+  // Tab counts
   const counts = useMemo(() => {
     const total = users.length;
     const pending = users.filter(isUserPending).length;
@@ -123,13 +130,16 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
     const expired = users.filter(isUserExpired).length;
     const inactive = users.filter(isUserInactive).length;
 
+    // Sub-counts for all
     const totalFree = users.filter(isFreeUser).length;
     const totalPaid = users.filter(isPaidUser).length;
 
+    // Sub-counts for pending
     const pendingUsers = users.filter(isUserPending);
     const pendingFree = pendingUsers.filter(isFreeUser).length;
     const pendingPaid = pendingUsers.filter(isPaidUser).length;
 
+    // Sub-counts for active
     const activeUsers = users.filter(isUserActive);
     const activeFree = activeUsers.filter(isFreeUser).length;
     const activePaid = activeUsers.filter(isPaidUser).length;
@@ -155,18 +165,22 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
     setSearchParams({ tab: newTab });
   };
 
+  // Filter pipeline
   const filteredUsers = useMemo(() => {
     return users.filter((user) => {
+      // 1. Tab filtering
       if (activeTab === 'pending' && !isUserPending(user)) return false;
       if (activeTab === 'active' && !isUserActive(user)) return false;
       if (activeTab === 'expired' && !isUserExpired(user)) return false;
       if (activeTab === 'inactive' && !isUserInactive(user)) return false;
 
+      // 2. Sub-filter (for All, Pending or Active tabs)
       if (activeTab === 'all' || activeTab === 'pending' || activeTab === 'active') {
         if (subFilter === 'free' && !isFreeUser(user)) return false;
         if (subFilter === 'paid' && !isPaidUser(user)) return false;
       }
 
+      // 3. Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const regNo = (user.registration_no || '').toLowerCase();
@@ -205,8 +219,13 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
   };
 
   const handleConfirmActivate = () => {
-    if (!selectedUserToActivate?.registration_no) return;
-    activateUserMutation.mutate(selectedUserToActivate.registration_no, {
+    const regNo = selectedUserToActivate?.registration_no || selectedUserToActivate?.ref_no;
+    if (!regNo) return;
+    activateUserMutation.mutate({
+      registration_no: regNo,
+      _id: selectedUserToActivate?._id,
+      user_id: selectedUserToActivate?.user_id
+    }, {
       onSuccess: (res: any) => {
         toast.success(res?.message || 'Free user activated successfully!');
         setActivateDialogOpen(false);
@@ -222,7 +241,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 8 }}>
-        <CircularProgress sx={{ color: '#881337' }} />
+        <CircularProgress sx={{ color: '#4a148c' }} />
         <Typography sx={{ mt: 2, color: 'text.secondary', fontSize: '0.9rem' }}>
           Loading your referrals...
         </Typography>
@@ -242,6 +261,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
 
   return (
     <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+      {/* Header section */}
       <Box sx={{ mb: 2.5, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5 }}>
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 700, color: '#1e293b', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
@@ -252,6 +272,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
           </Typography>
         </Box>
 
+        {/* Search input */}
         <TextField
           size="small"
           placeholder="Search name, reg no, phone..."
@@ -282,6 +303,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
         />
       </Box>
 
+      {/* Main Tabs Container */}
       <Paper elevation={0} sx={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden', mb: 2 }}>
         <Box sx={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#fafafa', px: 1 }}>
           <Tabs
@@ -298,11 +320,11 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                 fontSize: '0.875rem',
                 color: '#64748b',
                 '&.Mui-selected': {
-                  color: '#881337',
+                  color: '#0F172A',
                 },
               },
               '& .MuiTabs-indicator': {
-                backgroundColor: '#881337',
+                backgroundColor: '#0F172A',
                 height: 3,
               },
             }}
@@ -315,6 +337,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
           </Tabs>
         </Box>
 
+        {/* Sub-filter row for All, Pending and Active tabs */}
         {(activeTab === 'all' || activeTab === 'pending' || activeTab === 'active') && (
           <Box
             sx={{
@@ -341,10 +364,10 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                 fontWeight: 600,
                 fontSize: '0.75rem',
                 borderRadius: '4px',
-                backgroundColor: subFilter === 'all' ? '#700F2B' : '#f1f5f9',
+                backgroundColor: subFilter === 'all' ? '#0F172A' : '#f1f5f9',
                 color: subFilter === 'all' ? '#ffffff' : '#475569',
                 '&:hover': {
-                  backgroundColor: subFilter === 'all' ? '#590a21' : '#e2e8f0',
+                  backgroundColor: subFilter === 'all' ? '#1E293B' : '#e2e8f0',
                 },
               }}
             />
@@ -375,16 +398,17 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                 fontWeight: 600,
                 fontSize: '0.75rem',
                 borderRadius: '4px',
-                backgroundColor: subFilter === 'paid' ? '#B45309' : '#f1f5f9',
+                backgroundColor: subFilter === 'paid' ? '#d97706' : '#f1f5f9',
                 color: subFilter === 'paid' ? '#ffffff' : '#475569',
                 '&:hover': {
-                  backgroundColor: subFilter === 'paid' ? '#92400e' : '#e2e8f0',
+                  backgroundColor: subFilter === 'paid' ? '#b45309' : '#e2e8f0',
                 },
               }}
             />
           </Box>
         )}
 
+        {/* Table Content */}
         <TableContainer>
           <Table size="small" sx={{ minWidth: 750 }}>
             <TableHead>
@@ -418,6 +442,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         transition: 'background-color 0.15s ease',
                       }}
                     >
+                      {/* Reg No */}
                       <TableCell sx={{ py: 1.25 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a', fontFamily: 'monospace' }}>
@@ -437,6 +462,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         </Box>
                       </TableCell>
 
+                      {/* Name */}
                       <TableCell sx={{ py: 1.25 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
                           {`${user.first_name || ''} ${user.last_name || ''}`.trim() || 'No Name'}
@@ -448,6 +474,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         )}
                       </TableCell>
 
+                      {/* Gender / Age */}
                       <TableCell sx={{ py: 1.25 }}>
                         <Typography variant="body2" sx={{ color: '#334155' }}>
                           {user.gender || '—'}
@@ -455,6 +482,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         </Typography>
                       </TableCell>
 
+                      {/* Contact */}
                       <TableCell sx={{ py: 1.25 }}>
                         <Typography variant="body2" sx={{ color: '#334155', fontSize: '0.8rem' }}>
                           {user.mobile_no || '—'}
@@ -466,12 +494,14 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         )}
                       </TableCell>
 
+                      {/* Location */}
                       <TableCell sx={{ py: 1.25 }}>
                         <Typography variant="body2" sx={{ color: '#334155', fontSize: '0.8rem' }}>
                           {user.city || user.state || '—'}
                         </Typography>
                       </TableCell>
 
+                      {/* Plan / Tier */}
                       <TableCell sx={{ py: 1.25 }}>
                         {paid ? (() => {
                           const role = (user.user_role || user.type_of_user || '').toLowerCase();
@@ -507,6 +537,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         )}
                       </TableCell>
 
+                      {/* Status */}
                       <TableCell sx={{ py: 1.25 }}>
                         {active ? (
                           <Chip
@@ -553,12 +584,14 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                         )}
                       </TableCell>
 
+                      {/* Reg Date */}
                       <TableCell sx={{ py: 1.25, whiteSpace: 'nowrap' }}>
                         <Typography variant="caption" sx={{ color: '#64748b' }}>
                           {user.registration_date || '—'}
                         </Typography>
                       </TableCell>
 
+                      {/* Action Column */}
                       <TableCell align="center" sx={{ py: 1.25 }}>
                         {pending ? (
                           free && isActivationAllowed ? (
@@ -633,6 +666,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
         </TableContainer>
       </Paper>
 
+      {/* Confirmation Dialog for Free User Activation */}
       <Dialog
         open={activateDialogOpen}
         onClose={() => !activateUserMutation.isPending && setActivateDialogOpen(false)}
@@ -648,7 +682,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
             <strong>
               {selectedUserToActivate?.first_name} {selectedUserToActivate?.last_name}
             </strong>{' '}
-            ({selectedUserToActivate?.registration_no})?
+            ({selectedUserToActivate?.registration_no || selectedUserToActivate?.ref_no})?
           </DialogContentText>
           <Alert severity="info" sx={{ mt: 2, fontSize: '0.8rem' }}>
             This will immediately mark the profile as <strong>Active</strong> and send an activation notification email to the user.

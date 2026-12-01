@@ -8,6 +8,8 @@ const { getPaginationParams } = require("../utils/pagination");
 const { getActiveMessage, getDeactiveMessage, getImageVerifiedMessage } = require("../utils/EmailMessages");
 const { sendMail } = require("../utils/EmailService");
 const { creditPromoterOnAdminAction } = require("./payment.controller");
+const { handleControllerError } = require("../utils/errorHandler");
+const { getNextTransactionId } = require("../utils/generator");
 
 // Get profile by registration number
 const getProfileByRegistrationNo = async (req, res) => {
@@ -92,14 +94,23 @@ const DeleteImage = async (req, res) => {
       message: "Image deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return handleControllerError(res, error, "Failed to delete image");
   }
 };
 
 const updateProfile = async (req, res) => {
   try {
     const { registration_no } = req.params;
-    const { _id, image, status, isProfileUpdate, ...others } = req.body;
+    const {
+      _id,
+      image,
+      status,
+      isProfileUpdate,
+      registration_no: _ignoredRegNo,
+      ref_no: _ignoredRefNo,
+      user_id: _ignoredUserId,
+      ...others
+    } = req.body;
 
     if (others.full_name || others.fullname) {
       const rawFn = (others.full_name || others.fullname).trim();
@@ -244,7 +255,7 @@ const updateProfile = async (req, res) => {
       message: "Profile Updated Successfully.",
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return handleControllerError(res, error, "Failed to update profile");
   }
 };
 
@@ -779,9 +790,7 @@ const upgradeUser = async (req, res) => {
       else finalAmount = 0;
     }
 
-    const lastTrans = await TransactionModel.findOne({}).sort({ transaction_id: -1, transcation_id: -1 }).lean();
-    const lastId = lastTrans?.transaction_id || lastTrans?.transcation_id || 0;
-    const nextId = Number(lastId) + 1;
+    const nextId = await getNextTransactionId(TransactionModel);
 
     await TransactionModel.updateMany(
       { $or: [{ registration_no: effectiveRegNo }, { registration_no }] },
@@ -792,12 +801,14 @@ const upgradeUser = async (req, res) => {
       registration_no: effectiveRegNo,
       transaction_id: nextId,
       transcation_id: nextId,
-      PG_id: Date.now().toString(),
+      PG_id: `PG_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`,
       bank_ref_num: referenceNumber || Date.now().toString(),
       mode: "Admin Approval",
       amount: finalAmount,
+      original_amount: finalAmount,
+      discount_applied: 0,
       status: "success",
-      orderno: Date.now().toString(),
+      orderno: `ORD_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`,
       usertype: targetUserType,
       is_handled: true,
     });
@@ -847,10 +858,7 @@ const upgradeUser = async (req, res) => {
     });
   } catch (error) {
     console.error("upgradeUser error:", error);
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return handleControllerError(res, error, "Failed to upgrade user");
   }
 };
 
@@ -949,9 +957,7 @@ const submitQrPayment = async (req, res) => {
 
     const regNo = user.registration_no || user.ref_no || registration_no;
 
-    const lastTrans = await TransactionModel.findOne({}).sort({ transaction_id: -1, transcation_id: -1 }).lean();
-    const lastId = lastTrans?.transaction_id || lastTrans?.transcation_id || 0;
-    const nextId = Number(lastId) + 1;
+    const nextId = await getNextTransactionId(TransactionModel);
 
     let finalAmount = amount || 999;
     const lowerPlan = (planName || "").toLowerCase();
@@ -967,16 +973,21 @@ const submitQrPayment = async (req, res) => {
       targetUserType = "Assistance";
     }
 
+    const uniqueOrderNo = `ORD_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`;
+    const uniquePgId = `PG_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`;
+
     const newTransaction = new TransactionModel({
       registration_no: regNo,
       transaction_id: nextId,
       transcation_id: nextId,
-      PG_id: Date.now().toString(),
-      bank_ref_num: Date.now().toString(),
+      PG_id: uniquePgId,
+      bank_ref_num: uniquePgId,
       mode: "Admin Approval",
       amount: finalAmount,
+      original_amount: finalAmount,
+      discount_applied: 0,
       status: "PENDING",
-      orderno: Date.now().toString(),
+      orderno: uniqueOrderNo,
       usertype: targetUserType,
       is_handled: false,
     });
@@ -990,7 +1001,7 @@ const submitQrPayment = async (req, res) => {
     });
   } catch (error) {
     console.error("Error submitting QR payment:", error);
-    return res.status(500).json({ success: false, message: error.message });
+    return handleControllerError(res, error, "Failed to submit QR payment");
   }
 };
 

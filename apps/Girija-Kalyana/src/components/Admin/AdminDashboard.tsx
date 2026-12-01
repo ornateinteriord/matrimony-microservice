@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
+import PageBlurLoader from '../common/PageBlurLoader';
 import './AdminDashboard.css';
 import {  FaUser, FaUsers, FaServer, FaReceipt, FaBars, FaChevronDown, FaChevronUp, FaDashcube, FaIdBadge } from 'react-icons/fa';
 import { TbMessageReportFilled } from 'react-icons/tb';
@@ -449,7 +450,9 @@ const handleConfirmLogout = () => {
             transition: 'padding-left 0.3s ease',
           }}
         >
-          <Outlet />
+          <Suspense fallback={<PageBlurLoader message="Loading..." />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     

@@ -101,7 +101,16 @@ const DeleteImage = async (req, res) => {
 const updateProfile = async (req, res) => {
   try {
     const { registration_no } = req.params;
-    const { _id, image, status, isProfileUpdate, ...others } = req.body;
+    const {
+      _id,
+      image,
+      status,
+      isProfileUpdate,
+      registration_no: _ignoredRegNo,
+      ref_no: _ignoredRefNo,
+      user_id: _ignoredUserId,
+      ...others
+    } = req.body;
 
     if (others.full_name || others.fullname) {
       const rawFn = (others.full_name || others.fullname).trim();
@@ -816,6 +825,8 @@ const upgradeUser = async (req, res) => {
       bank_ref_num: referenceNumber || Date.now().toString(),
       mode: "Admin Approval",
       amount: finalAmount,
+      original_amount: finalAmount,
+      discount_applied: 0,
       status: "success",
       orderno: `ORD_${Date.now()}_${Math.floor(100000 + Math.random() * 900000)}`,
       usertype: targetUserType,
@@ -995,6 +1006,8 @@ const submitQrPayment = async (req, res) => {
       bank_ref_num: uniquePgId,
       mode: "Admin Approval",
       amount: finalAmount,
+      original_amount: finalAmount,
+      discount_applied: 0,
       status: "PENDING",
       orderno: uniqueOrderNo,
       usertype: targetUserType,

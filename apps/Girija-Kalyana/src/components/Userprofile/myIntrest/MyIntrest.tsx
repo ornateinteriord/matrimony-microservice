@@ -81,15 +81,15 @@ const MyInterest = () => {
             fontWeight: 600,
             color: "#444",
             "&:hover": {
-              backgroundColor: "rgba(26, 79, 114, 0.1)",
-              color: "#1a4f72",
+              backgroundColor: "rgba(128, 0, 0, 0.08)",
+              color: "#800000",
             },
           },
           "& .Mui-selected": {
-            color: "#1a4f72 !important",
+            color: "#800000 !important",
           },
           "& .MuiTabs-indicator": {
-            backgroundColor: "#1a4f72",
+            backgroundColor: "#800000",
           },
         }}
       >

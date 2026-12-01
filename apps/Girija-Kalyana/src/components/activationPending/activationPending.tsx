@@ -133,7 +133,7 @@ const ActivationPending = () => {
                   }}
                 />
                 <Typography variant="body2" sx={{ fontSize: isMobile ? '0.8125rem' : '0.875rem' }}>
-                  Thank you for registering! Your payment is being processed in a new tab.
+                  Thank you for registering! Your registration and payment request have been submitted.
                 </Typography>
               </Box>
 

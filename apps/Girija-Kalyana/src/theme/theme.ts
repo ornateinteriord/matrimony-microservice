@@ -3,16 +3,16 @@ import { createTheme } from '@mui/material/styles';
 export const sacredRosewoodTheme = createTheme({
   palette: {
     primary: {
-      main: '#700F2B', // Sacred Rosewood/Burgundy
-      light: '#881337',
-      dark: '#4c0519',
+      main: '#800000', // Royal Maroon
+      light: '#991B1B',
+      dark: '#5B0000',
       contrastText: '#ffffff',
     },
     secondary: {
-      main: '#B45309', // Antique Temple Gold
-      light: '#D97706',
-      dark: '#78350F',
-      contrastText: '#ffffff',
+      main: '#D4AF37', // Temple Gold
+      light: '#E6CA65',
+      dark: '#A68519',
+      contrastText: '#1f2937',
     },
     background: {
       default: '#FFFDF9', // Warm ivory tint
@@ -41,20 +41,20 @@ export const sacredRosewoodTheme = createTheme({
     h1: {
       fontWeight: 700,
       letterSpacing: '-0.02em',
-      color: '#881337',
+      color: '#800000',
     },
     h2: {
       fontWeight: 700,
       letterSpacing: '-0.01em',
-      color: '#881337',
+      color: '#800000',
     },
     h3: {
       fontWeight: 600,
-      color: '#881337',
+      color: '#800000',
     },
     h4: {
       fontWeight: 600,
-      color: '#881337',
+      color: '#800000',
     },
     h5: {
       fontWeight: 600,
@@ -68,13 +68,13 @@ export const sacredRosewoodTheme = createTheme({
     },
   },
   shape: {
-    borderRadius: 6,
+    borderRadius: 8,
   },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 4,
+          borderRadius: 6,
           textTransform: 'none',
           fontWeight: 600,
           boxShadow: 'none',
@@ -83,25 +83,25 @@ export const sacredRosewoodTheme = createTheme({
           },
         },
         containedPrimary: {
-          backgroundColor: '#700F2B',
+          backgroundColor: '#800000',
           color: '#ffffff',
           '&:hover': {
-            backgroundColor: '#590a21',
+            backgroundColor: '#660000',
           },
         },
         containedSecondary: {
-          backgroundColor: '#B45309',
-          color: '#ffffff',
+          backgroundColor: '#D4AF37',
+          color: '#1f2937',
           '&:hover': {
-            backgroundColor: '#92400e',
+            backgroundColor: '#bfa02e',
           },
         },
         outlinedPrimary: {
-          borderColor: '#700F2B',
-          color: '#700F2B',
+          borderColor: '#800000',
+          color: '#800000',
           '&:hover': {
-            borderColor: '#590a21',
-            backgroundColor: 'rgba(112, 15, 43, 0.04)',
+            borderColor: '#660000',
+            backgroundColor: 'rgba(128, 0, 0, 0.04)',
           },
         },
       },
@@ -109,7 +109,7 @@ export const sacredRosewoodTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: 8,
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
           border: '1px solid #e2e8f0',
         },
@@ -118,9 +118,9 @@ export const sacredRosewoodTheme = createTheme({
     MuiAppBar: {
       styleOverrides: {
         root: {
-          backgroundColor: '#700F2B',
+          backgroundColor: '#800000',
           color: '#ffffff',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
         },
       },
     },
@@ -137,7 +137,7 @@ export const sacredRosewoodTheme = createTheme({
         root: {
           color: '#6b7280',
           '&.Mui-selected': {
-            color: '#700F2B',
+            color: '#800000',
           },
         },
       },
@@ -145,7 +145,7 @@ export const sacredRosewoodTheme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 4,
+          borderRadius: 6,
           fontWeight: 600,
         },
       },
@@ -159,7 +159,7 @@ export const sacredRosewoodTheme = createTheme({
           '& .MuiOutlinedInput-root': {
             borderRadius: 8,
             '&.Mui-focused fieldset': {
-              borderColor: '#881337',
+              borderColor: '#800000',
             },
           },
         },
@@ -168,4 +168,5 @@ export const sacredRosewoodTheme = createTheme({
   },
 });
 
+export const girijaKalyanaTheme = sacredRosewoodTheme;
 export default sacredRosewoodTheme;

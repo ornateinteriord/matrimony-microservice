@@ -34,6 +34,8 @@ function Footer() {
               <li><Link to="/about">About Us</Link></li>
               <li><Link to="/membership">Membership Plans</Link></li>
               <li><Link to="/register">Register Free</Link></li>
+              <li><Link to="/promoter/login">Promoter Login</Link></li>
+              <li><Link to="/promoter/register">Become a Promoter</Link></li>
               <li><Link to="/contact">Contact Us</Link></li>
             </ul>
           </div>

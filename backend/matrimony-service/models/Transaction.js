@@ -60,7 +60,10 @@ const TransactionSchema = new mongoose.Schema({
   },
   original_amount: {
     type: Number,
-    required: true
+    required: true,
+    default: function() {
+      return this.amount;
+    }
   },
   is_handled: {
     type: Boolean,
@@ -69,6 +72,14 @@ const TransactionSchema = new mongoose.Schema({
 }, { 
   collection: 'transaction_tbl',
   timestamps: true 
+});
+
+// Default original_amount from amount before validation when omitted
+TransactionSchema.pre('validate', function(next) {
+  if ((this.original_amount === undefined || this.original_amount === null) && typeof this.amount === 'number' && !isNaN(this.amount)) {
+    this.original_amount = this.amount;
+  }
+  next();
 });
 
 // Auto-increment transaction_id and transcation_id with race-condition prevention

@@ -38,6 +38,9 @@ const PromotersDashboard = () => {
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const openMenu = Boolean(anchorEl);
   const navigation = useNavigate();
+  const decodedToken = TokenService.decodeToken();
+  const displayName = decodedToken?.first_name || decodedToken?.username || "Promoter";
+  const initial = displayName.charAt(0).toUpperCase();
   const toggleDrawer = () => setOpen(!open);
   const handleMenuOpen = (event) => setAnchorEl(event.currentTarget);
   const handleMenuClose = () => setAnchorEl(null);
@@ -46,12 +49,12 @@ const PromotersDashboard = () => {
     handleMenuClose();
   };
 
-   const handleConfirmLogout = () => {
-     
-      navigation("/");
-      TokenService.removeToken();
-      window.dispatchEvent(new Event("storage"));
-    };
+  const handleConfirmLogout = () => {
+    TokenService.removeToken();
+    localStorage.removeItem("promoter_token");
+    window.dispatchEvent(new Event("storage"));
+    navigation("/", { replace: true });
+  };
 
 
   return (
@@ -60,9 +63,9 @@ const PromotersDashboard = () => {
         position="fixed"
         sx={{
           zIndex: (theme) => theme.zIndex.drawer + 1,
-          background: "#700F2B",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.12)",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.2)",
+          borderBottom: "1.5px solid rgba(212, 175, 55, 0.35)",
         }}
       >
         <Toolbar>
@@ -79,9 +82,9 @@ const PromotersDashboard = () => {
             variant="h6"
             noWrap
             component="div"
-            sx={{ flexGrow: 1, fontWeight: "bold" }}
+            sx={{ flexGrow: 1, fontWeight: "bold", color: "#FFFDF9", letterSpacing: "0.5px" }}
           >
-            {sidebarData.title}
+            Girija Kalyana <span style={{ color: "#D4AF37", fontSize: "0.9em" }}>Partner Portal</span>
           </Typography>
 
           <Box sx={{ display: "flex", alignItems: "center" }}>
@@ -117,19 +120,21 @@ const PromotersDashboard = () => {
                 sx={{
                   width: 40,
                   height: 40,
-                  bgcolor: "#4d75d4",
+                  bgcolor: "#D4AF37",
+                  color: "#800000",
                   fontSize: "1.2rem",
                   fontWeight: "bold",
+                  border: "2px solid #ffffff",
                 }}
-                alt="Admin"
+                alt={displayName}
               >
-                A
+                {initial}
               </Avatar>
               <Typography
                 variant="subtitle1"
                 sx={{ ml: 1, mr: 1, fontWeight: "bold" }}
               >
-                Admin
+                {displayName}
               </Typography>
               <ArrowDropDownIcon />
             </Box>
@@ -202,6 +207,7 @@ const PromotersDashboard = () => {
         open={open}
         toggleDrawer={toggleDrawer}
         sidebarData={sidebarData}
+        onLogout={handleConfirmLogout}
       />
 
       <Box

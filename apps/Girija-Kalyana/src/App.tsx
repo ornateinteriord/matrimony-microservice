@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './App.css';
 import ProfileProvider from './components/usecontext/ProfileProvider';
 import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import ProtectedRoute from './components/roterProtector/RouterProtector';
 import Register from './components/register/Register';
 import MembershipPlan from './components/membershipplan/MembershipPlan';
@@ -32,12 +33,16 @@ import { sacredRosewoodTheme } from './theme/theme';
 // Create a query client with default options
 const queryClient = new QueryClient();
 
-// Lazy loading components
-const HeroSlider = lazy(() => import('./components/hero/HeroSlider'));
-const Connect = lazy(() => import('./components/howWorks/Connect'));
-const Members = lazy(() => import('./components/members/Member'));
-const AboutUs = lazy(() => import('./components/Aboutus/AboutUs'));
-const ContactUs = lazy(() => import('./components/contactus/ContactUs'));
+import HeroSlider from './components/hero/HeroSlider';
+import Connect from './components/howWorks/Connect';
+import Members from './components/members/Member';
+import AboutUs from './components/Aboutus/AboutUs';
+import ContactUs from './components/contactus/ContactUs';
+import Servieces from './components/servieces/Servieces';
+import UserNavBar from './components/Userprofile/User/UserNavBar';
+import PageBlurLoader from './components/common/PageBlurLoader';
+
+// Lazy loading admin and heavy secondary components
 const AdminDashboard = lazy(() => import('./components/Admin/AdminDashboard'));
 const UserTable = lazy(() => import('./components/Admin/UserManagement/UserTable'));
 const UserData = lazy(() => import('./components/Admin/userData/UserData'));
@@ -57,13 +62,12 @@ const ReceiptVoucher = lazy(() => import('./components/Admin/Receipts/ReceiptVoc
 const UserReports = lazy(() => import('./components/Admin/Reports/UserReports'));
 const RenewalsReportsData = lazy(() => import('./components/Admin/Reports/RenewalsReportsData'));
 const ReceiptsReportsData = lazy(() => import('./components/Admin/Reports/ReceiptsReportsData'));
-const UserNavBar = lazy(() => import('./components/Userprofile/User/UserNavBar'));
 const NotificationData = lazy(() => import('./components/Admin/notificationDta/NotificationData'));
-const Servieces = lazy(() => import('./components/servieces/Servieces'));
 const MyMatches = lazy(() => import('./components/Userprofile/myMatches/MyMatches'));
 const MyInterest = lazy(() => import('./components/Userprofile/myIntrest/MyIntrest'));
 const ViewAll = lazy(() => import('./components/Userprofile/viewAll/ViewAll'));
 const Search = lazy(() => import('./components/Userprofile/search/Search'));
+const ProfileTable = lazy(() => import('./components/Userprofile/profileTable/ProfileTable'));
 const UserDashboard = lazy(() => import('./components/Userprofile/userdDashboard/UserDashboard'));
 const Profile = lazy(() => import('./components/Userprofile/profile/Profile'));
 const TestPlanSelection = lazy(() => import('./components/TestPlanSelection'));
@@ -77,27 +81,18 @@ const CookiePolicy = lazy(() => import('./components/legal/CookiePolicy'));
 const RefundPolicy = lazy(() => import('./components/legal/RefundPolicy'));
 const DataCollectionDisclosure = lazy(() => import('./components/legal/DataCollectionDisclosure'));
 
-export const LoadingComponent = () => {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "50vh",
-        width: "100%",
-        py: 8,
-      }}
-    >
-      <CircularProgress
-        size={44}
-        thickness={3.6}
-        sx={{
-          color: "#700F2B",
-        }}
-      />
-    </Box>
-  );
+// Promoter Pages & Submodules
+const PromoterLogin = lazy(() => import('./components/PromotersDash/Auth/PromoterLogin'));
+const PromoterRegister = lazy(() => import('./components/PromotersDash/Auth/PromoterRegister'));
+const AssistancePending = lazy(() => import('./components/PromotersDash/myReferals/AssistancePending'));
+const AssistanceSuccess = lazy(() => import('./components/PromotersDash/myReferals/AssistanceSuccess'));
+const SentInterests = lazy(() => import('./components/PromotersDash/UserInterests/SentInterests'));
+const ReceivedInterests = lazy(() => import('./components/PromotersDash/UserInterests/ReceivedInterests'));
+const SearchProfiles = lazy(() => import('./components/PromotersDash/SearchProfiles/SearchProfiles'));
+const PromoterImageVerification = lazy(() => import('./components/PromotersDash/ImageVerification/PromoterImageVerification'));
+
+export const LoadingComponent = ({ text = "Loading..." }: { text?: string }) => {
+  return <PageBlurLoader message={text} />;
 };
 
 const App = () => {
@@ -107,17 +102,19 @@ const App = () => {
       <ErrorBoundary>
         <ProfileProvider>
           <QueryClientProvider client={queryClient}>
-            <Suspense fallback={<LoadingComponent />}>
-              <Router>
-                <ScrollToTop />
-                <Box
-                  sx={{
-                    pb: { xs: '64px', md: 0 }, // Safe area padding so BottomNav never obscures content
-                    minHeight: '100vh',
-                    display: 'flex',
-                    flexDirection: 'column',
-                  }}
-                >
+            <Router>
+              <ScrollToTop />
+              <Box
+                sx={{
+                  pb: 0,
+                  minHeight: '100vh',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  position: 'relative',
+                  backgroundColor: '#ffffff',
+                }}
+              >
+                <Suspense fallback={<PageBlurLoader message="Loading..." />}>
                   <Routes>
                     {/* Public Routes */}
                     <Route path="/" element={<><HeroSlider /><Connect /><Members /></>} />
@@ -134,6 +131,14 @@ const App = () => {
                     <Route path="/cookie-policy" element={<CookiePolicy />} />
                     <Route path="/refund-policy" element={<RefundPolicy />} />
                     <Route path="/data-disclosure" element={<DataCollectionDisclosure />} />
+
+                    {/* Promoter Public Auth Routes */}
+                    <Route path="/promoter/login" element={<PromoterLogin />} />
+                    <Route path="/promoter-login" element={<PromoterLogin />} />
+                    <Route path="/promoter/register" element={<PromoterRegister />} />
+                    <Route path="/promoter-register" element={<PromoterRegister />} />
+                    <Route path="/promoter/*" element={<Navigate to="/PromotAdmin" replace />} />
+                    <Route path="/promoter" element={<Navigate to="/PromotAdmin" replace />} />
 
                     {/* Admin Routes */}
                     <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
@@ -174,6 +179,12 @@ const App = () => {
                         <Route path="expired" element={<Expired />} />
                         <Route path="inactive" element={<InActive />} />
                         <Route path="team-users" element={<TeamUsers />} />
+                        <Route path="assistance-pending" element={<AssistancePending />} />
+                        <Route path="assistance-success" element={<AssistanceSuccess />} />
+                        <Route path="interests/sent" element={<SentInterests />} />
+                        <Route path="interests/received" element={<ReceivedInterests />} />
+                        <Route path="search-profiles" element={<SearchProfiles />} />
+                        <Route path="image-verification" element={<PromoterImageVerification />} />
                       </Route>
                     </Route>
 
@@ -189,6 +200,8 @@ const App = () => {
                         <Route path="mymatches" element={<Navigate to="MyMatches" replace />} />
                         <Route path="myintrest" element={<MyInterest />} />
                         <Route path="myinterest" element={<Navigate to="myintrest" replace />} />
+                        <Route path="directory" element={<ProfileTable />} />
+                        <Route path="profiles" element={<Navigate to="directory" replace />} />
                         <Route path="viewAll" element={<ViewAll />} />
                         <Route path="viewall" element={<Navigate to="viewAll" replace />} />
                         <Route path="search" element={<Search />} />
@@ -202,17 +215,16 @@ const App = () => {
                     <Route path="activation-pending" element={<ActivationPending />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Routes>
+                </Suspense>
 
-                  {/* Fixed Mobile Bottom Navigation */}
-                  <BottomNav />
+                {/* Fixed Mobile Bottom Navigation — Permanently Mounted */}
+                <BottomNav />
 
-                  {/* Cookie Consent Banner */}
-                  <CookieConsentBanner />
-                </Box>
-              </Router>
-            
-              <ToastContainer position="top-right" autoClose={3000} />
-            </Suspense>
+                {/* Cookie Consent Banner — Permanently Mounted */}
+                <CookieConsentBanner />
+              </Box>
+            </Router>
+            <ToastContainer position="top-right" autoClose={3000} />
           </QueryClientProvider>
         </ProfileProvider>
       </ErrorBoundary>

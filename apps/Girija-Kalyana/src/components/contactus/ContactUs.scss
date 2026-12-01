@@ -16,14 +16,14 @@
     h2 {
       margin-top: 30px;
       font-size: 2.2rem;
-      color: #1a4f72;
+      color: #800000;
       margin-bottom: 0.75rem;
       font-weight: 500;
     }
     
     p {
       font-size: 1rem;
-      color: #1a4f72;
+      color: #800000;
       max-width: 500px;
       margin: 0 auto;
       line-height: 1.5;
@@ -53,7 +53,7 @@
 
       .form-header {
         height: 60px;
-        background: #1a4f72;
+        background: #800000;
         color: white;
         padding: 0.5rem;
         text-align: center;
@@ -137,13 +137,13 @@
             font-weight: 500;
             cursor: pointer;
             transition: all 0.3s ease;
-            background: #1A4F72;
+            background: #800000;
             color: white;
             letter-spacing: 0.3px;
             min-width: 0; 
 
             &:hover {
-              background-color: #0d3a5a;
+              background-color: #660000;
             }
           }
 
@@ -158,11 +158,11 @@
             transition: all 0.3s ease;
             background: transparent;
             color: #000;
-            border: 1px solid #1A4F72;
+            border: 1px solid #800000;
             min-width: 0; 
 
             &:hover {
-              background-color: #1A4F72;
+              background-color: #800000;
               color: white;
             }
           }
@@ -188,7 +188,7 @@
           padding: 1.1rem;
           box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
           transition: all 0.2s ease;
-          border-left: 3px solid #1a4f72;
+          border-left: 3px solid #800000;
           display: flex;
           align-items: flex-start;
           gap: 0.75rem;
@@ -197,7 +197,7 @@
             width: 36px;
             height: 36px;
             min-width: 36px;
-            background: #1a4f72;
+            background: #800000;
             border-radius: 50%;
             display: flex;
             align-items: center;
