@@ -111,10 +111,16 @@ const SearchProfiles = () => {
           <Box
             sx={{
               display: "grid",
-              placeItems: "center",
-              mr: 2,
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-              gap: { xs: 2, sm: 3 },
+              mr: { xs: 0, sm: 2 },
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.25, sm: 2.5, md: 3 },
+              width: "100%",
+              alignItems: "stretch",
             }}
           >
             {paginatedUsers?.length > 0 && paginatedUsers.map((user) => {
@@ -142,7 +148,7 @@ const SearchProfiles = () => {
           )}
 
           {data.length > 0 && (
-            <Box display="flex" justifyContent="end" my={3}>
+            <Box display="flex" justifyContent={{ xs: "center", sm: "end" }} my={3}>
               <Pagination
                 count={Math.ceil(data.length / itemsPerPage)}
                 page={currentPage}
@@ -150,6 +156,17 @@ const SearchProfiles = () => {
                 onChange={(_e, page) => setCurrentPage(page)}
                 color="primary"
                 size={window.innerWidth < 600 ? "small" : "medium"}
+                siblingCount={window.innerWidth < 600 ? 0 : 1}
+                boundaryCount={1}
+                sx={{
+                  maxWidth: "100%",
+                  "& .MuiPagination-ul": { flexWrap: "nowrap", justifyContent: "center" },
+                  "& .MuiPaginationItem-root": {
+                    minWidth: { xs: 28, sm: 32 },
+                    height: { xs: 28, sm: 32 },
+                    margin: { xs: "0 1.5px", sm: "0 3px" },
+                  },
+                }}
               />
             </Box>
           )}

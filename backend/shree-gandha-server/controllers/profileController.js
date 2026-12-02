@@ -12,6 +12,27 @@ const { handleControllerError } = require("../utils/errorHandler");
 const { getNextTransactionId } = require("../utils/generator");
 const { calculateAge, withDynamicAge, buildEffectiveAgeExpr } = require("../utils/ageCalculator");
 
+const hasValidImageValue = (u) => {
+  const img = typeof u?.image === "string" ? u.image.trim() : "";
+  return img.length > 0 && img !== "null" && img !== "undefined";
+};
+
+const sortProfilesWithPhotoFirst = (users = []) =>
+  [...users].sort((a, b) => Number(hasValidImageValue(b)) - Number(hasValidImageValue(a)));
+
+const buildGenderFilter = (rawGender) => {
+  const normalized = String(rawGender || "").trim().toLowerCase();
+  if (!normalized || normalized === "all") return null;
+  if (normalized === "bridegroom" || normalized === "groom" || normalized === "male") {
+    return /^(bridegroom|groom|male)$/i;
+  }
+  if (normalized === "bride" || normalized === "female") {
+    return /^(bride|female)$/i;
+  }
+  const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${escaped}$`, "i");
+};
+
 // Get profile by registration number
 const getProfileByRegistrationNo = async (req, res) => {
   try {
@@ -274,6 +295,10 @@ const getAllUserDetails = async (req, res) => {
     const { page, pageSize } = getPaginationParams(req);
 
     const matchFilter = { ref_no: { $ne: loggedInUserId } };
+    const genderFilter = buildGenderFilter(req.body?.gender || req.query?.gender);
+    if (genderFilter) {
+      matchFilter.gender = genderFilter;
+    }
 
     // Direct aggregation on unified user_tbl (no cross-table $lookup needed)
     const [{ metadata, data }] = await UserModel.aggregate([
@@ -357,10 +382,8 @@ const getAllUserDetails = async (req, res) => {
       }
     ]).exec();
 
-    const userDetails = await processUserImages(
-      data,
-      loggedInUserId,
-      userRole
+    const userDetails = sortProfilesWithPhotoFirst(
+      await processUserImages(data, loggedInUserId, userRole)
     );
 
     return res.status(200).json({
@@ -629,10 +652,8 @@ const getMyMatches = async (req, res) => {
 
     const totalRecords = matchMeta?.[0]?.totalRecords || 0;
 
-    const processedMatches = await processUserImages(
-      matches,
-      userRegNo,
-      req.user.user_role
+    const processedMatches = sortProfilesWithPhotoFirst(
+      await processUserImages(matches, userRegNo, req.user.user_role)
     );
 
     return res.status(200).json({

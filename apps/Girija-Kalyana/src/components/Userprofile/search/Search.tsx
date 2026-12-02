@@ -14,7 +14,7 @@ import FamilyPop from "../viewAll/popupContent/familyPop/FamilyPop";
 import EducationPop from "../viewAll/popupContent/educationPop/EducationPop";
 import LifeStylePop from "../viewAll/popupContent/lifeStylePop/LifeStylePop";
 import PreferencePop from "../viewAll/popupContent/preferencePop/PreferencePop";
-import { LoadingTextSpinner } from "../../../utils/common";
+import { LoadingTextSpinner, singleRowPaginationSx, sortProfilesByPhotoFirst } from "../../../utils/common";
 import OthersPop from "../viewAll/popupContent/others/OthersPop";
 import UserCard from "../../common/UserCard";
 
@@ -41,7 +41,7 @@ const Search = () => {
 
 
   const paginatedUsers = useMemo(() => {
-    return data.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    return sortProfilesByPhotoFirst(data.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage));
   }, [data, currentPage]);
 
   const handleOpenDialog = useCallback((user) => {
@@ -117,15 +117,16 @@ const Search = () => {
           <Box
             sx={{
               display: "grid",
-              placeItems: "center",
-              mr:2,
+              mr: { xs: 0, sm: 2 },
               gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
-                lg: "repeat(4, 1fr)",
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
               },
-              gap: { xs: 2, sm: 3 },
+              gap: { xs: 1.25, sm: 2.5, md: 3 },
+              width: "100%",
+              alignItems: "stretch",
             }}
           >
             {paginatedUsers?.length > 0 && paginatedUsers.map((user)=>{
@@ -153,14 +154,17 @@ const Search = () => {
           )}
 
           {data.length > 0 && (
-            <Box display="flex" justifyContent="end" my={3}>
+            <Box display="flex" justifyContent={{ xs: "center", sm: "end" }} my={3}>
               <Pagination
                 count={Math.ceil(data.length / itemsPerPage)}
                 page={currentPage}
                 shape="rounded"
                 onChange={(_e, page) => setCurrentPage(page)}
                 color="primary"
-                  size={window.innerWidth < 600 ? "small" : "medium"}
+                size={window.innerWidth < 600 ? "small" : "medium"}
+                siblingCount={window.innerWidth < 600 ? 0 : 1}
+                boundaryCount={1}
+                sx={singleRowPaginationSx}
               />
             </Box>
           )}

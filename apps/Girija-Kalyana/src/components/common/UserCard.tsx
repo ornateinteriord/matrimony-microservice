@@ -1,15 +1,17 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Avatar,
   Box,
   Button,
   Card,
   CardContent,
   Chip,
-  Divider,
   Typography,
 } from "@mui/material";
-import { FaBriefcase, FaMapMarkerAlt, FaArrowRight } from "react-icons/fa";
+import {
+  FaBriefcase,
+  FaMapMarkerAlt,
+  FaUserShield,
+} from "react-icons/fa";
 import { calculateAge, isSilverOrPremiumUser } from "../../utils/common";
 
 interface UserCardProps {
@@ -37,8 +39,16 @@ const UserCard: React.FC<UserCardProps> = ({
   showResponseButtons = false,
   showRemoveButton = false,
 }) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [profile?.image]);
+
   const age = calculateAge(profile?.date_of_birth) ?? profile?.age;
-  const isPremium = isSilverOrPremiumUser(profile?.type_of_user || profile?.type_of_use);
+  const isPremium = isSilverOrPremiumUser(
+    profile?.type_of_user || profile?.type_of_use || profile?.user_role
+  );
   const displayName =
     profile?.full_name ||
     profile?.fullname ||
@@ -50,107 +60,134 @@ const UserCard: React.FC<UserCardProps> = ({
   const locationString =
     [profile?.city, profile?.state, profile?.country].filter(Boolean).join(", ") ||
     "Location not specified";
+  const hasPhoto = Boolean(profile?.image) && !imgError;
 
   return (
     <Card
       sx={{
         width: "100%",
-        maxWidth: { xs: 340, sm: "100%" },
+        maxWidth: { xs: 370, sm: "100%" },
+        mx: "auto",
         height: "100%",
-        borderRadius: "16px",
-        boxShadow: "0 2px 10px rgba(0, 0, 0, 0.05)",
-        border: "1px solid #E2E8F0",
+        borderRadius: "8px",
+        boxShadow: "0 2px 10px rgba(128, 0, 0, 0.06)",
+        border: "1px solid rgba(128, 0, 0, 0.16)",
         overflow: "hidden",
-        transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+        transition: "box-shadow 0.2s ease, border-color 0.2s ease",
         "&:hover": {
-          transform: "translateY(-4px)",
-          boxShadow: "0 10px 24px rgba(128, 0, 0, 0.12)",
-          borderColor: "rgba(212, 175, 55, 0.4)",
+          boxShadow: "0 8px 20px rgba(128, 0, 0, 0.12)",
+          borderColor: "#800000",
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          transition: "none",
         },
         display: "flex",
         flexDirection: "column",
-        alignItems: "center",
         position: "relative",
-        background: "#ffffff",
+        background: "#FFFFFF",
       }}
     >
-      {/* Top Banner Accent */}
+      {/* Top Navbar Maroon Accent Bar */}
       <Box
         sx={{
+          height: "3px",
           width: "100%",
-          height: 68,
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #B91C1C 100%)",
-          position: "relative",
+          backgroundColor: "#800000",
           flexShrink: 0,
+        }}
+      />
+
+      {/* Header Above Image */}
+      <Box
+        sx={{
+          px: { xs: 1.15, sm: 2 },
+          pt: { xs: 1, sm: 1.5 },
+          pb: { xs: 0.75, sm: 1.1 },
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
-          px: 1.25,
-          pt: 1,
+          gap: { xs: 0.5, sm: 1 },
         }}
       >
-        {/* High-Contrast ID Pill on Left — Sits safely in top band */}
-        {profile?.registration_no ? (
-          <Box
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography
             sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              backgroundColor: "#0F172A",
-              border: "1.5px solid #F59E0B",
-              color: "#FDE047",
-              fontWeight: 900,
-              fontSize: "0.68rem",
-              borderRadius: "6px",
-              px: 0.9,
-              py: 0.25,
-              boxShadow: "0 2px 6px rgba(0, 0, 0, 0.35)",
-              letterSpacing: "0.4px",
-              fontFamily: "monospace",
-              zIndex: 2,
+              fontWeight: 700,
+              fontSize: { xs: "0.86rem", sm: "1.02rem" },
+              color: "#1E1B18",
+              lineHeight: 1.25,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
             }}
+            title={displayName}
           >
-            ID: {profile.registration_no}
+            {displayName}
+          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.45, sm: 0.75 }, mt: 0.35, flexWrap: "wrap" }}>
+            {profile?.registration_no && (
+              <Box
+                component="span"
+                sx={{
+                  px: { xs: 0.5, sm: 0.75 },
+                  py: 0.1,
+                  borderRadius: "4px",
+                  backgroundColor: "#FEF2F2",
+                  border: "1px solid rgba(128, 0, 0, 0.2)",
+                  color: "#800000",
+                  fontSize: { xs: "0.6rem", sm: "0.68rem" },
+                  fontWeight: 700,
+                  fontFamily: "monospace",
+                }}
+              >
+                {profile.registration_no}
+              </Box>
+            )}
+            <Typography
+              variant="caption"
+              sx={{
+                color: "#5C4D4D",
+                fontWeight: 600,
+                fontSize: { xs: "0.66rem", sm: "0.76rem" },
+              }}
+            >
+              {age ? `${age} yrs` : "N/A"}
+              {profile?.height ? `, ${profile.height}` : ""}
+            </Typography>
           </Box>
-        ) : (
-          <Box />
-        )}
+        </Box>
 
-        {/* Premium / Connection Badge on Right */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, zIndex: 2 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.4, flexShrink: 0 }}>
           {isPremium && (
             <Chip
-              label="★ PREMIUM"
+              label="Premium"
               size="small"
               sx={{
+                height: { xs: 18, sm: 21 },
+                fontSize: { xs: "0.56rem", sm: "0.66rem" },
                 fontWeight: 700,
-                fontSize: "0.62rem",
-                letterSpacing: "0.5px",
-                background: "linear-gradient(135deg, #D4AF37 0%, #B45309 100%)",
-                color: "#ffffff",
-                border: "1px solid rgba(255, 255, 255, 0.3)",
-                height: 20,
-                borderRadius: "10px",
-                boxShadow: "0 2px 6px rgba(180, 83, 9, 0.35)",
+                backgroundColor: "#800000",
+                color: "#FFF8E7",
+                border: "1px solid #D4AF37",
+                borderRadius: "4px",
+                "& .MuiChip-label": { px: { xs: 0.6, sm: 0.9 } },
               }}
             />
           )}
-
           {connection && (
             <Box
               sx={{
                 backgroundColor:
-                  connection?.direction === "sent" ? "#1976d2" : "#2e7d32",
-                color: "white",
-                borderRadius: "50%",
-                width: 22,
-                height: 22,
+                  connection?.direction === "sent" ? "#800000" : "#B45309",
+                color: "#ffffff",
+                borderRadius: "4px",
+                px: { xs: 0.45, sm: 0.65 },
+                height: { xs: 18, sm: 21 },
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "12px",
-                fontWeight: "bold",
-                border: "1.5px solid white",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
+                fontSize: { xs: "0.58rem", sm: "0.65rem" },
+                fontWeight: 700,
               }}
               title={
                 connection?.direction === "sent"
@@ -158,212 +195,238 @@ const UserCard: React.FC<UserCardProps> = ({
                   : "You accepted this request"
               }
             >
-              {connection?.direction === "sent" ? "↑" : "↓"}
+              {connection?.direction === "sent" ? "Sent" : "Received"}
             </Box>
           )}
         </Box>
       </Box>
 
-      {/* Avatar Floated Over Banner with Luxury Gold Ring — Guaranteed ZERO ID Overlap */}
-      <Box
-        sx={{
-          position: "relative",
-          mt: "-18px",
-          mb: 1.25,
-          zIndex: 1,
-        }}
-      >
+      {/* Rectangular Framed Portrait */}
+      <Box sx={{ px: { xs: 1.15, sm: 2 } }}>
         <Box
+          onClick={() => onViewMore(profile)}
           sx={{
-            width: 74,
-            height: 74,
-            borderRadius: "50%",
-            border: "3.5px solid #ffffff",
-            boxShadow: "0 0 0 2px #D4AF37, 0 6px 18px rgba(0, 0, 0, 0.15)",
-            backgroundColor: "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            position: "relative",
+            width: "100%",
+            height: { xs: 145, sm: 200 },
+            borderRadius: "6px",
             overflow: "hidden",
+            cursor: "pointer",
+            border: "1px solid rgba(212, 175, 55, 0.55)",
+            backgroundColor: "#660000",
           }}
         >
-          <Avatar
-            src={profile?.image}
-            alt={displayName}
-            sx={{
-              width: "100%",
-              height: "100%",
-              backgroundColor: "#800000",
-              color: "#ffffff",
-              fontSize: "1.75rem",
-              fontWeight: 700,
-            }}
-          >
-            {userInitial}
-          </Avatar>
+          {hasPhoto ? (
+            <Box
+              component="img"
+              className="kalyana-portrait-img"
+              src={profile.image}
+              alt={displayName}
+              loading="lazy"
+              onError={() => setImgError(true)}
+              sx={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center 20%",
+                display: "block",
+              }}
+            />
+          ) : (
+            <Box
+              sx={{
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 1.1,
+                px: 2,
+                backgroundColor: "#660000",
+              }}
+            >
+              <Box
+                sx={{
+                  width: { xs: 54, sm: 72 },
+                  height: { xs: 54, sm: 72 },
+                  borderRadius: "6px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "rgba(255, 255, 255, 0.1)",
+                  border: "1.5px solid #D4AF37",
+                  color: "#FDE68A",
+                  fontSize: { xs: "1.45rem", sm: "1.9rem" },
+                  fontWeight: 700,
+                }}
+              >
+                {userInitial}
+              </Box>
+              <Box
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 0.6,
+                  px: 1.1,
+                  py: 0.3,
+                  borderRadius: "4px",
+                  backgroundColor: "rgba(0, 0, 0, 0.25)",
+                  border: "1px solid rgba(212, 175, 55, 0.45)",
+                }}
+              >
+                <FaUserShield size={11} color="#FDE68A" />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "#FFF8E7",
+                    fontSize: "0.68rem",
+                    fontWeight: 600,
+                  }}
+                >
+                  {profile?.image_verification === "active"
+                    ? "Verified Portrait"
+                    : "Photo on Request"}
+                </Typography>
+              </Box>
+            </Box>
+          )}
         </Box>
       </Box>
 
+      {/* Body Content */}
       <CardContent
         sx={{
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          px: { xs: 2, sm: 2.25 },
-          pt: 0,
-          pb: "18px !important",
-          textAlign: "center",
+          px: { xs: 1.15, sm: 2 },
+          pt: { xs: 1, sm: 1.4 },
+          pb: { xs: "11px !important", sm: "16px !important" },
           flexGrow: 1,
         }}
       >
-        {/* Name */}
-        <Typography
+        {/* Religion & Caste Tags */}
+        <Box
           sx={{
-            fontWeight: 700,
-            fontSize: "1.02rem",
-            color: "#0F172A",
-            mb: 0.5,
-            lineHeight: 1.3,
-            maxWidth: "100%",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            gap: { xs: 0.45, sm: 0.75 },
+            flexWrap: "wrap",
+            mb: { xs: 0.85, sm: 1.25 },
           }}
         >
-          {displayName}
-        </Typography>
-
-        {/* Age & Community Pill */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 1.25 }}>
           <Chip
-            label={`${age || "N/A"} yrs`}
+            label={profile?.religion || "Hindu"}
             size="small"
             sx={{
-              height: 22,
-              fontSize: "0.76rem",
-              fontWeight: 700,
-              backgroundColor: "rgba(128, 0, 0, 0.08)",
+              height: { xs: 19, sm: 22 },
+              fontSize: { xs: "0.63rem", sm: "0.72rem" },
+              fontWeight: 600,
+              backgroundColor: "#FEF2F2",
               color: "#800000",
-              border: "1px solid rgba(128, 0, 0, 0.14)",
-              borderRadius: "12px",
+              border: "1px solid rgba(128, 0, 0, 0.18)",
+              borderRadius: "4px",
+              "& .MuiChip-label": { px: { xs: 0.7, sm: 1 } },
             }}
           />
-          {profile?.religion && (
+          {profile?.caste && (
             <Chip
-              label={profile.religion}
+              label={profile.caste}
               size="small"
               sx={{
-                height: 22,
-                fontSize: "0.74rem",
+                height: { xs: 19, sm: 22 },
+                maxWidth: { xs: 105, sm: 145 },
+                fontSize: { xs: "0.63rem", sm: "0.72rem" },
                 fontWeight: 600,
-                backgroundColor: "#F1F5F9",
-                color: "#475569",
-                borderRadius: "12px",
+                backgroundColor: "#FFFBEB",
+                color: "#854D0E",
+                border: "1px solid rgba(212, 175, 55, 0.45)",
+                borderRadius: "4px",
+                "& .MuiChip-label": { px: { xs: 0.7, sm: 1 } },
               }}
             />
           )}
         </Box>
 
-        {/* Occupation */}
+        {/* Occupation & Location */}
         <Box
           sx={{
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 0.75,
-            mb: 0.6,
-            maxWidth: "100%",
+            flexDirection: "column",
+            gap: { xs: 0.4, sm: 0.55 },
+            px: { xs: 0.85, sm: 1.25 },
+            py: { xs: 0.65, sm: 0.95 },
+            borderRadius: "6px",
+            backgroundColor: "#FAF6F0",
+            border: "1px solid rgba(212, 175, 55, 0.35)",
+            mb: { xs: 1, sm: 1.5 },
           }}
         >
-          <FaBriefcase size={12} color="#800000" style={{ flexShrink: 0 }} />
-          <Typography
-            variant="body2"
-            sx={{
-              color: "#475569",
-              fontSize: "0.82rem",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {profile?.occupation || "Not specified"}
-          </Typography>
-        </Box>
-
-        {/* Location */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 0.75,
-            mb: 1.5,
-            maxWidth: "100%",
-          }}
-        >
-          <FaMapMarkerAlt size={12} color="#800000" style={{ flexShrink: 0 }} />
-          <Typography
-            variant="body2"
-            sx={{
-              color: "#475569",
-              fontSize: "0.82rem",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {locationString}
-          </Typography>
-        </Box>
-
-        {/* 3-Column Stats Row */}
-        <Box
-          sx={{
-            width: "100%",
-            display: "flex",
-            justifyContent: "space-around",
-            alignItems: "center",
-            background: "linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%)",
-            borderRadius: "10px",
-            border: "1px solid #E2E8F0",
-            py: 0.9,
-            px: 0.5,
-            mb: 1.8,
-          }}
-        >
-          <ProfileInfo label="Height" value={profile?.height || "N/A"} />
-          <Divider orientation="vertical" flexItem sx={{ borderColor: "#CBD5E1" }} />
-          <ProfileInfo label="Religion" value={profile?.religion || "N/A"} />
-          <Divider orientation="vertical" flexItem sx={{ borderColor: "#CBD5E1" }} />
-          <ProfileInfo label="Caste" value={profile?.caste || "N/A"} />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.6, minWidth: 0 }}>
+            <FaBriefcase size={11} color="#800000" style={{ flexShrink: 0 }} />
+            <Typography
+              variant="body2"
+              sx={{
+                color: "#1E1B18",
+                fontWeight: 600,
+                fontSize: { xs: "0.7rem", sm: "0.82rem" },
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+              title={profile?.occupation || "Not specified"}
+            >
+              {profile?.occupation || "Occupation not specified"}
+            </Typography>
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.6, minWidth: 0 }}>
+            <FaMapMarkerAlt size={11} color="#800000" style={{ flexShrink: 0 }} />
+            <Typography
+              variant="body2"
+              sx={{
+                color: "#5C4D4D",
+                fontWeight: 500,
+                fontSize: { xs: "0.68rem", sm: "0.8rem" },
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+              title={locationString}
+            >
+              {locationString}
+            </Typography>
+          </Box>
         </Box>
 
         {/* Action Buttons */}
         <Box
           display="flex"
           justifyContent="center"
-          gap={1}
+          gap={{ xs: 0.6, sm: 1 }}
           width="100%"
           mt="auto"
           flexWrap="wrap"
         >
           {showResponseButtons && (
-            <Box sx={{ display: "flex", gap: 1, width: "100%", mb: 0.75 }}>
+            <Box sx={{ display: "flex", gap: { xs: 0.6, sm: 1 }, width: "100%", mb: 0.5 }}>
               <Button
                 fullWidth
                 variant="outlined"
                 sx={{
-                  color: "#d32f2f",
-                  borderColor: "rgba(211,47,47,0.4)",
+                  color: "#dc2626",
+                  borderColor: "rgba(220, 38, 38, 0.4)",
                   fontWeight: 600,
                   textTransform: "none",
-                  borderRadius: "10px",
-                  fontSize: "0.82rem",
+                  borderRadius: "6px",
+                  fontSize: { xs: "0.7rem", sm: "0.82rem" },
+                  py: { xs: 0.5, sm: 0.7 },
+                  minWidth: 0,
                   flex: 1,
                   "&:hover": {
-                    background: "rgba(211,47,47,0.06)",
-                    borderColor: "#d32f2f",
+                    backgroundColor: "rgba(220, 38, 38, 0.06)",
+                    borderColor: "#dc2626",
                   },
                 }}
                 onClick={() => onResponse(profile?.registration_no, false)}
@@ -374,17 +437,19 @@ const UserCard: React.FC<UserCardProps> = ({
                 fullWidth
                 variant="contained"
                 sx={{
-                  background: "linear-gradient(135deg, #800000, #D4AF37)",
-                  color: "#fff",
-                  fontWeight: 600,
+                  backgroundColor: "#D4AF37",
+                  color: "#1E1B18",
+                  fontWeight: 700,
                   textTransform: "none",
-                  borderRadius: "10px",
-                  fontSize: "0.82rem",
+                  borderRadius: "6px",
+                  fontSize: { xs: "0.7rem", sm: "0.82rem" },
+                  py: { xs: 0.5, sm: 0.7 },
+                  minWidth: 0,
                   flex: 1,
-                  boxShadow: "0 2px 10px rgba(128, 0, 0, 0.3)",
+                  boxShadow: "none",
                   "&:hover": {
-                    background: "linear-gradient(135deg, #660000, #b45309)",
-                    boxShadow: "0 4px 14px rgba(128, 0, 0, 0.4)",
+                    backgroundColor: "#B89225",
+                    boxShadow: "none",
                   },
                 }}
                 onClick={() => onResponse(profile?.registration_no, true)}
@@ -394,27 +459,23 @@ const UserCard: React.FC<UserCardProps> = ({
             </Box>
           )}
 
-          {/* View Profile */}
           <Button
             fullWidth
             variant="contained"
             onClick={() => onViewMore(profile)}
-            endIcon={<FaArrowRight style={{ fontSize: "11px" }} />}
             sx={{
-              background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
+              backgroundColor: "#800000",
               "&:hover": {
-                background: "linear-gradient(135deg, #660000 0%, #800000 100%)",
-                boxShadow: "0 6px 18px rgba(128, 0, 0, 0.35)",
+                backgroundColor: "#660000",
+                boxShadow: "none",
               },
               color: "#ffffff",
-              borderRadius: "10px",
-              py: 1,
+              borderRadius: "6px",
+              py: { xs: 0.65, sm: 0.95 },
               textTransform: "none",
-              fontWeight: 700,
-              fontSize: { xs: "0.84rem", sm: "0.88rem" },
-              letterSpacing: "0.2px",
-              boxShadow: "0 3px 10px rgba(128, 0, 0, 0.22)",
-              transition: "all 0.2s ease",
+              fontWeight: 600,
+              fontSize: { xs: "0.74rem", sm: "0.88rem" },
+              boxShadow: "none",
             }}
           >
             View Profile
@@ -427,16 +488,16 @@ const UserCard: React.FC<UserCardProps> = ({
               onClick={() => onRemoveConnection(interestId)}
               sx={{
                 flex: 1,
-                borderRadius: "10px",
-                py: 0.9,
+                borderRadius: "6px",
+                py: 0.85,
                 textTransform: "none",
                 fontWeight: 600,
-                fontSize: { xs: "0.78rem", sm: "0.82rem" },
-                color: "#d32f2f",
-                borderColor: "rgba(211,47,47,0.4)",
+                fontSize: "0.8rem",
+                color: "#dc2626",
+                borderColor: "rgba(220, 38, 38, 0.4)",
                 "&:hover": {
-                  background: "rgba(211,47,47,0.06)",
-                  borderColor: "#d32f2f",
+                  background: "rgba(220, 38, 38, 0.06)",
+                  borderColor: "#dc2626",
                 },
               }}
             >
@@ -451,16 +512,16 @@ const UserCard: React.FC<UserCardProps> = ({
               onClick={() => onCancelRequest(interestId)}
               sx={{
                 flex: 1,
-                borderRadius: "10px",
-                py: 0.9,
+                borderRadius: "6px",
+                py: 0.85,
                 textTransform: "none",
                 fontWeight: 600,
-                fontSize: { xs: "0.78rem", sm: "0.82rem" },
-                color: "#64748B",
+                fontSize: "0.8rem",
+                color: "#5C4D4D",
                 borderColor: "#CBD5E1",
                 "&:hover": {
-                  background: "rgba(0,0,0,0.04)",
-                  borderColor: "#94A3B8",
+                  background: "rgba(128, 0, 0, 0.05)",
+                  borderColor: "#800000",
                 },
               }}
             >
@@ -476,15 +537,24 @@ const UserCard: React.FC<UserCardProps> = ({
 export default UserCard;
 
 export const ProfileInfo = ({ label, value }: { label: string; value?: any }) => (
-  <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", px: 0.5, minWidth: 55 }}>
+  <Box
+    sx={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      px: 0.75,
+      minWidth: 0,
+    }}
+  >
     <Typography
       variant="caption"
       sx={{
         fontWeight: 700,
         color: "#800000",
-        fontSize: "0.68rem",
-        letterSpacing: "0.4px",
+        fontSize: "0.64rem",
+        letterSpacing: "0.55px",
         textTransform: "uppercase",
+        lineHeight: 1.2,
       }}
     >
       {label}
@@ -492,17 +562,19 @@ export const ProfileInfo = ({ label, value }: { label: string; value?: any }) =>
     <Typography
       variant="body2"
       sx={{
-        color: "#1E293B",
-        fontWeight: 600,
-        fontSize: "0.82rem",
-        maxWidth: 70,
+        color: "#1E1B18",
+        fontWeight: 700,
+        fontSize: "0.8rem",
+        width: "100%",
         overflow: "hidden",
         textOverflow: "ellipsis",
         whiteSpace: "nowrap",
         textAlign: "center",
+        mt: 0.2,
       }}
+      title={value ? String(value) : "N/A"}
     >
-      {value}
+      {value || "N/A"}
     </Typography>
   </Box>
 );

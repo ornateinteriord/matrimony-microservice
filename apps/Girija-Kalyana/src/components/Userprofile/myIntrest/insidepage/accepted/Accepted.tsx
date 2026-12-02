@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
   Typography,
-  Grid,
   Pagination,
   Dialog,
   DialogTitle,
@@ -13,7 +12,7 @@ import {
 import TokenService from "../../../../token/tokenService";
 import { useGetAcceptedInterests, useRemoveAcceptedConnection } from "../../../../api/User";
 import ProfileDialog from "../../../ProfileDialog/ProfileDialog";
-import { LoadingTextSpinner } from "../../../../../utils/common";
+import { LoadingTextSpinner, singleRowPaginationSx } from "../../../../../utils/common";
 import UserCard from "../../../../common/UserCard";
 
 const Accepted = ({refetchCounts}) => {
@@ -86,7 +85,7 @@ const Accepted = ({refetchCounts}) => {
   }, [selectedRemoveId, responseData, removeConnection, registrationNo, fetchAcceptedProfiles, currentPage]);
 
   return (
-    <Box sx={{ padding: 3 }}>
+    <Box sx={{ padding: { xs: 1.25, sm: 3 } }}>
       {isLoading ? (
         <LoadingTextSpinner />
       ) : interests.length === 0 ? (
@@ -95,7 +94,21 @@ const Accepted = ({refetchCounts}) => {
         </Typography>
       ) : (
         <>
-          <Grid container spacing={2} sx={{ justifyContent: { xs: "center", sm: 'flex-start' }, mr: 2 }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.25, sm: 2.5, md: 3 },
+              mr: { xs: 0, sm: 2 },
+              width: "100%",
+              alignItems: "stretch",
+            }}
+          >
             {interests.map((item, index) => {
               const profile = item.sender || {};
               return (
@@ -109,10 +122,10 @@ const Accepted = ({refetchCounts}) => {
                 />
               );
             })}
-          </Grid>
+          </Box>
 
           {totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "end", marginTop: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: { xs: "center", sm: "end" }, marginTop: 4 }}>
               <Pagination
                 count={totalPages}
                 page={currentPage}
@@ -120,6 +133,9 @@ const Accepted = ({refetchCounts}) => {
                 shape="rounded"
                 color="primary"
                 size={window.innerWidth < 600 ? "small" : "medium"}
+                siblingCount={window.innerWidth < 600 ? 0 : 1}
+                boundaryCount={1}
+                sx={singleRowPaginationSx}
               />
             </Box>
           )}

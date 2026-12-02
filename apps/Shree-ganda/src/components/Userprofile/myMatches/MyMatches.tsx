@@ -10,6 +10,7 @@ import { useGetMyMatches } from "../../api/User";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import {
   LoadingTextSpinner,
+  sortProfilesByPhotoFirst,
 } from "../../../utils/common";
 import PageTitle from "../../UI/PageTitle";
 import UserCard from "../../common/UserCard";
@@ -59,22 +60,20 @@ const MyMatches = () => {
       ) : (
         <Box
           sx={{
-            display: {
-              xs: "flex",
-              sm: "grid",
-            },
-            flexDirection: "column",
-            alignItems: "center",
-            mr: 2,
+            display: "grid",
+            mr: { xs: 0, sm: 2 },
             gridTemplateColumns: {
-              sm: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-              lg: "repeat(4, 1fr)",
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
+              lg: "repeat(4, minmax(0, 1fr))",
             },
-            gap: { xs: 2, sm: 3 },
+            gap: { xs: 1.25, sm: 3 },
+            width: "100%",
+            alignItems: "stretch",
           }}
         >
-          {data?.content?.map((user, idx) => {
+          {sortProfilesByPhotoFirst(data?.content || []).map((user, idx) => {
             return (
               <UserCard
                 key={`${user._id}-${idx}`}

@@ -94,3 +94,58 @@ export const calculateAge = (dob: any) => {
   if (m < 0 || (m === 0 && today.getDate() < day)) age--;
   return age >= 1 && age <= 120 ? age : null;
 };
+
+export const hasProfilePicture = (profile: any) => {
+  const img = typeof profile?.image === "string" ? profile.image.trim() : "";
+  return img.length > 0 && img !== "null" && img !== "undefined";
+};
+
+export const sortProfilesByPhotoFirst = <T,>(profiles: T[] = []): T[] =>
+  [...profiles].sort((a, b) => Number(hasProfilePicture(b)) - Number(hasProfilePicture(a)));
+
+export const matchesGenderFilter = (profileGender: any, selectedStatus: string) => {
+  if (!selectedStatus || selectedStatus === "all") return true;
+  const g = String(profileGender || "").trim().toLowerCase();
+  const s = selectedStatus.trim().toLowerCase();
+  if (s === "bridegroom" || s === "groom" || s === "male") {
+    return g === "bridegroom" || g === "groom" || g === "male";
+  }
+  if (s === "bride" || s === "female") {
+    return g === "bride" || g === "female";
+  }
+  return g === s;
+};
+
+export const singleRowPaginationSx = {
+  maxWidth: "100%",
+  overflowX: "auto",
+  "& .MuiPagination-ul": {
+    flexWrap: "nowrap",
+    justifyContent: "center",
+  },
+  "& .MuiPaginationItem-root": {
+    minWidth: { xs: 28, sm: 32 },
+    height: { xs: 28, sm: 32 },
+    fontWeight: 600,
+    fontSize: { xs: "0.78rem", sm: "0.88rem" },
+    margin: { xs: "0 1.5px", sm: "0 3px" },
+    borderRadius: "6px",
+    border: "1px solid #E2E8F0",
+    color: "#334155",
+    transition: "all 0.2s ease",
+    "&:hover": {
+      backgroundColor: "rgba(128, 0, 0, 0.08)",
+      borderColor: "#800000",
+      color: "#800000",
+    },
+    "&.Mui-selected": {
+      backgroundColor: "#800000 !important",
+      color: "#ffffff !important",
+      borderColor: "#800000",
+      fontWeight: 700,
+      "&:hover": {
+        backgroundColor: "#660000 !important",
+      },
+    },
+  },
+};

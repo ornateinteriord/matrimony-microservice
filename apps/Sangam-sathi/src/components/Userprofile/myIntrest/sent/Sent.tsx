@@ -83,7 +83,7 @@ const Sent = ({refetchCounts}) => {
   }, []);
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 1.25, sm: 3 } }}>
       {!isLoading && sentInterests?.content?.length === 0 ? (
         <Typography>You haven't sent any interest requests.</Typography>
       ) : (
@@ -91,10 +91,16 @@ const Sent = ({refetchCounts}) => {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-              gap: 3,
-              placeItems: { xs: "center", sm: "flex-start" },
-              mr: 2,
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.25, sm: 2.5, md: 3 },
+              mr: { xs: 0, sm: 2 },
+              width: "100%",
+              alignItems: "stretch",
             }}
           >
             {sentInterests?.content?.map((interest) => (

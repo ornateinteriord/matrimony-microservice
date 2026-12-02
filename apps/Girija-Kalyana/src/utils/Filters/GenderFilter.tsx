@@ -8,25 +8,25 @@ const GenderFilter = ({ selectedStatus, handleStatusChange }) => {
       sx={{
         width: { xs: '100%', sm: '180px' },
         backgroundColor: '#ffffff',
-        borderRadius: '10px',
-        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08)',
+        borderRadius: '8px',
+        boxShadow: '0 2px 6px rgba(128, 0, 0, 0.06)',
       }}
     >
       <Select
         value={selectedStatus}
         onChange={(e) => handleStatusChange(e.target.value)}
         sx={{
-          height: '42px',
+          height: '40px',
           width: '100%',
-          borderRadius: '10px',
+          borderRadius: '8px',
           fontWeight: 600,
           fontSize: '0.88rem',
-          color: '#1E293B',
+          color: '#1E1B18',
           '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: '#E2E8F0',
+            borderColor: 'rgba(128, 0, 0, 0.2)',
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: '#CBD5E1',
+            borderColor: 'rgba(128, 0, 0, 0.45)',
           },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
             borderColor: '#800000',

@@ -3,24 +3,24 @@ import { createTheme } from '@mui/material/styles';
 export const sacredRosewoodTheme = createTheme({
   palette: {
     primary: {
-      main: '#800000', // Royal Maroon
-      light: '#991B1B',
-      dark: '#5B0000',
+      main: '#800000', // Navbar Sacred Maroon
+      light: '#991b1b',
+      dark: '#660000',
       contrastText: '#ffffff',
     },
     secondary: {
-      main: '#D4AF37', // Temple Gold
-      light: '#E6CA65',
-      dark: '#A68519',
-      contrastText: '#1f2937',
+      main: '#D4AF37', // Royal Gold
+      light: '#e5c558',
+      dark: '#b38f1d',
+      contrastText: '#1E1B18',
     },
     background: {
-      default: '#FFFDF9', // Warm ivory tint
+      default: '#FAF6F0', // Warm Silk Ivory
       paper: '#ffffff',
     },
     text: {
-      primary: '#1f2937',
-      secondary: '#4b5563',
+      primary: '#1E1B18',
+      secondary: '#5C4D4D',
     },
     success: {
       main: '#16a34a',
@@ -41,20 +41,20 @@ export const sacredRosewoodTheme = createTheme({
     h1: {
       fontWeight: 700,
       letterSpacing: '-0.02em',
-      color: '#800000',
+      color: '#660000',
     },
     h2: {
       fontWeight: 700,
       letterSpacing: '-0.01em',
-      color: '#800000',
+      color: '#660000',
     },
     h3: {
       fontWeight: 600,
-      color: '#800000',
+      color: '#660000',
     },
     h4: {
       fontWeight: 600,
-      color: '#800000',
+      color: '#660000',
     },
     h5: {
       fontWeight: 600,
@@ -68,7 +68,7 @@ export const sacredRosewoodTheme = createTheme({
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 6,
   },
   components: {
     MuiButton: {
@@ -91,9 +91,9 @@ export const sacredRosewoodTheme = createTheme({
         },
         containedSecondary: {
           backgroundColor: '#D4AF37',
-          color: '#1f2937',
+          color: '#1E1B18',
           '&:hover': {
-            backgroundColor: '#bfa02e',
+            backgroundColor: '#b38f1d',
           },
         },
         outlinedPrimary: {
@@ -101,7 +101,7 @@ export const sacredRosewoodTheme = createTheme({
           color: '#800000',
           '&:hover': {
             borderColor: '#660000',
-            backgroundColor: 'rgba(128, 0, 0, 0.04)',
+            backgroundColor: 'rgba(128, 0, 0, 0.05)',
           },
         },
       },
@@ -109,9 +109,9 @@ export const sacredRosewoodTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
-          border: '1px solid #e2e8f0',
+          borderRadius: 10,
+          boxShadow: '0 2px 10px rgba(128, 0, 0, 0.06)',
+          border: '1px solid rgba(128, 0, 0, 0.14)',
         },
       },
     },
@@ -128,14 +128,14 @@ export const sacredRosewoodTheme = createTheme({
       styleOverrides: {
         root: {
           backgroundColor: '#ffffff',
-          borderTop: '1px solid #e2e8f0',
+          borderTop: '1px solid rgba(212, 175, 55, 0.3)',
         },
       },
     },
     MuiBottomNavigationAction: {
       styleOverrides: {
         root: {
-          color: '#6b7280',
+          color: '#5C4D4D',
           '&.Mui-selected': {
             color: '#800000',
           },
@@ -157,7 +157,7 @@ export const sacredRosewoodTheme = createTheme({
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            borderRadius: 8,
+            borderRadius: 6,
             '&.Mui-focused fieldset': {
               borderColor: '#800000',
             },

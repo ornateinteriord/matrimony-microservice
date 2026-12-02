@@ -83,7 +83,7 @@ const Sent = ({refetchCounts}) => {
   }, []);
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 1.25, sm: 3 } }}>
       {!isLoading && sentInterests?.content?.length === 0 ? (
         <Typography>You haven't sent any interest requests.</Typography>
       ) : (
@@ -91,10 +91,16 @@ const Sent = ({refetchCounts}) => {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-              gap: 3,
-              placeItems: { xs: "center", sm: "flex-start" },
-              mr: 2,
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.25, sm: 2.5, md: 3 },
+              mr: { xs: 0, sm: 2 },
+              width: "100%",
+              alignItems: "stretch",
             }}
           >
             {sentInterests?.content?.map((interest) => (
@@ -110,14 +116,25 @@ const Sent = ({refetchCounts}) => {
           </Box>
 
           {totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "end", mt: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: { xs: "center", sm: "end" }, mt: 4 }}>
               <Pagination
                 count={totalPages}
                 page={currentPage}
                 onChange={(_, page) => setCurrentPage(page)}
                 color="primary"
                 shape="rounded"
-                 size={window.innerWidth < 600 ? "small" : "medium"}
+                size={window.innerWidth < 600 ? "small" : "medium"}
+                siblingCount={window.innerWidth < 600 ? 0 : 1}
+                boundaryCount={1}
+                sx={{
+                  maxWidth: "100%",
+                  "& .MuiPagination-ul": { flexWrap: "nowrap", justifyContent: "center" },
+                  "& .MuiPaginationItem-root": {
+                    minWidth: { xs: 28, sm: 32 },
+                    height: { xs: 28, sm: 32 },
+                    margin: { xs: "0 1.5px", sm: "0 3px" },
+                  },
+                }}
               />
             </Box>
           )}

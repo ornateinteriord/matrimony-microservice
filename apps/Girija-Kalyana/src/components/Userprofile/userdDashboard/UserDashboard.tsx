@@ -588,14 +588,16 @@ useEffect(() => {
     display: "grid",
     justifySelf: "center",
     alignSelf: "center",
-    mr: 2,
+    mr: { xs: 0, sm: 2 },
     gridTemplateColumns: {
-      xs: "1fr",
-      sm: "repeat(2, 1fr)",
-      md: "repeat(3, 1fr)",
-      lg: "repeat(4, 1fr)",
+      xs: "repeat(2, minmax(0, 1fr))",
+      sm: "repeat(2, minmax(0, 1fr))",
+      md: "repeat(3, minmax(0, 1fr))",
+      lg: "repeat(4, minmax(0, 1fr))",
     },
-    gap: { xs: 2, sm: 3 },
+    gap: { xs: 1.25, sm: 2.5, md: 3 },
+    width: "100%",
+    alignItems: "stretch",
     minHeight: 300,
   }}
 >
@@ -629,7 +631,7 @@ useEffect(() => {
   )}
 </Box>
 
-          <Box display="flex" justifyContent="end" mt={3}>
+          <Box display="flex" justifyContent={{ xs: "center", sm: "end" }} mt={3}>
             <Pagination
               count={Math.ceil((connectionsData?.totalRecords || 0) / itemsPerPage)}
               page={currentPage}
@@ -637,8 +639,17 @@ useEffect(() => {
               color="primary"
               shape="rounded"
               size={isSmallScreen ? "small" : "medium"}
+              siblingCount={isSmallScreen ? 0 : 1}
+              boundaryCount={1}
               sx={{
-                visibility: connectionsData?.totalRecords > 0 ? 'visible' : 'hidden'
+                visibility: connectionsData?.totalRecords > 0 ? 'visible' : 'hidden',
+                maxWidth: "100%",
+                "& .MuiPagination-ul": { flexWrap: "nowrap", justifyContent: "center" },
+                "& .MuiPaginationItem-root": {
+                  minWidth: { xs: 28, sm: 32 },
+                  height: { xs: 28, sm: 32 },
+                  margin: { xs: "0 1.5px", sm: "0 3px" },
+                },
               }}
             />
           </Box>

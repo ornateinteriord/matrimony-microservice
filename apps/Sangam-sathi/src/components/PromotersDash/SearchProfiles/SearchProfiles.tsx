@@ -111,10 +111,16 @@ const SearchProfiles = () => {
           <Box
             sx={{
               display: "grid",
-              placeItems: "center",
-              mr: 2,
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-              gap: { xs: 2, sm: 3 },
+              mr: { xs: 0, sm: 2 },
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.25, sm: 2.5, md: 3 },
+              width: "100%",
+              alignItems: "stretch",
             }}
           >
             {paginatedUsers?.length > 0 && paginatedUsers.map((user) => {

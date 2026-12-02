@@ -62,3 +62,24 @@ export const calculateAge = (dob: any) => {
   if (m < 0 || (m === 0 && today.getDate() < day)) age--;
   return age >= 1 && age <= 120 ? age : null;
 };
+
+export const hasProfilePicture = (profile: any) => {
+  const img = typeof profile?.image === "string" ? profile.image.trim() : "";
+  return img.length > 0 && img !== "null" && img !== "undefined";
+};
+
+export const sortProfilesByPhotoFirst = <T,>(profiles: T[] = []): T[] =>
+  [...profiles].sort((a, b) => Number(hasProfilePicture(b)) - Number(hasProfilePicture(a)));
+
+export const matchesGenderFilter = (profileGender: any, selectedStatus: string) => {
+  if (!selectedStatus || selectedStatus === "all") return true;
+  const g = String(profileGender || "").trim().toLowerCase();
+  const s = selectedStatus.trim().toLowerCase();
+  if (s === "bridegroom" || s === "groom" || s === "male") {
+    return g === "bridegroom" || g === "groom" || g === "male";
+  }
+  if (s === "bride" || s === "female") {
+    return g === "bride" || g === "female";
+  }
+  return g === s;
+};

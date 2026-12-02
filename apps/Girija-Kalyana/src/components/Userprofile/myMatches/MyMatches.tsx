@@ -8,6 +8,7 @@ import {
   TextField,
   InputAdornment,
   Card,
+  useMediaQuery,
 } from "@mui/material";
 import {
   Favorite,
@@ -20,9 +21,11 @@ import { useGetMyMatches } from "../../api/User";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import PageBlurLoader from "../../common/PageBlurLoader";
 import UserCard from "../../common/UserCard";
+import { singleRowPaginationSx, sortProfilesByPhotoFirst } from "../../../utils/common";
 import { useNavigate } from "react-router-dom";
 
 const MyMatches = () => {
+  const isSmallScreen = useMediaQuery("(max-width:600px)");
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
@@ -59,22 +62,24 @@ const MyMatches = () => {
   // Filter profiles locally by search query if user types in search box
   const filteredProfiles = useMemo(() => {
     if (!data?.content) return [];
-    if (!searchQuery.trim()) return data.content;
-    const q = searchQuery.toLowerCase();
-    return data.content.filter((p) => {
-      const name = `${p.first_name || ""} ${p.last_name || ""}`.toLowerCase();
-      const caste = (p.caste || "").toLowerCase();
-      const city = (p.city || "").toLowerCase();
-      const occupation = (p.occupation || "").toLowerCase();
-      const regNo = (p.registration_no || "").toLowerCase();
-      return (
-        name.includes(q) ||
-        caste.includes(q) ||
-        city.includes(q) ||
-        occupation.includes(q) ||
-        regNo.includes(q)
-      );
-    });
+    const baseList = !searchQuery.trim()
+      ? data.content
+      : data.content.filter((p) => {
+          const q = searchQuery.toLowerCase();
+          const name = `${p.first_name || ""} ${p.last_name || ""}`.toLowerCase();
+          const caste = (p.caste || "").toLowerCase();
+          const city = (p.city || "").toLowerCase();
+          const occupation = (p.occupation || "").toLowerCase();
+          const regNo = (p.registration_no || "").toLowerCase();
+          return (
+            name.includes(q) ||
+            caste.includes(q) ||
+            city.includes(q) ||
+            occupation.includes(q) ||
+            regNo.includes(q)
+          );
+        });
+    return sortProfilesByPhotoFirst(baseList);
   }, [data?.content, searchQuery]);
 
   const startRecord = (currentPage - 1) * itemsPerPage + 1;
@@ -297,12 +302,12 @@ const MyMatches = () => {
           sx={{
             display: "grid",
             gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-              lg: "repeat(4, 1fr)",
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
+              lg: "repeat(4, minmax(0, 1fr))",
             },
-            gap: { xs: 2.5, sm: 3 },
+            gap: { xs: 1.25, sm: 2.5, md: 3 },
             width: "100%",
             alignItems: "stretch",
           }}
@@ -326,24 +331,21 @@ const MyMatches = () => {
             flexDirection: { xs: "column", sm: "row" },
             alignItems: "center",
             justifyContent: "space-between",
-            p: { xs: 2, sm: 2.5 },
+            p: { xs: 1.5, sm: 2.5 },
             mt: 4,
-            borderRadius: "14px",
+            borderRadius: "8px",
             backgroundColor: "#ffffff",
-            border: "1px solid #E2E8F0",
-            boxShadow: "0 2px 10px rgba(0, 0, 0, 0.04)",
-            gap: 2,
+            border: "1px solid rgba(128, 0, 0, 0.14)",
+            boxShadow: "0 2px 10px rgba(128, 0, 0, 0.04)",
+            gap: { xs: 1.5, sm: 2 },
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 2 }, flexWrap: "wrap", justifyContent: "center" }}>
             <Typography variant="body2" sx={{ color: "#475569", fontWeight: 600 }}>
               Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
             </Typography>
-            <Typography variant="body2" sx={{ color: "#94A3B8" }}>
-              •
-            </Typography>
             <Typography variant="body2" sx={{ color: "#64748B" }}>
-              Showing {startRecord}–{endRecord} of {totalRecords} matches
+              Showing {startRecord} to {endRecord} of {totalRecords} matches
             </Typography>
           </Box>
 
@@ -352,31 +354,10 @@ const MyMatches = () => {
             page={currentPage}
             onChange={handlePageChange}
             shape="rounded"
-            sx={{
-              "& .MuiPaginationItem-root": {
-                fontWeight: 600,
-                fontSize: "0.88rem",
-                borderRadius: "8px",
-                border: "1px solid #E2E8F0",
-                color: "#334155",
-                transition: "all 0.2s ease",
-                "&:hover": {
-                  backgroundColor: "rgba(128, 0, 0, 0.08)",
-                  borderColor: "#800000",
-                  color: "#800000",
-                },
-                "&.Mui-selected": {
-                  backgroundColor: "#800000 !important",
-                  color: "#ffffff !important",
-                  borderColor: "#800000",
-                  fontWeight: 700,
-                  boxShadow: "0 2px 8px rgba(128, 0, 0, 0.35)",
-                  "&:hover": {
-                    backgroundColor: "#660000 !important",
-                  },
-                },
-              },
-            }}
+            size={isSmallScreen ? "small" : "medium"}
+            siblingCount={isSmallScreen ? 0 : 1}
+            boundaryCount={1}
+            sx={singleRowPaginationSx}
           />
         </Card>
       )}

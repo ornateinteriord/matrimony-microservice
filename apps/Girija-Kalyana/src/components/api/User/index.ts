@@ -6,11 +6,12 @@ import axios from "axios";
 
 // Get all user profiles
 export const useGetAllUsersProfiles = () => {
-  return useMutation({
-    mutationFn: async ({ page, pageSize }) => {
+  return useMutation<any, any, any>({
+    mutationFn: async ({ page, pageSize, gender }: any) => {
       const response = await post("/api/user/all-users-profiles", {
         page,
         pageSize,
+        ...(gender && gender !== "all" ? { gender } : {}),
       });
 
       if (response?.success) {

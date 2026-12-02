@@ -8,6 +8,7 @@ import {
   Box,
   Typography,
   Pagination,
+  useMediaQuery,
 } from "@mui/material";
 
 import { useGetAllUsersProfiles } from "../../api/User";
@@ -17,10 +18,12 @@ import GenderFilter from "../../../utils/Filters/GenderFilter";
 import PageBlurLoader from "../../common/PageBlurLoader";
 import PageTitle from "../../UI/PageTitle";
 import UserCard from "../../common/UserCard";
+import { matchesGenderFilter, singleRowPaginationSx, sortProfilesByPhotoFirst } from "../../../utils/common";
 
 const itemsPerPage = 8;
 
 const ViewAll = () => {
+  const isSmallScreen = useMediaQuery("(max-width:600px)");
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [currentTab, setCurrentTab] = useState(0);
@@ -39,17 +42,14 @@ const ViewAll = () => {
   }, []);
 
   useEffect(() => {
-    fetchProfiles({ page: currentPage - 1, pageSize: itemsPerPage });
+    fetchProfiles({ page: currentPage - 1, pageSize: itemsPerPage, gender: selectedStatus });
   }, [currentPage, selectedStatus, fetchProfiles]);
 
   const filteredUsers = useMemo(() => {
     if (!data?.content) return [];
 
-    return data.content.filter((user) => {
-      if (selectedStatus !== "all" && user.gender !== selectedStatus)
-        return false;
-      return true;
-    });
+    const filtered = data.content.filter((user) => matchesGenderFilter(user.gender, selectedStatus));
+    return sortProfilesByPhotoFirst(filtered);
   }, [data, selectedStatus]);
 
   const totalPages = useMemo(() => {
@@ -71,45 +71,66 @@ const ViewAll = () => {
   const endRecord = Math.min(currentPage * itemsPerPage, totalRecords);
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, backgroundColor: "#F8FAFC", minHeight: "100%" }}>
-      {/* Header Banner */}
+    <Box sx={{ p: { xs: 1.25, sm: 3, md: 3.5 }, backgroundColor: "#FAF6F0", minHeight: "100%" }}>
+      {/* Maroon & Royal Gold Editorial Header Strip */}
       <Box
         sx={{
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
-          borderRadius: "16px",
-          p: { xs: 2.5, sm: 3 },
-          mb: 3.5,
-          color: "#ffffff",
-          boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
+          backgroundColor: "#FFFFFF",
+          borderRadius: "8px",
+          px: { xs: 2, sm: 2.75 },
+          py: { xs: 1.75, sm: 2.25 },
+          mb: { xs: 2.5, sm: 3.25 },
+          border: "1px solid rgba(128, 0, 0, 0.14)",
+          borderTop: "4px solid #800000",
+          boxShadow: "0 4px 16px rgba(128, 0, 0, 0.06)",
           display: "flex",
           justifyContent: "space-between",
-          alignItems: { xs: "flex-start", sm: "center" },
+          alignItems: { xs: "stretch", sm: "center" },
           flexDirection: { xs: "column", sm: "row" },
           gap: 2,
+          position: "relative",
         }}
       >
         <Box>
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: 800,
-              fontSize: { xs: "1.45rem", sm: "1.75rem", md: "2rem" },
-              letterSpacing: "-0.5px",
-              mb: 0.5,
-              color: "#ffffff !important",
-            }}
-          >
-            All Profiles
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap", mb: 0.4 }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontWeight: 800,
+                fontSize: { xs: "1.35rem", sm: "1.65rem", md: "1.85rem" },
+                letterSpacing: "-0.4px",
+                color: "#800000 !important",
+              }}
+            >
+              All Profiles
+            </Typography>
+            {totalRecords > 0 && (
+              <Box
+                component="span"
+                sx={{
+                  px: 1.15,
+                  py: 0.25,
+                  borderRadius: "4px",
+                  backgroundColor: "#FFFBEB",
+                  border: "1px solid rgba(212, 175, 55, 0.55)",
+                  color: "#800000",
+                  fontSize: "0.74rem",
+                  fontWeight: 700,
+                }}
+              >
+                {totalRecords} Verified
+              </Box>
+            )}
+          </Box>
           <Typography
             variant="body2"
-            sx={{ color: "rgba(255, 255, 255, 0.9) !important", fontSize: "0.9rem" }}
+            sx={{ color: "#5C4D4D !important", fontSize: { xs: "0.84rem", sm: "0.9rem" } }}
           >
-            Browse all verified members across communities and regions.
+            Browse verified Kalyana profiles across communities and regions.
           </Typography>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, width: { xs: "100%", sm: "auto" } }}>
           <GenderFilter
             selectedStatus={selectedStatus}
             handleStatusChange={handleStatusChange}
@@ -127,12 +148,12 @@ const ViewAll = () => {
             py: 8,
             px: 3,
             textAlign: "center",
-            borderRadius: "16px",
-            border: "1px dashed #CBD5E1",
+            borderRadius: "8px",
+            border: "1px dashed rgba(128, 0, 0, 0.25)",
             backgroundColor: "#ffffff",
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, color: "#1E293B", mb: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: "#1E1B18", mb: 1 }}>
             No records to display.
           </Typography>
           <Typography variant="body2" sx={{ color: "#64748B" }}>
@@ -144,12 +165,12 @@ const ViewAll = () => {
           sx={{
             display: "grid",
             gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-              lg: "repeat(4, 1fr)",
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
+              xl: "repeat(4, minmax(0, 1fr))",
             },
-            gap: { xs: 2.5, sm: 3 },
+            gap: { xs: 1.25, sm: 2.5, md: 3 },
             width: "100%",
             alignItems: "stretch",
           }}
@@ -185,24 +206,21 @@ const ViewAll = () => {
             flexDirection: { xs: "column", sm: "row" },
             alignItems: "center",
             justifyContent: "space-between",
-            p: { xs: 2, sm: 2.5 },
+            p: { xs: 1.5, sm: 2.5 },
             mt: 4,
-            borderRadius: "14px",
+            borderRadius: "8px",
             backgroundColor: "#ffffff",
-            border: "1px solid #E2E8F0",
-            boxShadow: "0 2px 10px rgba(0, 0, 0, 0.04)",
-            gap: 2,
+            border: "1px solid rgba(128, 0, 0, 0.14)",
+            boxShadow: "0 2px 10px rgba(128, 0, 0, 0.04)",
+            gap: { xs: 1.5, sm: 2 },
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Typography variant="body2" sx={{ color: "#475569", fontWeight: 600 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 2 }, flexWrap: "wrap", justifyContent: "center" }}>
+            <Typography variant="body2" sx={{ color: "#5C4D4D", fontWeight: 600 }}>
               Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
             </Typography>
-            <Typography variant="body2" sx={{ color: "#94A3B8" }}>
-              •
-            </Typography>
             <Typography variant="body2" sx={{ color: "#64748B" }}>
-              Showing {startRecord}–{endRecord} of {totalRecords} profiles
+              Showing {startRecord} to {endRecord} of {totalRecords} profiles
             </Typography>
           </Box>
 
@@ -211,31 +229,10 @@ const ViewAll = () => {
             page={currentPage}
             onChange={handlePageChange}
             shape="rounded"
-            sx={{
-              "& .MuiPaginationItem-root": {
-                fontWeight: 600,
-                fontSize: "0.88rem",
-                borderRadius: "8px",
-                border: "1px solid #E2E8F0",
-                color: "#334155",
-                transition: "all 0.2s ease",
-                "&:hover": {
-                  backgroundColor: "rgba(128, 0, 0, 0.08)",
-                  borderColor: "#800000",
-                  color: "#800000",
-                },
-                "&.Mui-selected": {
-                  backgroundColor: "#800000 !important",
-                  color: "#ffffff !important",
-                  borderColor: "#800000",
-                  fontWeight: 700,
-                  boxShadow: "0 2px 8px rgba(128, 0, 0, 0.35)",
-                  "&:hover": {
-                    backgroundColor: "#660000 !important",
-                  },
-                },
-              },
-            }}
+            size={isSmallScreen ? "small" : "medium"}
+            siblingCount={isSmallScreen ? 0 : 1}
+            boundaryCount={1}
+            sx={singleRowPaginationSx}
           />
         </Box>
       )}

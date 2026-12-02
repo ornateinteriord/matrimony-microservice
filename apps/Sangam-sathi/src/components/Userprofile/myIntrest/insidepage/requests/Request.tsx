@@ -110,20 +110,27 @@ const Requests = ({ refetchCounts }) => {
   const interests = receivedInterests?.content || [];
 
   return (
-    <Box sx={{ padding: 3 }}>
+    <Box sx={{ padding: { xs: 1.25, sm: 3 } }}>
       <Box
         sx={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 3,
-          justifyContent: { xs: "center", sm: "flex-start" },
-          mr: 2,
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "repeat(2, minmax(0, 1fr))",
+            sm: "repeat(2, minmax(0, 1fr))",
+            md: "repeat(3, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
+          },
+          gap: { xs: 1.25, sm: 2.5, md: 3 },
+          mr: { xs: 0, sm: 2 },
           marginTop: 1,
+          width: "100%",
+          alignItems: "stretch",
         }}
       >
         {isFetching ? (
           <Box
             sx={{
+              gridColumn: "1 / -1",
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
@@ -133,7 +140,7 @@ const Requests = ({ refetchCounts }) => {
             <LoadingTextSpinner />
           </Box>
         ) : interests.length === 0 ? (
-          <Typography variant="h6">No pending requests found</Typography>
+          <Typography variant="h6" sx={{ gridColumn: "1 / -1" }}>No pending requests found</Typography>
         ) : (
           interests.map((interest) => (
             <UserCard

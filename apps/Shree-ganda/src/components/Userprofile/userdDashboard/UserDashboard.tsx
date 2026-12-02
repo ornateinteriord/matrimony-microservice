@@ -182,14 +182,16 @@ useEffect(() => {
     display: "grid",
     justifySelf: "center",
     alignSelf: "center",
-    mr: 2,
+    mr: { xs: 0, sm: 2 },
     gridTemplateColumns: {
-      xs: "1fr",
-      sm: "repeat(2, 1fr)",
-      md: "repeat(3, 1fr)",
-      lg: "repeat(4, 1fr)",
+      xs: "repeat(2, minmax(0, 1fr))",
+      sm: "repeat(2, minmax(0, 1fr))",
+      md: "repeat(3, minmax(0, 1fr))",
+      lg: "repeat(4, minmax(0, 1fr))",
     },
-    gap: { xs: 2, sm: 3 },
+    gap: { xs: 1.25, sm: 2.5, md: 3 },
+    width: "100%",
+    alignItems: "stretch",
     minHeight: 300,
   }}
 >
