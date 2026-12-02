@@ -1,6 +1,7 @@
 const profile = require("../../models/profile");
 const UserModel = require("../../models/user");
 const { getPaginationParams } = require("../../utils/pagination");
+const { withDynamicAge } = require("../../utils/ageCalculator");
 
 const AssistancePending = async (req, res) => {
   try {
@@ -27,7 +28,7 @@ const AssistancePending = async (req, res) => {
       .limit(pageSize)
       .lean();
 
-    const content = pendingUsers.map(u => ({
+    const content = pendingUsers.map(u => withDynamicAge({
       ...u,
       registration_no: u.ref_no || u.registration_no,
       ref_no: u.ref_no || u.registration_no,
@@ -73,7 +74,7 @@ const assistanceSuccess = async (req, res) => {
       .limit(pageSize)
       .lean();
 
-    const content = activeUsers.map(u => ({
+    const content = activeUsers.map(u => withDynamicAge({
       ...u,
       registration_no: u.ref_no || u.registration_no,
       ref_no: u.ref_no || u.registration_no,

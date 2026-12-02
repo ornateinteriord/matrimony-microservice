@@ -273,7 +273,7 @@ export const ProfileTable: React.FC = () => {
               <TableBody>
                 {filteredProfiles.map((user: any) => {
                   const displayName = user.full_name || `${user.first_name || ""} ${user.last_name || ""}`.trim() || "Member";
-                  const age = user.age || calculateAge(user.date_of_birth) || "N/A";
+                  const age = calculateAge(user.date_of_birth) ?? user.age ?? "N/A";
                   const isPremium = user.type_of_user === "PremiumUser" || user.type_of_user === "SilverUser";
 
                   return (

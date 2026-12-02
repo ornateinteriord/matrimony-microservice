@@ -4,6 +4,7 @@ const UserModel = require("../../models/user");
 const PromotersEarningsModel = require("../../models/promoters/PromotersEarnings");
 const PromoterTransactionModel = require("../../models/promoters/PromotersTransaction");
 const { FormatDate } = require("../../utils/DateFormate");
+const { withDynamicAgeList } = require("../../utils/ageCalculator");
 
 
 
@@ -251,7 +252,7 @@ const getUsersByPromoter = async (req, res) => {
       success: true,
       promoter_id: trimmedPromoterId,
       count: users.length,
-      users
+      users: withDynamicAgeList(users)
     });
   } catch (error) {
     console.error("Error fetching users by promoter:", error);

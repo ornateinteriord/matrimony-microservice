@@ -8,6 +8,7 @@ const { getCasteFilter } = require("../../utils/casteFilter");
 const InterestModel = require("../../models/Intrest/Intrest");
 const UserModel = require("../../models/user");
 const { handleControllerError } = require("../../utils/errorHandler");
+const { withDynamicAge } = require("../../utils/ageCalculator");
 
 const getPaginationParams = (req) => {
   const page = parseInt(req.body.page, 10) || parseInt(req.query.page, 10) || 0;
@@ -257,7 +258,7 @@ const getUsersByPromoter = async (req, res) => {
     for (const u of userTblUsers) {
       const reg = (u.ref_no || u.registration_no || '').trim().toUpperCase();
       if (!reg) continue;
-      userMap.set(reg, {
+      userMap.set(reg, withDynamicAge({
         ...u,
         registration_no: reg,
         ref_no: reg,
@@ -272,7 +273,7 @@ const getUsersByPromoter = async (req, res) => {
         last_name: u.last_name || '',
         caste: u.caste || '',
         city: u.city || '',
-      });
+      }));
     }
 
     // STRICT CHECK: Ensure every single user in userMap was referred by this promoter!
@@ -438,7 +439,7 @@ const getPromoterSentInterests = async (req, res) => {
         { ref_no: { $in: allProfileIds } }
       ]
     }, {
-      registration_no: 1, ref_no: 1, name: 1, first_name: 1, last_name: 1, age: 1, user_caste: 1, caste: 1, city: 1, Images: 1, image: 1, gender: 1
+      registration_no: 1, ref_no: 1, name: 1, first_name: 1, last_name: 1, date_of_birth: 1, age: 1, user_caste: 1, caste: 1, city: 1, Images: 1, image: 1, gender: 1
     }).lean();
 
     const populatedInterests = interests.map(interest => {
@@ -446,18 +447,18 @@ const getPromoterSentInterests = async (req, res) => {
       const recipientProfile = profiles.find(p => p.registration_no === interest.recipient || p.ref_no === interest.recipient);
       return {
         ...interest.toObject(),
-        senderProfile: senderProfile ? {
+        senderProfile: senderProfile ? withDynamicAge({
           ...senderProfile,
           registration_no: senderProfile.registration_no || senderProfile.ref_no,
           user_caste: senderProfile.user_caste || senderProfile.caste,
           Images: senderProfile.Images || (senderProfile.image ? [senderProfile.image] : [])
-        } : null,
-        recipientProfile: recipientProfile ? {
+        }) : null,
+        recipientProfile: recipientProfile ? withDynamicAge({
           ...recipientProfile,
           registration_no: recipientProfile.registration_no || recipientProfile.ref_no,
           user_caste: recipientProfile.user_caste || recipientProfile.caste,
           Images: recipientProfile.Images || (recipientProfile.image ? [recipientProfile.image] : [])
-        } : null
+        }) : null
       };
     });
 
@@ -503,7 +504,7 @@ const getPromoterReceivedInterests = async (req, res) => {
         { ref_no: { $in: allProfileIds } }
       ]
     }, {
-      registration_no: 1, ref_no: 1, name: 1, first_name: 1, last_name: 1, age: 1, user_caste: 1, caste: 1, city: 1, Images: 1, image: 1, gender: 1
+      registration_no: 1, ref_no: 1, name: 1, first_name: 1, last_name: 1, date_of_birth: 1, age: 1, user_caste: 1, caste: 1, city: 1, Images: 1, image: 1, gender: 1
     }).lean();
 
     const populatedInterests = interests.map(interest => {
@@ -511,18 +512,18 @@ const getPromoterReceivedInterests = async (req, res) => {
       const recipientProfile = profiles.find(p => p.registration_no === interest.recipient || p.ref_no === interest.recipient);
       return {
         ...interest.toObject(),
-        senderProfile: senderProfile ? {
+        senderProfile: senderProfile ? withDynamicAge({
           ...senderProfile,
           registration_no: senderProfile.registration_no || senderProfile.ref_no,
           user_caste: senderProfile.user_caste || senderProfile.caste,
           Images: senderProfile.Images || (senderProfile.image ? [senderProfile.image] : [])
-        } : null,
-        recipientProfile: recipientProfile ? {
+        }) : null,
+        recipientProfile: recipientProfile ? withDynamicAge({
           ...recipientProfile,
           registration_no: recipientProfile.registration_no || recipientProfile.ref_no,
           user_caste: recipientProfile.user_caste || recipientProfile.caste,
           Images: recipientProfile.Images || (recipientProfile.image ? [recipientProfile.image] : [])
-        } : null
+        }) : null
       };
     });
 

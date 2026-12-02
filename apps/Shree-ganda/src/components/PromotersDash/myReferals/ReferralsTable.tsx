@@ -37,6 +37,7 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useGetMyUsers, useActivateFreeUser } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
+import { calculateAge } from '../../../utils/common';
 
 interface ReferralsTableProps {
   statusFilter?: string;
@@ -448,7 +449,7 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                       <TableCell sx={{ py: 1.25 }}>
                         <Typography variant="body2" sx={{ color: '#334155' }}>
                           {user.gender || '—'}
-                          {user.age ? `, ${user.age} yrs` : ''}
+                          {(calculateAge(user.date_of_birth) ?? user.age) ? `, ${calculateAge(user.date_of_birth) ?? user.age} yrs` : ''}
                         </Typography>
                       </TableCell>
 

@@ -15,6 +15,7 @@ import "swiper/css/navigation";
 import "swiper/css/autoplay";
 import Footer from "../footer/Footer";
 import { useGetRecentRegisters } from "../api/Auth";
+import { calculateAge } from "../../utils/common";
 
 const Members = () => {
   const isLargeScreen = useMediaQuery("(min-width:1200px)");
@@ -171,7 +172,7 @@ const Members = () => {
                           background: 'rgba(212,175,55,0.15)', borderRadius: '20px', fontSize: '0.85rem',
                           border: '1px solid rgba(212,175,55,0.3)'
                         }}>
-                          {member.age || 'N/A'} yrs
+                          {calculateAge(member.date_of_birth) ?? member.age ?? 'N/A'} yrs
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#94A3B8', fontSize: '0.9rem' }}>•</Typography>
                         <Typography variant="body2" sx={{ color: '#E2E8F0', fontSize: '0.95rem', fontWeight: 500 }}>

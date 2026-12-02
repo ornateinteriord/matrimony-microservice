@@ -10,6 +10,7 @@ const { getActiveMessage, getDeactiveMessage, getImageVerifiedMessage } = requir
 const { sendMail } = require("../utils/EmailService");
 const { creditPromoterOnAdminAction } = require("./payment.controller");
 const { handleControllerError } = require("../utils/errorHandler");
+const { calculateAge, withDynamicAge, buildEffectiveAgeExpr } = require("../utils/ageCalculator");
 
 // Get profile by registration number
 const getProfileByRegistrationNo = async (req, res) => {
@@ -49,7 +50,7 @@ const getProfileByRegistrationNo = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: profileObj,
+      data: withDynamicAge(profileObj),
     });
   } catch (error) {
     return handleControllerError(res, error, "Failed to get profile");
@@ -170,6 +171,11 @@ const updateProfile = async (req, res) => {
 
     // Build unified update object for user_tbl
     const updateObj = { ...others };
+    const effectiveDobForSave = others.date_of_birth !== undefined ? others.date_of_birth : oldProfile.date_of_birth;
+    const computedSaveAge = calculateAge(effectiveDobForSave);
+    if (computedSaveAge !== null) {
+      updateObj.age = computedSaveAge;
+    }
     if (image) updateObj.image = image;
     if (typeof status !== 'undefined') updateObj.status = status;
 
@@ -250,9 +256,11 @@ const updateProfile = async (req, res) => {
       );
     }
 
+    const normalizedUpdatedUser = withDynamicAge(updatedUser);
+
     res.status(200).json({
       success: true,
-      data: { profile: updatedUser, user: updatedUser },
+      data: { profile: normalizedUpdatedUser, user: normalizedUpdatedUser },
       message: "Profile Updated Successfully.",
     });
   } catch (error) {
@@ -418,6 +426,8 @@ const getProfilesRenewal = async (req, res) => {
             first_name: 1,
             email_id: { $ifNull: ["$email_id", "$username"] },
             gender: 1,
+            date_of_birth: 1,
+            age: 1,
             expiry_date: 1,
             mobile_no: 1,
             plan_type: { $ifNull: ["$plan_type", "$type_of_user", "$user_role"] },
@@ -441,7 +451,7 @@ const getProfilesRenewal = async (req, res) => {
 
       let finalStatus = isExpired ? "expired" : user.status?.toLowerCase();
 
-      return {
+      return withDynamicAge({
         ...user,
         status: finalStatus,
         days_until_expiry: daysUntilExpiry,
@@ -450,7 +460,7 @@ const getProfilesRenewal = async (req, res) => {
           : `Account expires in ${daysUntilExpiry} days`,
         can_renew: true,
         renewal_eligible: !["banned", "suspended"].includes(finalStatus),
-      };
+      });
     });
 
     res.json({
@@ -512,13 +522,10 @@ const getMyMatches = async (req, res) => {
       }
     }
 
-    // Age filter
-    if (myProfile.from_age_preference && myProfile.to_age_preference) {
-      matchCriteria.age = {
-        $gte: parseInt(myProfile.from_age_preference),
-        $lte: parseInt(myProfile.to_age_preference)
-      };
-    }
+    // Dynamic age preference filter (computes live age from date_of_birth, falls back to age)
+    const hasAgePreference = Boolean(myProfile.from_age_preference && myProfile.to_age_preference);
+    const minAgePref = parseInt(myProfile.from_age_preference, 10);
+    const maxAgePref = parseInt(myProfile.to_age_preference, 10);
 
     // Height filter
     if (myProfile.from_height_preference && myProfile.to_height_preference) {
@@ -551,68 +558,86 @@ const getMyMatches = async (req, res) => {
       matchCriteria.caste = myProfile.caste_preference;
     }
 
-    const [totalRecords, matches] = await Promise.all([
-      UserModel.countDocuments(matchCriteria),
-      UserModel.aggregate([
-        { $match: matchCriteria },
-        {
-          $addFields: {
-            user_details: {
-              user_role: { $ifNull: ["$user_role", "$type_of_user", "FreeUser"] },
-              status: "$status",
-              UpdateStatus: "$UpdateStatus",
-              counter: "$counter",
-              last_loggedin: "$last_loggedin",
-              ref_no: { $ifNull: ["$ref_no", "$registration_no"] }
-            },
-            mobile_no: {
-              $cond: [
-                { $eq: [req.user.user_role, "FreeUser"] },
-                null,
-                "$mobile_no"
-              ]
-            },
-            email_id: {
-              $cond: [
-                { $eq: [req.user.user_role, "FreeUser"] },
-                null,
-                { $ifNull: ["$email_id", "$username"] }
-              ]
-            },
-            // Add priority for sorting
-            type_priority: {
-              $switch: {
-                branches: [
-                  { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /premium/i } }, then: 1 },
-                  { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /silver/i } }, then: 2 },
-                  { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /free/i } }, then: 3 }
-                ],
-                default: 4
+    const matchPipeline = [
+      { $match: matchCriteria },
+      {
+        $addFields: {
+          age: buildEffectiveAgeExpr(),
+        },
+      },
+      ...(hasAgePreference && !Number.isNaN(minAgePref) && !Number.isNaN(maxAgePref)
+        ? [{ $match: { age: { $gte: minAgePref, $lte: maxAgePref } } }]
+        : []),
+    ];
+
+    const [{ metadata: matchMeta, data: matches }] = await UserModel.aggregate([
+      ...matchPipeline,
+      {
+        $facet: {
+          metadata: [{ $count: "totalRecords" }],
+          data: [
+            {
+              $addFields: {
+                user_details: {
+                  user_role: { $ifNull: ["$user_role", "$type_of_user", "FreeUser"] },
+                  status: "$status",
+                  UpdateStatus: "$UpdateStatus",
+                  counter: "$counter",
+                  last_loggedin: "$last_loggedin",
+                  ref_no: { $ifNull: ["$ref_no", "$registration_no"] }
+                },
+                mobile_no: {
+                  $cond: [
+                    { $eq: [req.user.user_role, "FreeUser"] },
+                    null,
+                    "$mobile_no"
+                  ]
+                },
+                email_id: {
+                  $cond: [
+                    { $eq: [req.user.user_role, "FreeUser"] },
+                    null,
+                    { $ifNull: ["$email_id", "$username"] }
+                  ]
+                },
+                // Add priority for sorting
+                type_priority: {
+                  $switch: {
+                    branches: [
+                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /premium/i } }, then: 1 },
+                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /silver/i } }, then: 2 },
+                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /free/i } }, then: 3 }
+                    ],
+                    default: 4
+                  }
+                },
+                // Convert registration_date to Date for proper sorting
+                registration_date_parsed: {
+                  $dateFromString: {
+                    dateString: "$registration_date",
+                    format: "%m/%d/%Y",
+                    onError: new Date(0),
+                    onNull: new Date(0)
+                  }
+                }
               }
             },
-            // Convert registration_date to Date for proper sorting
-            registration_date_parsed: {
-              $dateFromString: {
-                dateString: "$registration_date",
-                format: "%m/%d/%Y",
-                onError: new Date(0),
-                onNull: new Date(0)
+            {
+              $project: {
+                ...(userRole?.toLowerCase() !== "admin" && { password: 0 }),
+                __v: 0
               }
-            }
-          }
+            },
+            // Sort by user type first, then by latest registration
+            { $sort: { type_priority: 1, registration_date_parsed: -1, _id: -1 } },
+            { $skip: page * pageSize },
+            { $limit: pageSize }
+          ],
         },
-        {
-          $project: {
-            ...(userRole?.toLowerCase() !== "admin" && { password: 0 }),
-            __v: 0
-          }
-        },
-        // Sort by user type first, then by latest registration
-        { $sort: { type_priority: 1, registration_date_parsed: -1, _id: -1 } },
-        { $skip: page * pageSize },
-        { $limit: pageSize }
-      ]).exec()
-    ]);
+      },
+    ]).exec();
+
+    const totalRecords = matchMeta?.[0]?.totalRecords || 0;
 
     const processedMatches = await processUserImages(
       matches,

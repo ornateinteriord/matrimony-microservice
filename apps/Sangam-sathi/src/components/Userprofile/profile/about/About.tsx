@@ -44,10 +44,12 @@ const About = ({ render }: any) => {
 
   useEffect(() => {
     if (userProfile) {
+      const dob = userProfile.date_of_birth?.split('T')[0] || "";
       setFormData({
         ...userProfile,
         full_name: userProfile.full_name || userProfile.fullname || `${userProfile.first_name || ""} ${userProfile.last_name || ""}`.trim(),
-        date_of_birth: userProfile.date_of_birth?.split('T')[0] || ""
+        date_of_birth: dob,
+        age: String(calculateAge(dob) ?? userProfile.age ?? "")
       });
     }
   }, [userProfile]);
@@ -59,10 +61,12 @@ const About = ({ render }: any) => {
 
   const handleReset = () => {
     if (userProfile) {
+      const dob = userProfile.date_of_birth?.split('T')[0] || "";
       setFormData({
         ...userProfile,
         full_name: userProfile.full_name || userProfile.fullname || `${userProfile.first_name || ""} ${userProfile.last_name || ""}`.trim(),
-        date_of_birth: userProfile.date_of_birth?.split('T')[0] || ""
+        date_of_birth: dob,
+        age: String(calculateAge(dob) ?? userProfile.age ?? "")
       });
     }
   };
