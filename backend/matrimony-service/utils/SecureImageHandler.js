@@ -1,10 +1,12 @@
 const Interest = require("../models/Intrest/Intrest");
 const BlurredImages = require("../models/blurredImages");
 const { blurAndGetURL } = require("./ImageBlur");
+const { withDynamicAge } = require("./ageCalculator");
 
 const processUserImages = async (userDetails, loggedInUserRefNo, userRole) => {
   return Promise.all(
-    userDetails.map(async (user) => {
+    userDetails.map(async (rawUser) => {
+      const user = withDynamicAge(rawUser);
 
       if (loggedInUserRefNo === user?.registration_no) return user;
       if (userRole === 'Admin') return user;

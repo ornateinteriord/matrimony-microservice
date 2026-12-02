@@ -22,6 +22,7 @@ import {
   Phone as PhoneIcon,
   Person as PersonIcon,
 } from "@mui/icons-material";
+import { calculateAge } from "../../../utils/common";
 
 interface ProfileViewProps {
   userProfile: any;
@@ -263,7 +264,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="caption" sx={{ color: "#64748b" }}>Age / Height</Typography>
               <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
-                {userProfile.age ? `${userProfile.age} Yrs` : "—"}, {userProfile.height || "—"}
+                {(calculateAge(userProfile.date_of_birth) ?? userProfile.age) ? `${calculateAge(userProfile.date_of_birth) ?? userProfile.age} Yrs` : "—"}, {userProfile.height || "—"}
               </Typography>
             </Box>
             <Box sx={{ minWidth: 0 }}>
@@ -316,7 +317,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <DetailRow label="Full Name" value={fullName} />
             <DetailRow label="Gender" value={userProfile.gender} />
             <DetailRow label="Date of Birth" value={userProfile.date_of_birth ? new Date(userProfile.date_of_birth).toLocaleDateString() : null} />
-            <DetailRow label="Age" value={userProfile.age ? `${userProfile.age} Years` : null} />
+            <DetailRow label="Age" value={(calculateAge(userProfile.date_of_birth) ?? userProfile.age) ? `${calculateAge(userProfile.date_of_birth) ?? userProfile.age} Years` : null} />
             <DetailRow label="Height" value={userProfile.height} />
             <DetailRow label="Marital Status" value={userProfile.marital_status} />
             <DetailRow label="Mother Tongue" value={userProfile.mother_tounge} />

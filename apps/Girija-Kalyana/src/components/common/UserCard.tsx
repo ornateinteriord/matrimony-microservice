@@ -12,19 +12,32 @@ import {
 import { FaBriefcase, FaMapMarkerAlt, FaArrowRight } from "react-icons/fa";
 import { calculateAge, isSilverOrPremiumUser } from "../../utils/common";
 
-const UserCard = ({
+interface UserCardProps {
+  profile?: any;
+  connection?: any;
+  onViewMore?: (profile?: any) => void;
+  onCancelRequest?: (interestId?: any) => void;
+  onRemoveConnection?: (interestId?: any) => void;
+  interestId?: any;
+  showCancelButton?: boolean;
+  onResponse?: (regNo?: any, accepted?: boolean) => void;
+  showResponseButtons?: boolean;
+  showRemoveButton?: boolean;
+}
+
+const UserCard: React.FC<UserCardProps> = ({
   profile,
   connection = null,
-  onViewMore = () => { },
-  onCancelRequest = () => { },
-  onRemoveConnection = () => { },
+  onViewMore = () => {},
+  onCancelRequest = () => {},
+  onRemoveConnection = () => {},
   interestId = null,
   showCancelButton = false,
-  onResponse = () => { },
+  onResponse = () => {},
   showResponseButtons = false,
   showRemoveButton = false,
 }) => {
-  const age = profile?.age || calculateAge(profile?.date_of_birth);
+  const age = calculateAge(profile?.date_of_birth) ?? profile?.age;
   const isPremium = isSilverOrPremiumUser(profile?.type_of_user || profile?.type_of_use);
   const displayName =
     profile?.full_name ||
@@ -462,7 +475,7 @@ const UserCard = ({
 
 export default UserCard;
 
-export const ProfileInfo = ({ label, value }) => (
+export const ProfileInfo = ({ label, value }: { label: string; value?: any }) => (
   <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", px: 0.5, minWidth: 55 }}>
     <Typography
       variant="caption"

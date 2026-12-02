@@ -12,6 +12,7 @@ const { getWelcomeMessage, getResetPasswordMessage, getPostResetPasswordMessage 
 const { detectPlatform } = require("../../utils/common");
 const { creditPromoterOnAdminAction } = require("../payment.controller");
 const { handleControllerError } = require("../../utils/errorHandler");
+const { calculateAge, withDynamicAge } = require("../../utils/ageCalculator");
 const {
   generateNextUserIdentifiers,
   getNextTransactionId,
@@ -175,6 +176,7 @@ const signUp = async (req, res) => {
       try {
         const userToSave = new UserModel({
           ...otherDetails,
+          age: calculateAge(otherDetails.date_of_birth) ?? otherDetails.age,
           user_id: newUserId,
           username,
           email_id: username,
@@ -256,6 +258,8 @@ const signUp = async (req, res) => {
       ? newUser.user_role
       : "user";
 
+    const computedSignupAge = calculateAge(otherDetails.date_of_birth) ?? otherDetails.age;
+
     // Include profile data in token for signup
     const profileData = {
       first_name: otherDetails.first_name,
@@ -265,7 +269,7 @@ const signUp = async (req, res) => {
       email_id: username,
       mobile_no: otherDetails.mobile_no,
       mobile_numbers: otherDetails.mobile_numbers,
-      age: otherDetails.age,
+      age: computedSignupAge,
       city: otherDetails.city,
       type_of_user: newUser.user_role,
       status: newProfile.status || 'inactive'
@@ -377,6 +381,7 @@ const login = async (req, res) => {
       ? await profile.findOne({ registration_no: resolvedRefNo })
       : null;
     const userFullName = profileData?.full_name || profileData?.fullname || authUser?.full_name || `${profileData?.first_name || authUser?.first_name || ""} ${profileData?.last_name || authUser?.last_name || ""}`.trim();
+    const liveAge = calculateAge(profileData?.date_of_birth || authUser?.date_of_birth) ?? (profileData?.age || authUser?.age);
 
     const token = jwt.sign(
       {
@@ -393,7 +398,7 @@ const login = async (req, res) => {
         email_id: profileData?.email_id || authUser?.email_id || authUser?.email,
         mobile_no: profileData?.mobile_no || authUser?.mobile_no,
         mobile_numbers: profileData?.mobile_numbers || authUser?.mobile_numbers,
-        age: profileData?.age || authUser?.age,
+        age: liveAge,
         city: profileData?.city || authUser?.city,
         type_of_user: admin ? "Admin" : (profileData?.type_of_user || authUser?.type_of_user),
         status: targetStatus || profileData?.status,
@@ -431,7 +436,7 @@ const login = async (req, res) => {
         email_id: profileData?.email_id || authUser?.email_id || authUser?.email,
         mobile_no: profileData?.mobile_no || authUser?.mobile_no,
         mobile_numbers: profileData?.mobile_numbers || authUser?.mobile_numbers,
-        age: profileData?.age || authUser?.age,
+        age: liveAge,
         city: profileData?.city || authUser?.city,
         type_of_user: admin ? "Admin" : (profileData?.type_of_user || authUser?.type_of_user),
         status: targetStatus || profileData?.status,
@@ -580,6 +585,7 @@ const getRecentRegisters = async (req, res) => {
         registration_no: 1,
         first_name: 1,
         last_name: 1,
+        date_of_birth: 1,
         age: 1,
         occupation: 1,
         educational_qualification: 1,
@@ -589,10 +595,11 @@ const getRecentRegisters = async (req, res) => {
       });
 
     const formattedMembers = recentMembers.map(
-      ({ first_name, last_name, ...rest }) => ({
-        ...rest,
-        name: `${first_name || ""} ${last_name || ""}`.trim(),
-      })
+      ({ first_name, last_name, ...rest }) =>
+        withDynamicAge({
+          ...rest,
+          name: `${first_name || ""} ${last_name || ""}`.trim(),
+        })
     );
 
     res.status(200).json(formattedMembers);
@@ -765,6 +772,7 @@ const magicLogin = async (req, res) => {
     const validUserRoles = ["user", "FreeUser", "PremiumUser", "SilverUser", "Admin", "promoter"];
     const userRole = validUserRoles.includes(user.user_role) ? user.user_role : "user";
     const profileData = await profile.findOne({ registration_no: user.ref_no });
+    const liveMagicAge = calculateAge(profileData?.date_of_birth || user.date_of_birth) ?? (profileData?.age || user.age);
 
     // 15 days JWT session as requested
     const jwtToken = jwt.sign(
@@ -777,7 +785,7 @@ const magicLogin = async (req, res) => {
         last_name: profileData?.last_name || user.last_name,
         email_id: profileData?.email_id || user.email_id || user.username,
         mobile_no: profileData?.mobile_no || user.mobile_no,
-        age: profileData?.age || user.age,
+        age: liveMagicAge,
         city: profileData?.city || user.city,
         type_of_user: profileData?.type_of_user || user.type_of_user,
         status: user.status || profileData?.status,
@@ -812,7 +820,7 @@ const magicLogin = async (req, res) => {
         last_name: profileData?.last_name || user.last_name,
         email_id: profileData?.email_id || user.email_id,
         mobile_no: profileData?.mobile_no || user.mobile_no,
-        age: profileData?.age || user.age,
+        age: liveMagicAge,
         city: profileData?.city || user.city,
         type_of_user: profileData?.type_of_user || user.type_of_user,
         status: user.status || profileData?.status,

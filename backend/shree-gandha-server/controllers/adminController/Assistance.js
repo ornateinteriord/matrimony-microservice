@@ -1,5 +1,6 @@
 const profile = require("../../models/profile");
 const { getPaginationParams } = require("../../utils/pagination");
+const { withDynamicAgeList } = require("../../utils/ageCalculator");
 
 
 
@@ -21,7 +22,7 @@ const AssistancePending = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      content: pendingUsers,
+      content: withDynamicAgeList(pendingUsers),
       currentPage: page,
       pageSize: pageSize,
       totalRecords: totalRecords
@@ -52,7 +53,7 @@ const assistanceSuccess = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      content: activeUsers,
+      content: withDynamicAgeList(activeUsers),
       currentPage: page,
       pageSize: pageSize,
       totalRecords: totalRecords

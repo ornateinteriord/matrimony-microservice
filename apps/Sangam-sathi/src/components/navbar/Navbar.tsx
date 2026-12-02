@@ -11,7 +11,6 @@ import {
   Drawer,
   List,
   ListItem,
-  ListItemText,
   DialogTitle,
   DialogContent,
   DialogActions,
@@ -22,7 +21,22 @@ import {
   FormControlLabel,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
-import { Visibility, VisibilityOff, EmailOutlined, LockOutlined, FavoriteRounded } from "@mui/icons-material";
+import {
+  Visibility,
+  VisibilityOff,
+  EmailOutlined,
+  LockOutlined,
+  FavoriteRounded,
+  HomeOutlined,
+  HandshakeOutlined,
+  InfoOutlined,
+  PolicyOutlined,
+  ContactMailOutlined,
+  LoginRounded,
+  LogoutRounded,
+  PersonAddAlt1Rounded,
+  DashboardRounded,
+} from "@mui/icons-material";
 import CloseIcon from "@mui/icons-material/Close";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -120,17 +134,24 @@ const Navbar = () => {
   const toggleMobileMenu = () => setMobileMenuOpen((prev) => !prev);
 
   const menuItems = [
-    { text: "Home", path: "/" },
-    { text: "Service", path: "/service" },
-    { text: "About Us", path: "/about" },
-    { text: "Privacy Policy", path: "/privacy-policy" },
-    { text: "Contact Us", path: "/contact" },
+    { text: "Home", path: "/", icon: <HomeOutlined sx={{ fontSize: 20 }} /> },
+    { text: "Service", path: "/service", icon: <HandshakeOutlined sx={{ fontSize: 20 }} /> },
+    { text: "About Us", path: "/about", icon: <InfoOutlined sx={{ fontSize: 20 }} /> },
+    { text: "Privacy Policy", path: "/privacy-policy", icon: <PolicyOutlined sx={{ fontSize: 20 }} /> },
+    { text: "Contact Us", path: "/contact", icon: <ContactMailOutlined sx={{ fontSize: 20 }} /> },
   ];
 
+  const getDashboardPath = () => {
+    const role = TokenService.getRole()?.toLowerCase();
+    if (role === "admin") return "/admin/dashboard";
+    if (role === "promoter") return "/PromotAdmin";
+    return "/user/userDashboard";
+  };
+
   const handleLogout = () => {
-    navigate("/");
     TokenService.removeToken();
     window.dispatchEvent(new Event("storage"));
+    navigate("/", { replace: true });
   };
 
   const handleSendOtp = () => {
@@ -331,108 +352,253 @@ const Navbar = () => {
         onClose={toggleMobileMenu}
         sx={{
           "& .MuiDrawer-paper": {
-            width: "280px",
-            background: '#0B192C',
-            color: "#fff",
+            width: "295px",
+            maxWidth: "85vw",
+            background: "linear-gradient(180deg, #0B192C 0%, #0F172A 55%, #07101E 100%)",
+            color: "#F8FAFC",
+            borderRight: "1px solid rgba(212, 175, 55, 0.22)",
+            boxShadow: "8px 0 32px rgba(0, 0, 0, 0.45)",
           },
         }}
       >
-        <Box sx={{ padding: "20px" }}>
+        <Box
+          sx={{
+            p: 2.5,
+            display: "flex",
+            flexDirection: "column",
+            height: "100%",
+          }}
+        >
+          {/* Drawer Brand Header */}
           <Box
             sx={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              marginBottom: "20px",
-              paddingBottom: "10px",
-              borderBottom: "1px solid rgba(255, 255, 255, 0.2)",
+              pb: 2,
+              mb: 1,
+              borderBottom: "1px solid rgba(212, 175, 55, 0.25)",
             }}
           >
-            <Typography
-              variant="h6"
-              component="div"
-              sx={{ fontWeight: "bold", fontSize: "1.3rem" }}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  flexShrink: 0,
+                  borderRadius: "12px",
+                  background: "linear-gradient(135deg, #D4AF37 0%, #B38F26 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 4px 12px rgba(212, 175, 55, 0.28)",
+                }}
+              >
+                <FavoriteRounded sx={{ color: "#0B192C", fontSize: 21 }} />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  variant="h6"
+                  component="div"
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: "1.2rem",
+                    color: "#FFFFFF",
+                    letterSpacing: "0.3px",
+                    lineHeight: 1.15,
+                  }}
+                >
+                  Sangam Sathi
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "#D4AF37",
+                    fontSize: "0.72rem",
+                    fontWeight: 600,
+                    letterSpacing: "0.4px",
+                    display: "block",
+                  }}
+                >
+                  Trusted Matrimony Portal
+                </Typography>
+              </Box>
+            </Box>
+            <IconButton
+              onClick={toggleMobileMenu}
+              aria-label="Close navigation menu"
+              sx={{
+                color: "#D4AF37",
+                backgroundColor: "rgba(255, 255, 255, 0.08)",
+                borderRadius: "10px",
+                "&:hover": {
+                  backgroundColor: "rgba(212, 175, 55, 0.18)",
+                },
+              }}
             >
-              Sangam Sathi
-            </Typography>
-            <IconButton onClick={toggleMobileMenu} sx={{ color: "#fff" }}>
-              <CloseIcon />
+              <CloseIcon sx={{ fontSize: 20 }} />
             </IconButton>
           </Box>
 
-          <List sx={{ padding: 0 }}>
-            {menuItems.map((item) => (
-              <ListItem
-                key={item.text}
-                onClick={toggleMobileMenu}
-                sx={{
-                  padding: "8px 16px",
-                  "&:hover": {
-                    backgroundColor: "rgba(255, 255, 255, 0.1)",
-                  },
-                }}
-              >
-                <Link
-                  className="link mobile-link"
-                  to={item.path}
-                  style={{
-                    width: "100%",
-                    textDecoration: "none",
-                    color: "#fff",
-                  }}
-                >
-                  <ListItemText
-                    primary={item.text}
-                    primaryTypographyProps={{ fontWeight: 500 }}
-                  />
-                </Link>
-              </ListItem>
-            ))}
+          {/* Navigation Links */}
+          <List sx={{ py: 1, flex: 1 }}>
+            {menuItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <ListItem key={item.text} disablePadding sx={{ my: 0.5 }}>
+                  <Button
+                    component={Link}
+                    to={item.path}
+                    onClick={toggleMobileMenu}
+                    fullWidth
+                    startIcon={
+                      <Box
+                        sx={{
+                          color: isActive ? "#D4AF37" : "rgba(248, 250, 252, 0.72)",
+                          display: "flex",
+                          alignItems: "center",
+                        }}
+                      >
+                        {item.icon}
+                      </Box>
+                    }
+                    sx={{
+                      justifyContent: "flex-start",
+                      px: 2,
+                      py: 1.15,
+                      borderRadius: "12px",
+                      backgroundColor: isActive
+                        ? "rgba(212, 175, 55, 0.16)"
+                        : "transparent",
+                      borderLeft: isActive
+                        ? "4px solid #D4AF37"
+                        : "4px solid transparent",
+                      color: isActive ? "#FFFFFF" : "rgba(248, 250, 252, 0.88)",
+                      fontWeight: isActive ? 700 : 500,
+                      fontSize: "0.95rem",
+                      textTransform: "none",
+                      letterSpacing: "0.2px",
+                      transition: "all 0.2s ease",
+                      "&:hover": {
+                        backgroundColor: "rgba(255, 255, 255, 0.08)",
+                        color: "#FFFFFF",
+                      },
+                    }}
+                  >
+                    {item.text}
+                  </Button>
+                </ListItem>
+              );
+            })}
           </List>
 
-          <Box sx={{ padding: "16px", marginTop: "auto" }}>
+          {/* Bottom Action Buttons */}
+          <Box
+            sx={{
+              pt: 2,
+              mt: "auto",
+              borderTop: "1px solid rgba(255, 255, 255, 0.12)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 1.25,
+            }}
+          >
             {isLoggedIn ? (
-              <Button
-                variant="contained"
-                fullWidth
-                onClick={() => {
-                  handleLogout();
-                  toggleMobileMenu();
-                }}
-                sx={{
-                  backgroundColor: "#fff",
-                  color: "#000",
-                  fontWeight: 700,
-                  height: "42px",
-                  textTransform: "capitalize",
-                  "&:hover": {
-                    backgroundColor: "#eee",
-                  },
-                }}
-              >
-                Logout
-              </Button>
+              <>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  component={Link}
+                  to={getDashboardPath()}
+                  onClick={toggleMobileMenu}
+                  startIcon={<DashboardRounded />}
+                  sx={{
+                    background: "linear-gradient(135deg, #D4AF37 0%, #F5E07B 50%, #B38F26 100%)",
+                    color: "#0B192C",
+                    fontWeight: 700,
+                    height: "44px",
+                    borderRadius: "12px",
+                    textTransform: "none",
+                    fontSize: "0.95rem",
+                    boxShadow: "0 4px 14px rgba(212, 175, 55, 0.3)",
+                    "&:hover": {
+                      background: "linear-gradient(135deg, #F5E07B 0%, #D4AF37 100%)",
+                    },
+                  }}
+                >
+                  My Dashboard
+                </Button>
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  startIcon={<LogoutRounded />}
+                  onClick={() => {
+                    toggleMobileMenu();
+                    handleLogout();
+                  }}
+                  sx={{
+                    borderColor: "rgba(255, 255, 255, 0.28)",
+                    color: "#FFFFFF",
+                    fontWeight: 600,
+                    height: "42px",
+                    borderRadius: "12px",
+                    textTransform: "none",
+                    "&:hover": {
+                      borderColor: "#D4AF37",
+                      backgroundColor: "rgba(255, 255, 255, 0.08)",
+                    },
+                  }}
+                >
+                  Logout
+                </Button>
+              </>
             ) : (
               <>
                 <Button
                   variant="contained"
                   fullWidth
+                  startIcon={<LoginRounded />}
                   onClick={() => {
-                    handleOpen();
                     toggleMobileMenu();
+                    handleOpen();
                   }}
                   sx={{
-                    backgroundColor: "#fff",
-                    color: "#000",
+                    background: "linear-gradient(135deg, #D4AF37 0%, #F5E07B 50%, #B38F26 100%)",
+                    color: "#0B192C",
                     fontWeight: 700,
-                    height: "42px",
-                    textTransform: "capitalize",
+                    height: "44px",
+                    borderRadius: "12px",
+                    textTransform: "none",
+                    fontSize: "0.95rem",
+                    boxShadow: "0 4px 14px rgba(212, 175, 55, 0.3)",
                     "&:hover": {
-                      backgroundColor: "#eee",
+                      background: "linear-gradient(135deg, #F5E07B 0%, #D4AF37 100%)",
                     },
                   }}
                 >
                   Login
+                </Button>
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  component={Link}
+                  to="/register"
+                  onClick={toggleMobileMenu}
+                  startIcon={<PersonAddAlt1Rounded />}
+                  sx={{
+                    borderColor: "rgba(212, 175, 55, 0.45)",
+                    color: "#F8FAFC",
+                    fontWeight: 600,
+                    height: "42px",
+                    borderRadius: "12px",
+                    textTransform: "none",
+                    "&:hover": {
+                      borderColor: "#D4AF37",
+                      backgroundColor: "rgba(212, 175, 55, 0.1)",
+                    },
+                  }}
+                >
+                  Register Free
                 </Button>
               </>
             )}

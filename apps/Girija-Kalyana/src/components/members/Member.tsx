@@ -28,6 +28,7 @@ import Footer from "../footer/Footer";
 import { useGetRecentRegisters } from "../api/Auth";
 import { useNavigate } from "react-router-dom";
 import useAuth from "../hook/UseAuth";
+import { calculateAge } from "../../utils/common";
 
 const Members = () => {
   const isLargeScreen = useMediaQuery("(min-width:1200px)");
@@ -310,7 +311,7 @@ const Members = () => {
                               letterSpacing: "-0.2px",
                             }}
                           >
-                            {displayName}, {member.age || 26}
+                            {displayName}, {calculateAge(member.date_of_birth) ?? member.age ?? 26}
                           </Typography>
                           <Typography
                             sx={{

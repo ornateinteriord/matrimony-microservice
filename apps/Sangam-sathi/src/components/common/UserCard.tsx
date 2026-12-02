@@ -37,7 +37,7 @@ const UserCard: React.FC<UserCardProps> = ({
   showResponseButtons = false,
   showRemoveButton = false,
 }) => {
-  const age = profile?.age || calculateAge(profile?.date_of_birth);
+  const age = calculateAge(profile?.date_of_birth) ?? profile?.age;
   const isPremium = isSilverOrPremiumUser(profile?.type_of_user || profile?.type_of_use);
 
   return (
