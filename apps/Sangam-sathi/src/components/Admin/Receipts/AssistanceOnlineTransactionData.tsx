@@ -13,7 +13,7 @@ import {
   customStyles,
   getAssistanceOnlineTransactionDataColumns,
 } from "../../../utils/DataTableColumnsProvider";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 
 const AssistanceOnlineTransactionData = () => {

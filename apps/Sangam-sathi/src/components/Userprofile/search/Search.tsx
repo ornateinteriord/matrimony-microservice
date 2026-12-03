@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import { Close as CloseIcon, SearchRounded } from "@mui/icons-material";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import {
   useGetMemberDetails,
   useGetSearchProfiles,

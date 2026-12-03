@@ -19,7 +19,7 @@ import {
 } from "@mui/icons-material";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 import {
   fetchMyMatchesPage,

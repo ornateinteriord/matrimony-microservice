@@ -10,7 +10,7 @@ import {
   CircularProgress
 } from '@mui/material';
 import { Send, ContentCopy, WhatsApp, Check, Link as LinkIcon } from '@mui/icons-material';
-import { toast } from 'react-toastify';
+import { toast } from "../../../utils/toast";
 import TokenService from '../../token/tokenService';
 import { useReferUser } from '../../api/Promoter';
 

@@ -31,7 +31,7 @@ import {
   useUpgradePromoterUserStatus,
 } from "../../api/Promoter";
 import { LoadingTextSpinner } from "../../../utils/common";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 
 const PromoterImageVerification: React.FC = () => {

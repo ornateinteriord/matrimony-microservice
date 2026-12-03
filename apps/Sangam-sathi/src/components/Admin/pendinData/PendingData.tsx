@@ -8,7 +8,7 @@ import {
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
 import { getAllAssistancePending } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   customStyles,

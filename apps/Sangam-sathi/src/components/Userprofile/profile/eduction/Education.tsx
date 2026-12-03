@@ -13,7 +13,7 @@ import {
   useUpdateProfile
 } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 import rawJsonData from "../eduction/jsondata/data.json";
 import { LoadingComponent } from "../../../../App";
 import CustomAutocomplete from "../../../Autocomplete/CustomAutocomplete";

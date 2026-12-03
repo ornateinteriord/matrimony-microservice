@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { get, post, put } from "../authHooks";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 
 
 export const useUpgradeUserType = () => {

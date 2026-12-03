@@ -54,7 +54,7 @@ import {
   Link as LinkIcon,
   Key
 } from '@mui/icons-material';
-import { toast } from 'react-toastify';
+import { toast } from "../../../utils/toast";
 import { useNavigate } from 'react-router-dom';
 import { useGetPromoterDashboard } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';

@@ -1,7 +1,7 @@
 import React, { createContext, useState, useCallback, useMemo, ReactNode } from "react";
 import { del } from "../../../api/authHooks";
 import TokenService from "../../../token/tokenService";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 
 export interface RemoveConnectionOptions {
   sender?: string;

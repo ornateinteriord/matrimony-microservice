@@ -17,7 +17,7 @@ import {
   FavoriteRounded,
   HandshakeOutlined,
 } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 import HomeUserTable from "../../userupgrade/HomeUserTable";
 import {

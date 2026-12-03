@@ -23,7 +23,7 @@ import {
 import { getAllUserProfiles, UpgradeUserStatus } from "../api/Admin";
 import { useGetSearchProfiles } from "../api/User";
 import { LoadingTextSpinner } from "../../utils/common";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 
 const ImageVerificationData = () => {
   // State management

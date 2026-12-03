@@ -36,7 +36,7 @@ import {
   Groups as GroupsIcon
 } from '@mui/icons-material';
 import { useSearchParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from "../../../utils/toast";
 import { useGetMyUsers, useActivateFreeUser } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
 import { calculateAge } from '../../../utils/common';

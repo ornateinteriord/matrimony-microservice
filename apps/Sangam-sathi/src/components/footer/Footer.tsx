@@ -1,13 +1,26 @@
-import React from "react";
+import React, { useState } from "react";
 import "./Footer.scss";
-import { FaFacebookF, FaTwitter, FaLinkedinIn, FaYoutube, FaUserTie } from "react-icons/fa";
+import { FaFacebookF, FaLinkedinIn, FaTwitter, FaUserTie, FaYoutube } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "../../utils/toast";
 
 function Footer() {
   const navigate = useNavigate();
+  const [newsletterEmail, setNewsletterEmail] = useState("");
 
-  const handleSocialClick = (platform: string) => {
+  const handleSocialClick = (_platform: string) => {
     // Optional social links handler
+  };
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = newsletterEmail.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    setNewsletterEmail("");
+    toast.success("Subscribed to Sangam Sathi community updates");
   };
 
   return (
@@ -17,13 +30,30 @@ function Footer() {
         <div className="footer-top">
           {/* Left Column: Brand & Newsletter & Promoter CTA */}
           <div className="footer-brand-section">
-            <h2 className="footer-brand-name">Sangam Sathi</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "14px" }}>
+              <img
+                src="/sangam-logo.png"
+                alt="Sangam Sathi"
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: "8px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(212, 175, 55, 0.45)",
+                  flexShrink: 0,
+                }}
+              />
+              <h2 className="footer-brand-name" style={{ margin: 0 }}>
+                Sangam Sathi
+              </h2>
+            </div>
             <p className="footer-brand-description">
-              A Premium Matrimony Service. Connect with your life partner within your community with trust, authenticity, and elegance.
+              A trusted family matrimony service. Connect with your life partner within your community with authenticity, dignity, and modern privacy controls.
             </p>
 
             <div className="footer-promoter-cta">
               <button
+                type="button"
                 className="footer-promoter-btn"
                 onClick={() => navigate("/promoter/login")}
                 title="Access the Promoter Portal"
@@ -33,17 +63,21 @@ function Footer() {
               </button>
             </div>
 
-            <div className="footer-newsletter">
+            <form className="footer-newsletter" onSubmit={handleNewsletterSubmit}>
               <h4 className="newsletter-title">Join Our Newsletter</h4>
               <div className="newsletter-input-group">
                 <input
                   type="email"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder="Enter your email address"
                   className="footer-input"
                 />
-                <button className="footer-button">Subscribe</button>
+                <button type="submit" className="footer-button">
+                  Subscribe
+                </button>
               </div>
-            </div>
+            </form>
           </div>
 
           {/* Right Column: Stacked Links Grid */}
@@ -105,7 +139,7 @@ function Footer() {
                 <li><span className="accent-text">Email:</span> ornateinteriord@gmail.com</li>
                 <li><span className="accent-text">Call:</span> +91 91488 24442</li>
                 <li>
-                  <Link to="/contact" className="contact-link">Contact Support →</Link>
+                  <Link to="/contact" className="contact-link">Contact Support</Link>
                 </li>
               </ul>
             </div>
@@ -115,7 +149,7 @@ function Footer() {
         {/* Bottom Section: Socials & Copyright */}
         <div className="footer-bottom">
           <div className="footer-copyright">
-            Copyright © {new Date().getFullYear()} Sangam Sathi. All rights reserved.
+            Copyright &copy; {new Date().getFullYear()} Sangam Sathi. All rights reserved.
           </div>
 
           <div className="social-icons">

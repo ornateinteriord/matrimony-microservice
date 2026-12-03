@@ -11,7 +11,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 import TokenService from "../../../token/tokenService";
 import {
   useCancelSentInterest,

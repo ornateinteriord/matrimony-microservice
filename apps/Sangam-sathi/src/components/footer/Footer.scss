@@ -45,16 +45,11 @@
     max-width: 450px;
 
     .footer-brand-name {
-      font-size: 2.5rem;
-      font-weight: 800;
-      letter-spacing: -1px;
-      margin: 0 0 20px;
-      color: #fff;
-      display: inline-block;
-      background: linear-gradient(135deg, #fff, #CBD5E1);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      margin: 0;
+      color: #FFFFFF;
     }
 
     .footer-brand-description {
@@ -275,13 +270,13 @@
     font-size: 1.1rem;
     width: 40px;
     height: 40px;
-    border-radius: 50%;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: all 0.3s ease;
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     cursor: pointer;
 
     &:hover {

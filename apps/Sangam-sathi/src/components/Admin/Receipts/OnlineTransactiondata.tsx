@@ -7,7 +7,7 @@ import {
   getOnlineTransactionColumns,
 } from "../../../utils/DataTableColumnsProvider";
 import { useOnlineTransactions } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 import UpdateOnlineTransactionDialog from "./UpdateOnlineTransactionDialog";
 

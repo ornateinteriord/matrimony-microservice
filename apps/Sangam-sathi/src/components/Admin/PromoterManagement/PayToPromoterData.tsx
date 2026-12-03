@@ -7,7 +7,7 @@ import {
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
 import DataTable from "react-data-table-component";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { usePromotersTransactions } from "../../api/Admin";
 import { customStyles, getPromotersTransactionsColumns } from "../../../utils/DataTableColumnsProvider";
 import { LoadingTextSpinner } from "../../../utils/common";

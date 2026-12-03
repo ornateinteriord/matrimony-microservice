@@ -12,7 +12,7 @@ import {
   getRenewalsColumns,
 } from "../../../utils/DataTableColumnsProvider";
 import { getRenewalProfiles } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 import UserUpgradeDialog from "../userData/UserUpgradeDialog";
 

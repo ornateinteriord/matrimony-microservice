@@ -4,7 +4,7 @@ import { MdCurrencyRupee } from "react-icons/md";
 import { Link } from "react-router-dom";
 import "./dashboard.scss";
 import { getAllUserCounts } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 
 // Reusable Card Component

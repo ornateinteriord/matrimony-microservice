@@ -32,7 +32,7 @@ import {
   FaMoneyCheckAlt,
   FaTimes,
 } from "react-icons/fa";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import DataTable from "react-data-table-component";
 import { customStyles, getPromotersDataColumns } from "../../../utils/DataTableColumnsProvider";
 

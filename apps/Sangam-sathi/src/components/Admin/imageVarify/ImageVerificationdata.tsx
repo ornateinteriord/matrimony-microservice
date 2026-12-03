@@ -20,7 +20,7 @@ import {
 import { getAllUserImageVerification, UpgradeUserStatus } from "../../api/Admin";
 import { Close } from "@mui/icons-material";
 import { LoadingTextSpinner } from "../../../utils/common";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 
 
 const ImageVerificationData = () => {

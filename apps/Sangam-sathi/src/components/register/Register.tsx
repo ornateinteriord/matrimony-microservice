@@ -9,8 +9,7 @@ import {
   Select,
   MenuItem,
   Button,
-  Divider,
-  Avatar,
+  Chip,
   useMediaQuery,
   useTheme,
   Checkbox,
@@ -19,12 +18,19 @@ import {
 } from "@mui/material";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
 import LockIcon from "@mui/icons-material/Lock";
-import { Add as AddIcon, DeleteOutline as DeleteIcon } from "@mui/icons-material";
+import {
+  Add as AddIcon,
+  CheckCircleOutline,
+  Close as CloseIcon,
+  DeleteOutline as DeleteIcon,
+  VerifiedUserOutlined,
+} from "@mui/icons-material";
 import rawJsonData from "../Userprofile/profile/eduction/jsondata/data.json";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
 import Navbar from "../navbar/Navbar";
 import Footer from "../footer/Footer";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { useSignupMutation, extractErrorMessage } from "../api/Auth";
 import { post } from "../api/authHooks";
 import { useLocation, useNavigate, Link } from "react-router-dom";
@@ -451,138 +457,145 @@ const Register = () => {
       {isPending && <LoadingComponent />}
       <Box
         sx={{
-          minHeight: "100vh",
-          py: 4,
-          px: { xs: 1, sm: 2 },
-          mt: "10px",
-          width: isMobile ? "100%" : "88%",
-          display: "flex",
-          justifyContent: "center",
-          justifySelf: "center",
-          background: "#F8FAFC", border: "1px solid rgba(11,25,44,0.08)",
-          borderRadius: 3,
+          minHeight: "100dvh",
+          backgroundColor: SANGAM_TOKENS.parchment,
+          pt: { xs: "calc(74px + env(safe-area-inset-top, 0px))", md: "92px" },
+          pb: { xs: 5, md: 7 },
+          px: { xs: 1.5, sm: 3 },
+          overflowX: "clip",
         }}
       >
         <Box
           component="form"
           onSubmit={handleSubmit}
           sx={{
-            p: { xs: 2, sm: 4, md: 5 },
-            borderRadius: 3,
+            maxWidth: 1220,
+            mx: "auto",
             width: "100%",
           }}
         >
-          <Box
+          {/* Editorial Header Strip */}
+          <Paper
+            elevation={0}
             sx={{
+              p: { xs: 2.25, sm: 3 },
+              mb: 3,
+              borderRadius: "16px",
+              background: "linear-gradient(135deg, #0B192C 0%, #1A365D 100%)",
+              color: "#FFFFFF",
+              border: "1px solid rgba(212, 175, 55, 0.3)",
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "center",
-              mb: 3,
+              alignItems: { xs: "flex-start", sm: "center" },
               flexDirection: { xs: "column", sm: "row" },
-              gap: 1,
-              width: "100%",
-              pb: 2,
-              borderBottom: "2px solid",
-              borderColor: "rgba(11,25,44,0.12)",
+              gap: 2,
             }}
           >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 2,
-                mt: isMobile ? "15px" : "",
-              }}
-            >
-              <Avatar sx={{ bgcolor: "#0B192C" }}>
-                <HowToRegIcon />
-              </Avatar>
-              <Typography
-                variant={isMobile ? "h5" : "h4"}
-                component="h1"
-                sx={{ fontWeight: 500 }}
-              >
-                Register Here!
-              </Typography>
-            </Box>
-
-            {displayAmount > 0 && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.75, minWidth: 0 }}>
               <Box
+                component="img"
+                src="/sangam-logo.png"
+                alt="Sangam Sathi"
                 sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  background: "linear-gradient(135deg, #0B192C, #1A365D)",
-                  color: "#fff",
-                  py: 1,
-                  px: 2.5,
-                  borderRadius: 2,
-                  fontWeight: 600,
-                  fontSize: { xs: "14px", sm: "16px" },
-                  boxShadow: "0 4px 14px rgba(11,25,44,0.25)",
+                  width: 44,
+                  height: 44,
+                  borderRadius: "8px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(212, 175, 55, 0.55)",
+                  flexShrink: 0,
                 }}
-              >
-                <Box component="span" sx={{ opacity: 0.85, fontSize: "13px" }}>Plan:</Box>
-                {getUserRole()}
-                <Box
-                  component="span"
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  variant={isMobile ? "h5" : "h4"}
+                  component="h1"
                   sx={{
-                    ml: 1,
-                    background: "rgba(255,255,255,0.2)",
-                    px: 1.5,
-                    py: 0.3,
-                    borderRadius: 1,
-                    fontSize: "14px",
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontWeight: 700,
+                    color: "#FFFFFF",
+                    fontSize: { xs: "1.4rem", sm: "1.85rem" },
+                    lineHeight: 1.15,
                   }}
                 >
-                  ₹{displayAmount}
-                </Box>
+                  Create Your Matrimony Bio-Data
+                </Typography>
+                <Typography sx={{ color: "#CBD5E1", fontSize: "0.88rem", mt: 0.4 }}>
+                  Complete your profile details below to begin discovering verified family matches.
+                </Typography>
               </Box>
-            )}
-            {displayAmount === 0 && (
-              <Box
+            </Box>
+
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+              {sponsorState.promoterName && (
+                <Chip
+                  icon={
+                    <VerifiedUserOutlined
+                      sx={{ fontSize: "15px !important", color: "#FFFFFF !important" }}
+                    />
+                  }
+                  label={`Promoter: ${sponsorState.promoterName}`}
+                  size="small"
+                  sx={{
+                    backgroundColor: SANGAM_TOKENS.tulsiJade,
+                    color: "#FFFFFF",
+                    fontWeight: 700,
+                    borderRadius: "8px",
+                  }}
+                />
+              )}
+              <Chip
+                icon={
+                  <HowToRegIcon
+                    sx={{
+                      fontSize: "16px !important",
+                      color: `${SANGAM_TOKENS.inkPrimary} !important`,
+                    }}
+                  />
+                }
+                label={
+                  displayAmount > 0
+                    ? `${getUserRole() === "PremiumUser" ? "Premium" : "Silver"} • ₹${displayAmount}`
+                    : "Free Plan"
+                }
                 sx={{
-                  fontSize: { xs: "14px", sm: "16px" },
-                  color: "#555",
-                  py: 0.5,
-                  px: 2,
-                  borderRadius: 2,
-                  fontWeight: 500,
-                  border: "1px solid rgba(11,25,44,0.12)",
-                  background: "rgba(11,25,44,0.02)",
+                  backgroundColor: SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  fontWeight: 800,
+                  borderRadius: "8px",
+                  px: 0.5,
                 }}
-              >
-                Plan: <Box component="span" sx={{ color: "#0B192C", fontWeight: 600 }}>Free</Box>
-              </Box>
-            )}
-          </Box>
+              />
+            </Box>
+          </Paper>
 
           <Box
             sx={{
-              display: "flex",
-              flexDirection: { xs: "column", md: "row" },
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
               gap: 3,
-              mt: 3,
+              mb: 3,
             }}
           >
-            <Box
+            {/* Column 1: Personal & Career */}
+            <Paper
+              elevation={0}
               sx={{
-                flex: 1,
-                background: "#fff",
-                borderRadius: 3,
+                background: SANGAM_TOKENS.card,
+                borderRadius: "16px",
                 p: { xs: 2, sm: 3 },
-                boxShadow: "0 2px 16px rgba(11,25,44,0.08)",
-                border: "1px solid rgba(11,25,44,0.08)",
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                boxShadow: "0 6px 20px rgba(11, 25, 44, 0.05)",
+                minWidth: 0,
               }}
             >
               <Typography
                 variant="h6"
                 sx={{
-                  mb: 3,
-                  color: "#0B192C",
+                  mb: 2.5,
+                  color: SANGAM_TOKENS.midnightInk,
                   fontWeight: 700,
-                  fontSize: "0.9rem",
-                  letterSpacing: "1.5px",
+                  fontSize: "0.86rem",
+                  letterSpacing: "1.4px",
                   textTransform: "uppercase",
                   display: "flex",
                   alignItems: "center",
@@ -591,7 +604,7 @@ const Register = () => {
                     content: '""',
                     flex: 1,
                     height: "1px",
-                    background: "rgba(11,25,44,0.12)",
+                    background: SANGAM_TOKENS.sandBorder,
                     ml: 1,
                   },
                 }}
@@ -599,7 +612,7 @@ const Register = () => {
                 Personal Details
               </Typography>
 
-              <FormControl fullWidth sx={{ mb: 3 }} required>
+              <FormControl fullWidth sx={{ mb: 2.25 }} required>
                 <InputLabel>Marital Status</InputLabel>
                 <Select
                   label="Marital Status"
@@ -615,7 +628,7 @@ const Register = () => {
                 </Select>
               </FormControl>
 
-              <FormControl fullWidth sx={{ mb: 3 }} required>
+              <FormControl fullWidth sx={{ mb: 2.25 }} required>
                 <InputLabel>Create Profile For</InputLabel>
                 <Select
                   label="Create Profile For"
@@ -631,7 +644,7 @@ const Register = () => {
                 </Select>
               </FormControl>
 
-              <FormControl fullWidth sx={{ mb: 3 }} required>
+              <FormControl fullWidth sx={{ mb: 2.25 }} required>
                 <InputLabel>Gender</InputLabel>
                 <Select
                   label="Gender"
@@ -672,7 +685,7 @@ const Register = () => {
                       fullWidth: true,
                       required: true,
                       helperText: "Format: DD/MM/YYYY",
-                      sx: { mb: 3 },
+                      sx: { mb: 2.25 },
                     },
                   }}
                 />
@@ -681,33 +694,51 @@ const Register = () => {
               <TextField
                 fullWidth
                 label="Age"
-                type="text" // Changed from "number" to "text"
+                type="text"
                 sx={{ mb: 3 }}
                 name="age"
                 value={formData.age}
                 onChange={handleChange}
                 required
                 InputLabelProps={{ shrink: !!formData.age }}
-                error={!isValidAge(formData.age)} // Show error state if not valid
+                error={!isValidAge(formData.age)}
                 helperText={
                   !isValidAge(formData.age) ? "Please enter a valid number" : ""
                 }
               />
+
               <Typography
                 variant="h6"
-                sx={{ mb: 2, color: "#0B192C", fontWeight: 600 }}
+                sx={{
+                  mb: 2,
+                  color: SANGAM_TOKENS.midnightInk,
+                  fontWeight: 700,
+                  fontSize: "0.86rem",
+                  letterSpacing: "1.4px",
+                  textTransform: "uppercase",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  "&::after": {
+                    content: '""',
+                    flex: 1,
+                    height: "1px",
+                    background: SANGAM_TOKENS.sandBorder,
+                    ml: 1,
+                  },
+                }}
               >
-                SOCIAL & CAREER DETAILS
+                Social &amp; Career Details
               </Typography>
 
               <Box
                 sx={{
-                  display: "flex",
-                  flexWrap: "wrap",
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
                   gap: 2,
                 }}
               >
-                <Box sx={{ flex: "1 1 48%", minWidth: "200px" }}>
+                <Box sx={{ minWidth: 0 }}>
                   <CustomAutocomplete
                     options={datas.qualificationValues ?? []}
                     label="Educational Qualification"
@@ -715,10 +746,10 @@ const Register = () => {
                     value={formData.educational_qualification}
                     onChange={handleChange}
                     required
-                    sx={{ width: "100%", mb: 2 }}
+                    sx={{ width: "100%" }}
                   />
                 </Box>
-                <Box sx={{ flex: "1 1 48%", minWidth: "200px" }}>
+                <Box sx={{ minWidth: 0 }}>
                   <CustomAutocomplete
                     options={datas.occupationValues ?? []}
                     label="Occupation"
@@ -726,11 +757,10 @@ const Register = () => {
                     value={formData.occupation}
                     onChange={handleChange}
                     required
-                    sx={{ width: "100%", mb: 2 }}
+                    sx={{ width: "100%" }}
                   />
                 </Box>
-
-                <Box sx={{ flex: "1 1 48%", minWidth: "200px" }}>
+                <Box sx={{ minWidth: 0 }}>
                   <CustomAutocomplete
                     options={datas.incomeValues ?? []}
                     label="Income Per Annum"
@@ -738,10 +768,10 @@ const Register = () => {
                     value={formData.income_per_month}
                     onChange={handleChange}
                     required
-                    sx={{ width: "100%", mb: 2 }}
+                    sx={{ width: "100%" }}
                   />
                 </Box>
-                <Box sx={{ flex: "1 1 48%", minWidth: "200px" }}>
+                <Box sx={{ minWidth: 0 }}>
                   <CustomAutocomplete
                     options={datas.countries ?? []}
                     label="Country"
@@ -749,11 +779,10 @@ const Register = () => {
                     value={formData.country}
                     onChange={handleChange}
                     required
-                    sx={{ width: "100%", mb: 2 }}
+                    sx={{ width: "100%" }}
                   />
                 </Box>
-
-                <Box sx={{ flex: "1 1 48%", minWidth: "200px" }}>
+                <Box sx={{ minWidth: 0, gridColumn: { sm: "span 2" } }}>
                   <CustomAutocomplete
                     options={datas.languageValues ?? []}
                     label="Mother Tongue"
@@ -761,20 +790,22 @@ const Register = () => {
                     value={formData.mother_tongue}
                     onChange={handleChange}
                     required
-                    sx={{ width: "100%", mb: 2 }}
+                    sx={{ width: "100%" }}
                   />
                 </Box>
               </Box>
-            </Box>
+            </Paper>
 
-            <Box
+            {/* Column 2: Family & Location */}
+            <Paper
+              elevation={0}
               sx={{
-                flex: 1,
-                background: "#fff",
-                borderRadius: 3,
+                background: SANGAM_TOKENS.card,
+                borderRadius: "16px",
                 p: { xs: 2, sm: 3 },
-                boxShadow: "0 2px 16px rgba(11,25,44,0.08)",
-                border: "1px solid rgba(11,25,44,0.08)",
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                boxShadow: "0 6px 20px rgba(11, 25, 44, 0.05)",
+                minWidth: 0,
               }}
             >
               <Typography
@@ -959,33 +990,43 @@ const Register = () => {
                 required
                 sx={{ mb: 3 }}
               />
-            </Box>
+            </Paper>
           </Box>
 
-          <Typography
-            variant="h6"
+          {/* Login & Account Security Card */}
+          <Paper
+            elevation={0}
             sx={{
-              mt: 3,
-              mb: 2.5,
-              color: "#0B192C",
-              fontWeight: 700,
-              fontSize: "0.9rem",
-              letterSpacing: "1.5px",
-              textTransform: "uppercase",
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              "&::after": {
-                content: '""',
-                flex: 1,
-                height: "1px",
-                background: "rgba(11,25,44,0.12)",
-                ml: 1,
-              },
+              background: SANGAM_TOKENS.card,
+              borderRadius: "16px",
+              p: { xs: 2, sm: 3 },
+              border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+              boxShadow: "0 6px 20px rgba(11, 25, 44, 0.05)",
             }}
           >
-            Login Details
-          </Typography>
+            <Typography
+              variant="h6"
+              sx={{
+                mb: 2.5,
+                color: SANGAM_TOKENS.midnightInk,
+                fontWeight: 700,
+                fontSize: "0.86rem",
+                letterSpacing: "1.4px",
+                textTransform: "uppercase",
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                "&::after": {
+                  content: '""',
+                  flex: 1,
+                  height: "1px",
+                  background: SANGAM_TOKENS.sandBorder,
+                  ml: 1,
+                },
+              }}
+            >
+              Login &amp; Verification Details
+            </Typography>
 
           <Box
             sx={{
@@ -1141,27 +1182,31 @@ const Register = () => {
                   onClick={handleManualVerify}
                   disabled={isValidatingPromoter || sponsorState.isLocked || !sponsorState.code}
                   sx={{
-                    bgcolor: "#0B192C",
+                    bgcolor: SANGAM_TOKENS.midnightInk,
                     color: "#fff",
-                    fontWeight: 600,
-                    "&:hover": { bgcolor: "#1A365D" },
+                    fontWeight: 700,
+                    minHeight: 48,
+                    "&:hover": { bgcolor: SANGAM_TOKENS.midnightLight },
                     textTransform: "none",
-                    minWidth: "85px",
-                    borderRadius: "4px",
+                    minWidth: "92px",
+                    borderRadius: "10px",
                   }}
                 >
                   {isValidatingPromoter ? "..." : "Verify"}
                 </Button>
               </Box>
               {sponsorState.error && (
-                <Typography variant="caption" sx={{ color: "#d32f2f", fontWeight: 600, display: "block", mt: 0.5 }}>
-                  ✖ {sponsorState.error}
-                </Typography>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.6, color: SANGAM_TOKENS.sindoorRose }}>
+                  <CloseIcon sx={{ fontSize: 15 }} />
+                  <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                    {sponsorState.error}
+                  </Typography>
+                </Box>
               )}
             </Box>
 
             <Box>
-              <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: '#333' }}>
+              <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: SANGAM_TOKENS.inkPrimary }}>
                 Sponsor Name:
               </Typography>
               <TextField
@@ -1172,17 +1217,23 @@ const Register = () => {
                 InputProps={{
                   readOnly: true,
                   startAdornment: sponsorState.promoterName ? (
-                    <span style={{ color: "#2e7d32", fontWeight: "bold", marginRight: "8px" }}>✔</span>
-                  ) : null
+                    <CheckCircleOutline
+                      sx={{ fontSize: 18, color: SANGAM_TOKENS.tulsiJade, mr: 1 }}
+                    />
+                  ) : null,
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
-                    bgcolor: sponsorState.promoterName ? "#edf7ed !important" : "#ffffff !important",
+                    bgcolor: sponsorState.promoterName
+                      ? `${SANGAM_TOKENS.tulsiTint} !important`
+                      : "#ffffff !important",
                     "& input": {
-                      color: sponsorState.promoterName ? "#1e4620 !important" : "#555 !important",
-                      fontWeight: sponsorState.promoterName ? 600 : 400
-                    }
-                  }
+                      color: sponsorState.promoterName
+                        ? `${SANGAM_TOKENS.tulsiJade} !important`
+                        : "#555 !important",
+                      fontWeight: sponsorState.promoterName ? 700 : 400,
+                    },
+                  },
                 }}
               />
             </Box>
@@ -1195,19 +1246,20 @@ const Register = () => {
                 <Checkbox
                   checked={agreeConsent}
                   onChange={(e) => setAgreeConsent(e.target.checked)}
-                  sx={{ color: "#0B192C", "&.Mui-checked": { color: "#0B192C" } }}
+                  sx={{ color: SANGAM_TOKENS.midnightInk, "&.Mui-checked": { color: SANGAM_TOKENS.midnightInk } }}
                 />
               }
               label={
-                <Typography variant="body2" sx={{ color: "#334155", fontSize: "0.88rem" }}>
+                <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.88rem" }}>
                   I agree to the{" "}
-                  <Link to="/terms" style={{ color: "#0B192C", fontWeight: 600 }} target="_blank">
+                  <Link to="/terms" style={{ color: SANGAM_TOKENS.midnightInk, fontWeight: 700 }} target="_blank">
                     Terms &amp; Conditions
                   </Link>{" "}
                   and{" "}
-                  <Link to="/privacy-policy" style={{ color: "#0B192C", fontWeight: 600 }} target="_blank">
+                  <Link to="/privacy-policy" style={{ color: SANGAM_TOKENS.midnightInk, fontWeight: 700 }} target="_blank">
                     Privacy Policy
-                  </Link>{" "}.
+                  </Link>
+                  .
                 </Typography>
               }
             />
@@ -1218,9 +1270,9 @@ const Register = () => {
               width: "100%",
               display: "flex",
               alignItems: "center",
-              justifyContent: "center",
-              gap: 2,
-              flexDirection: isMobile ? "row" : "row",
+              justifyContent: "flex-end",
+              gap: 1.5,
+              flexDirection: { xs: "column-reverse", sm: "row" },
             }}
           >
             <input type="hidden" name="user_role" value={formData.user_role} />
@@ -1230,14 +1282,16 @@ const Register = () => {
               size="large"
               onClick={handleClear}
               sx={{
-                fontWeight: 600,
-                color: "#000",
-                border: '1px solid #0B192C',
-                width: { xs: "100%", sm: "50%", md: "20%" },
-                textTransform: "capitalize",
+                minHeight: 48,
+                fontWeight: 700,
+                color: SANGAM_TOKENS.inkPrimary,
+                borderColor: SANGAM_TOKENS.sandBorder,
+                borderRadius: "12px",
+                width: { xs: "100%", sm: 160 },
+                textTransform: "none",
                 "&:hover": {
-                  backgroundColor: "#0B192C",
-                  color: "#fff",
+                  borderColor: SANGAM_TOKENS.midnightInk,
+                  backgroundColor: SANGAM_TOKENS.parchment,
                 },
               }}
             >
@@ -1250,26 +1304,22 @@ const Register = () => {
               size="large"
               disabled={isPending || isProcessingPayment}
               sx={{
-                background: isPending || isProcessingPayment
-                  ? "#ccc"
-                  : "linear-gradient(135deg, #0B192C 0%, #1A365D 100%)",
+                minHeight: 48,
+                backgroundColor: SANGAM_TOKENS.midnightInk,
                 "&:hover": {
-                  background: "linear-gradient(135deg, #1A365D 0%, #0B192C 100%)",
-                  boxShadow: "0 6px 20px rgba(11,25,44,0.3)",
-                  transform: "translateY(-1px)",
+                  backgroundColor: SANGAM_TOKENS.midnightLight,
                 },
-                transition: "all 0.25s ease",
-                color: "white",
+                color: "#FFFFFF",
                 fontWeight: 700,
-                letterSpacing: "0.5px",
-                width: { xs: "100%", sm: "50%", md: "20%" },
-                textTransform: "capitalize",
-                borderRadius: 2,
+                width: { xs: "100%", sm: 220 },
+                textTransform: "none",
+                borderRadius: "12px",
               }}
             >
-              {isProcessingPayment ? 'Processing...' : displayAmount > 0 ? `Pay ₹${displayAmount}` : 'Submit'}
+              {isProcessingPayment ? "Processing..." : displayAmount > 0 ? `Pay ₹${displayAmount}` : "Create Account"}
             </Button>
           </Box>
+          </Paper>
         </Box>
       </Box>
       <PaymentSuccessScanner

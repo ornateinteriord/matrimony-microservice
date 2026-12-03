@@ -12,7 +12,7 @@ import {
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 
 const Others = () => {
   const theme = useTheme();

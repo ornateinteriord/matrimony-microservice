@@ -10,7 +10,7 @@ import {
 import axios from "axios";
 import { FaSearch } from "react-icons/fa";
 import { getAllUserProfiles } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import DataTable from "react-data-table-component";
 import {
   customStyles,

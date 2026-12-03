@@ -34,7 +34,7 @@ import {
   useReducedMotion,
   useTransform,
 } from "framer-motion";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { computeCompatibility } from "../../utils/compatibility";
 import { resolveMembershipStatus } from "../../utils/membership";
 import { triggerHaptic } from "../../utils/haptics";
