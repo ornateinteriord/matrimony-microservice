@@ -25,10 +25,10 @@ let hapticsMod;
 let toastMod;
 let toastCalls = [];
 
-function bundleTsModule(relPath, outName, extraPlugins = []) {
+async function bundleTsModule(relPath, outName, extraPlugins = []) {
   const entry = path.join(SRC_ROOT, relPath);
   const outfile = path.join(tempDir, outName);
-  esbuild.buildSync({
+  await esbuild.build({
     entryPoints: [entry],
     outfile,
     bundle: true,
@@ -46,9 +46,9 @@ function bundleTsModule(relPath, outName, extraPlugins = []) {
   return require(outfile);
 }
 
-before(() => {
+before(async () => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sangam-sathi-unit-'));
-  const hotToastStubPath = path.join(tempDir, 'hot-toast-stub.cjs');
+  const hotToastStubPath = path.join(tempDir, 'hot-toast-stub.mjs');
   fs.writeFileSync(
     hotToastStubPath,
     `
@@ -61,7 +61,7 @@ before(() => {
     fn.remove = (id) => { calls.push(['remove', id]); };
     fn.promise = () => {};
     fn.custom = () => {};
-    module.exports = { __esModule: true, default: fn };
+    export default fn;
     `
   );
   const hotToastPlugin = {
@@ -71,14 +71,14 @@ before(() => {
     },
   };
 
-  profileCompletion = bundleTsModule('utils/profileCompletion.ts', 'profileCompletion.cjs');
-  compatibility = bundleTsModule('utils/compatibility.ts', 'compatibility.cjs');
-  membership = bundleTsModule('utils/membership.ts', 'membership.cjs');
-  storeMod = bundleTsModule('store.ts', 'store.cjs');
-  userApiMod = bundleTsModule('components/api/User/index.ts', 'userApi.cjs');
-  platformShellMod = bundleTsModule('hooks/usePlatformShell.ts', 'platformShell.cjs');
-  hapticsMod = bundleTsModule('utils/haptics.ts', 'haptics.cjs');
-  toastMod = bundleTsModule('utils/toast.ts', 'toast.cjs', [hotToastPlugin]);
+  profileCompletion = await bundleTsModule('utils/profileCompletion.ts', 'profileCompletion.cjs');
+  compatibility = await bundleTsModule('utils/compatibility.ts', 'compatibility.cjs');
+  membership = await bundleTsModule('utils/membership.ts', 'membership.cjs');
+  storeMod = await bundleTsModule('store.ts', 'store.cjs');
+  userApiMod = await bundleTsModule('components/api/User/index.ts', 'userApi.cjs');
+  platformShellMod = await bundleTsModule('hooks/usePlatformShell.ts', 'platformShell.cjs');
+  hapticsMod = await bundleTsModule('utils/haptics.ts', 'haptics.cjs');
+  toastMod = await bundleTsModule('utils/toast.ts', 'toast.cjs', [hotToastPlugin]);
   toastCalls = globalThis.__hotToastCalls || [];
 });
 

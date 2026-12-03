@@ -543,7 +543,7 @@ async function run() {
         const text = document.body.innerText;
         return {
           overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-          vw: window.innerWidth,
+          vw: document.documentElement.clientWidth,
           navLeft: navRect ? navRect.left : -1,
           navRight: navRect ? navRect.right : -1,
           navRadius,
@@ -574,7 +574,7 @@ async function run() {
         const logos = [...document.querySelectorAll('img[src="/sangam-logo.png"]')];
         return {
           overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-          vw: window.innerWidth,
+          vw: document.documentElement.clientWidth,
           navLeft: navRect ? navRect.left : -1,
           navRight: navRect ? navRect.right : -1,
           navRadius: navWrap ? getComputedStyle(navWrap).borderRadius : '',
@@ -756,7 +756,7 @@ async function run() {
         );
         return {
           overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-          vw: window.innerWidth,
+          vw: document.documentElement.clientWidth,
           barRadius,
           barLeft: barRect ? barRect.left : -1,
           barRight: barRect ? barRect.right : -1,
