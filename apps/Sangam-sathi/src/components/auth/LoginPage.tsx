@@ -429,7 +429,7 @@ const LoginPage: React.FC = () => {
                   <TextField
                     id="username"
                     name="username"
-                    placeholder="e.g. your email or SS1001"
+                    placeholder="e.g. your email"
                     fullWidth
                     variant="outlined"
                     value={formData.username}
