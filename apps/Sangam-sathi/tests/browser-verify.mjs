@@ -494,6 +494,21 @@ async function run() {
         return;
       }
 
+      if (p === '/api/auth/recentregisters') {
+        await client.fulfillJson(req.requestId, 200, BROWSE_12.slice(0, 6));
+        return;
+      }
+
+      if (p === '/api/auth/dashboardstats') {
+        await client.fulfillJson(req.requestId, 200, {
+          totalUsers: 2450,
+          totalBrides: 1180,
+          totalGrooms: 1270,
+          activeMatches: 480,
+        });
+        return;
+      }
+
       await client.fulfillJson(req.requestId, 200, { success: true, data: [] });
       return;
     }
@@ -504,7 +519,151 @@ async function run() {
   try {
     console.log('\n=== RUNNING PHASE 2A HEADLESS EDGE VERIFICATION SUITE ===\n');
 
-    // Seed auth at base origin first
+    // -----------------------------------------------------------------------
+    // 0. Public Entry & Auth Redesign (/, /login, /register) — Desktop & Mobile
+    // -----------------------------------------------------------------------
+    await check('Root (/): Edge-to-edge Navbar (borderRadius 0px), loaded logo, Hero/Connect/Members/Footer, 0px overflow & Screenshots', async () => {
+      await client.setViewport(1440, 900, { mobile: false, touch: false });
+      await client.navigate(`${distServer.baseUrl}/`, 800);
+      await client.evaluate(() => localStorage.removeItem('token'));
+      await client.navigate(`${distServer.baseUrl}/`, 800);
+      await client.waitFor(() => document.body.innerText.includes('Create Free Bio-Data'));
+
+      const homeDesktop = await client.evaluate(() => {
+        const navWrap = document.querySelector('.navbar-container');
+        const navRect = navWrap ? navWrap.getBoundingClientRect() : null;
+        const navRadius = navWrap ? getComputedStyle(navWrap).borderRadius : '';
+        const logos = [...document.querySelectorAll('img[src="/sangam-logo.png"]')].map((img) => ({
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+        }));
+        const favPng = Boolean(document.querySelector('link[href="/favicon.png"]'));
+        const favSvg = Boolean(document.querySelector('link[href="/favicon.svg"]'));
+        const viteIcon = Boolean(document.querySelector('link[href*="vite.svg"]'));
+        const text = document.body.innerText;
+        return {
+          overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          vw: document.documentElement.clientWidth,
+          navLeft: navRect ? navRect.left : -1,
+          navRight: navRect ? navRect.right : -1,
+          navRadius,
+          hasLoadedLogo: logos.some((l) => l.complete && l.naturalWidth > 0),
+          favPng,
+          favSvg,
+          viteIcon,
+          hasHero: text.includes('Create Free Bio-Data') && text.includes('Sign In'),
+          hasMembers: text.includes('RECENT REGISTERS') || text.includes('Meera Nair'),
+        };
+      });
+
+      assert.equal(homeDesktop.overflow, 0, `Root 1440px overflow: ${homeDesktop.overflow}`);
+      assert.equal(homeDesktop.navRadius, '0px', `Landing navbar borderRadius must be 0px, got ${homeDesktop.navRadius}`);
+      assert.ok(Math.abs(homeDesktop.navLeft) <= 1, `Landing navbar left gap: ${homeDesktop.navLeft}`);
+      assert.ok(Math.abs(homeDesktop.navRight - homeDesktop.vw) <= 1, `Landing navbar right gap: ${homeDesktop.navRight} vs ${homeDesktop.vw}`);
+      assert.equal(homeDesktop.hasLoadedLogo, true, '/sangam-logo.png failed to load on /');
+      assert.equal(homeDesktop.favPng && homeDesktop.favSvg && !homeDesktop.viteIcon, true, 'Invalid favicon links in <head>');
+      assert.equal(homeDesktop.hasHero && homeDesktop.hasMembers, true, 'Hero/Recent Members sections missing');
+      await client.screenshot(path.join(SCREENSHOT_DIR, 'desktop-home-1440x900.png'));
+
+      await client.setViewport(390, 844, { mobile: true, touch: true });
+      await client.navigate(`${distServer.baseUrl}/`, 700);
+      await client.waitFor(() => document.body.innerText.includes('Create Free Bio-Data'));
+      const homeMobile = await client.evaluate(() => {
+        const navWrap = document.querySelector('.navbar-container');
+        const navRect = navWrap ? navWrap.getBoundingClientRect() : null;
+        const logos = [...document.querySelectorAll('img[src="/sangam-logo.png"]')];
+        return {
+          overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          vw: document.documentElement.clientWidth,
+          navLeft: navRect ? navRect.left : -1,
+          navRight: navRect ? navRect.right : -1,
+          navRadius: navWrap ? getComputedStyle(navWrap).borderRadius : '',
+          hasLoadedLogo: logos.some((img) => img.complete && img.naturalWidth > 0),
+        };
+      });
+      assert.equal(homeMobile.overflow, 0, `Root 390px overflow: ${homeMobile.overflow}`);
+      assert.equal(homeMobile.navRadius, '0px');
+      assert.ok(Math.abs(homeMobile.navLeft) <= 1 && Math.abs(homeMobile.navRight - homeMobile.vw) <= 1);
+      assert.equal(homeMobile.hasLoadedLogo, true);
+      await client.screenshot(path.join(SCREENSHOT_DIR, 'mobile-home-390x844.png'));
+    });
+
+    await check('/login & /register: Editorial layout, loaded logo, >=44px mobile controls, sponsor verify badge & Screenshots', async () => {
+      // 1. /login Desktop + Mobile
+      await client.setViewport(1440, 900, { mobile: false, touch: false });
+      await client.navigate(`${distServer.baseUrl}/login`, 700);
+      await client.waitFor(() => document.body.innerText.includes('Member Sign In'));
+      const loginDesktop = await client.evaluate(() => ({
+        overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        hasLoadedLogo: [...document.querySelectorAll('img[src="/sangam-logo.png"]')].some((i) => i.complete && i.naturalWidth > 0),
+      }));
+      assert.equal(loginDesktop.overflow, 0);
+      assert.equal(loginDesktop.hasLoadedLogo, true);
+      await client.screenshot(path.join(SCREENSHOT_DIR, 'desktop-login-1440x900.png'));
+
+      await client.setViewport(390, 844, { mobile: true, touch: true });
+      await client.navigate(`${distServer.baseUrl}/login`, 650);
+      await client.waitFor(() => document.body.innerText.includes('Member Sign In'));
+      const loginMobile = await client.evaluate(() => {
+        const signInBtn = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Sign In'));
+        const userInput = document.querySelector('input[placeholder*="SS1001"]');
+        return {
+          overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          btnH: signInBtn ? signInBtn.getBoundingClientRect().height : 0,
+          inputH: userInput ? userInput.closest('.MuiInputBase-root')?.getBoundingClientRect().height || 0 : 0,
+          hasLoadedLogo: [...document.querySelectorAll('img[src="/sangam-logo.png"]')].some((i) => i.complete && i.naturalWidth > 0),
+        };
+      });
+      assert.equal(loginMobile.overflow, 0);
+      assert.equal(loginMobile.hasLoadedLogo, true);
+      assert.ok(loginMobile.btnH >= 44 && loginMobile.inputH >= 44, `Login mobile target too small: btn=${loginMobile.btnH}, input=${loginMobile.inputH}`);
+      await client.screenshot(path.join(SCREENSHOT_DIR, 'mobile-login-390x844.png'));
+
+      // 2. /register Desktop + Mobile + Sponsor Verify Badge
+      await client.setViewport(1440, 900, { mobile: false, touch: false });
+      await client.navigate(`${distServer.baseUrl}/register`, 750);
+      await client.waitFor(() => document.body.innerText.includes('Create Your Matrimony Bio-Data'));
+      await client.evaluate(() => {
+        const input = document.querySelector('input[name="refered_by"]');
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(input, 'SANGAM100');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await client.evaluate(() => {
+        const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Verify');
+        btn?.click();
+      });
+      await client.waitFor(() => document.querySelector('input[name="refered_name"]')?.value === 'Kaveri Associates');
+      const regDesktop = await client.evaluate(() => ({
+        overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        hasLoadedLogo: [...document.querySelectorAll('img[src="/sangam-logo.png"]')].some((i) => i.complete && i.naturalWidth > 0),
+        hasLocked: document.body.innerText.includes('(Locked)'),
+      }));
+      assert.equal(regDesktop.overflow, 0);
+      assert.equal(regDesktop.hasLoadedLogo, true);
+      assert.equal(regDesktop.hasLocked, true);
+      await client.screenshot(path.join(SCREENSHOT_DIR, 'desktop-register-1440x900.png'));
+
+      await client.setViewport(390, 844, { mobile: true, touch: true });
+      await client.navigate(`${distServer.baseUrl}/register`, 700);
+      await client.waitFor(() => document.body.innerText.includes('Create Your Matrimony Bio-Data'));
+      const regMobile = await client.evaluate(() => {
+        const verifyBtn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Verify');
+        const submitBtn = [...document.querySelectorAll('button[type="submit"]')][0];
+        return {
+          overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          verifyH: verifyBtn ? verifyBtn.getBoundingClientRect().height : 0,
+          submitH: submitBtn ? submitBtn.getBoundingClientRect().height : 0,
+          hasLoadedLogo: [...document.querySelectorAll('img[src="/sangam-logo.png"]')].some((i) => i.complete && i.naturalWidth > 0),
+        };
+      });
+      assert.equal(regMobile.overflow, 0);
+      assert.equal(regMobile.hasLoadedLogo, true);
+      assert.ok(regMobile.verifyH >= 44 && regMobile.submitH >= 44, `Register mobile buttons too small: verify=${regMobile.verifyH}, submit=${regMobile.submitH}`);
+      await client.screenshot(path.join(SCREENSHOT_DIR, 'mobile-register-390x844.png'));
+    });
+
+    // Seed auth at base origin before authenticated dashboard/discovery checks
     await client.setViewport(1440, 900, { mobile: false, touch: false });
     await client.navigate(`${distServer.baseUrl}/`, 500);
     await setAuthSession('FreeUser');
@@ -586,11 +745,22 @@ async function run() {
 
       const checkDesktop = await client.evaluate(() => {
         const text = document.body.innerText;
+        const appBar = document.querySelector('header.MuiAppBar-root');
+        const barRect = appBar ? appBar.getBoundingClientRect() : null;
+        const barRadius = appBar ? getComputedStyle(appBar).borderRadius : '';
+        const logoOk = [...(appBar?.querySelectorAll('img[src="/sangam-logo.png"]') || [])].some(
+          (img) => img.complete && img.naturalWidth > 0
+        );
         const hasExploreNavChip = [...document.querySelectorAll('header .MuiChip-root')].some((c) =>
           c.textContent?.includes('Explore Plans')
         );
         return {
           overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          vw: document.documentElement.clientWidth,
+          barRadius,
+          barLeft: barRect ? barRect.left : -1,
+          barRight: barRect ? barRect.right : -1,
+          logoOk,
           hasSeal: text.includes('PATRIKA COMPATIBILITY SEAL') || text.includes('Patrika Compatibility Seal'),
           hasWhyMatch: text.includes('WHY YOU MATCH'),
           hasExploreNavChip,
@@ -598,6 +768,9 @@ async function run() {
       });
 
       assert.equal(checkDesktop.overflow, 0);
+      assert.equal(checkDesktop.barRadius, '0px', `AppBar borderRadius must be 0px, got ${checkDesktop.barRadius}`);
+      assert.ok(Math.abs(checkDesktop.barLeft) <= 1 && Math.abs(checkDesktop.barRight - checkDesktop.vw) <= 1, 'AppBar must span full width edge-to-edge');
+      assert.equal(checkDesktop.logoOk, true, 'AppBar /sangam-logo.png failed to load');
       assert.equal(checkDesktop.hasSeal, true);
       assert.equal(checkDesktop.hasWhyMatch, true);
       assert.equal(checkDesktop.hasExploreNavChip, false, 'Live PremiumUser must hide Explore Plans chip despite stale FreeUser JWT');
@@ -705,9 +878,25 @@ async function run() {
       });
       assert.notEqual(secondSrc, cardRect.initialSrc, 'Tapping right side of photo must advance story image');
 
-      // 2. Shortlist button toggles persistence
+      // 2. Shortlist button toggles persistence & renders compact react-hot-toast pill
       await client.evaluate(() => document.querySelector('button[aria-label="Shortlist profile"]')?.click());
       await client.waitFor(() => Boolean(document.querySelector('button[aria-label="Remove from shortlist"]')));
+      await client.waitFor(() => Boolean(document.querySelector('[role="status"]')), 2500);
+      const toastMetrics = await client.evaluate(() => {
+        const statusEl = document.querySelector('[role="status"]');
+        const pill = statusEl?.closest('div[style*="max-width"]') || statusEl?.parentElement;
+        const r = pill ? pill.getBoundingClientRect() : null;
+        return {
+          hasToastify: Boolean(document.querySelector('.Toastify')),
+          pillWidth: r ? r.width : 9999,
+          pillHeight: r ? r.height : 9999,
+          bg: pill ? getComputedStyle(pill).backgroundColor : '',
+          text: statusEl?.textContent?.trim() || '',
+        };
+      });
+      assert.equal(toastMetrics.hasToastify, false, 'Legacy react-toastify container must not exist');
+      assert.ok(toastMetrics.pillWidth > 40 && toastMetrics.pillWidth <= 380, `Compact pill toast width out of range: ${toastMetrics.pillWidth}px`);
+      assert.ok(toastMetrics.pillHeight <= 80, `Compact pill toast too tall: ${toastMetrics.pillHeight}px`);
 
       // 3. Short drag (+40px < 105px threshold) snaps back with zero API interest call
       const callsBeforeShortDrag = scenario.calls.length;

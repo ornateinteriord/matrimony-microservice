@@ -22,11 +22,13 @@ let storeMod;
 let userApiMod;
 let platformShellMod;
 let hapticsMod;
+let toastMod;
+let toastCalls = [];
 
-function bundleTsModule(relPath, outName) {
+async function bundleTsModule(relPath, outName, extraPlugins = []) {
   const entry = path.join(SRC_ROOT, relPath);
   const outfile = path.join(tempDir, outName);
-  esbuild.buildSync({
+  await esbuild.build({
     entryPoints: [entry],
     outfile,
     bundle: true,
@@ -34,6 +36,7 @@ function bundleTsModule(relPath, outName) {
     format: 'cjs',
     sourcemap: false,
     logLevel: 'silent',
+    plugins: extraPlugins,
     define: {
       'import.meta.env.VITE_API_URL': '"http://localhost:5000"',
       'import.meta.env.VITE_IMAGEKIT_PUBLIC_KEY': '"pk_test_key"',
@@ -43,15 +46,40 @@ function bundleTsModule(relPath, outName) {
   return require(outfile);
 }
 
-before(() => {
+before(async () => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sangam-sathi-unit-'));
-  profileCompletion = bundleTsModule('utils/profileCompletion.ts', 'profileCompletion.cjs');
-  compatibility = bundleTsModule('utils/compatibility.ts', 'compatibility.cjs');
-  membership = bundleTsModule('utils/membership.ts', 'membership.cjs');
-  storeMod = bundleTsModule('store.ts', 'store.cjs');
-  userApiMod = bundleTsModule('components/api/User/index.ts', 'userApi.cjs');
-  platformShellMod = bundleTsModule('hooks/usePlatformShell.ts', 'platformShell.cjs');
-  hapticsMod = bundleTsModule('utils/haptics.ts', 'haptics.cjs');
+  const hotToastStubPath = path.join(tempDir, 'hot-toast-stub.mjs');
+  fs.writeFileSync(
+    hotToastStubPath,
+    `
+    const calls = (globalThis.__hotToastCalls = globalThis.__hotToastCalls || []);
+    const fn = (msg, opts) => { calls.push(['default', msg, opts]); return 't-def'; };
+    fn.success = (msg, opts) => { calls.push(['success', msg, opts]); return 't-suc'; };
+    fn.error = (msg, opts) => { calls.push(['error', msg, opts]); return 't-err'; };
+    fn.loading = (msg, opts) => { calls.push(['loading', msg, opts]); return 't-load'; };
+    fn.dismiss = (id) => { calls.push(['dismiss', id]); };
+    fn.remove = (id) => { calls.push(['remove', id]); };
+    fn.promise = () => {};
+    fn.custom = () => {};
+    export default fn;
+    `
+  );
+  const hotToastPlugin = {
+    name: 'stub-hot-toast',
+    setup(build) {
+      build.onResolve({ filter: /^react-hot-toast$/ }, () => ({ path: hotToastStubPath }));
+    },
+  };
+
+  profileCompletion = await bundleTsModule('utils/profileCompletion.ts', 'profileCompletion.cjs');
+  compatibility = await bundleTsModule('utils/compatibility.ts', 'compatibility.cjs');
+  membership = await bundleTsModule('utils/membership.ts', 'membership.cjs');
+  storeMod = await bundleTsModule('store.ts', 'store.cjs');
+  userApiMod = await bundleTsModule('components/api/User/index.ts', 'userApi.cjs');
+  platformShellMod = await bundleTsModule('hooks/usePlatformShell.ts', 'platformShell.cjs');
+  hapticsMod = await bundleTsModule('utils/haptics.ts', 'haptics.cjs');
+  toastMod = await bundleTsModule('utils/toast.ts', 'toast.cjs', [hotToastPlugin]);
+  toastCalls = globalThis.__hotToastCalls || [];
 });
 
 after(() => {
@@ -451,4 +479,55 @@ test('platformShell & haptics: safe fallbacks on non-native environments never t
     hapticsMod.triggerHaptic('success');
     hapticsMod.triggerHaptic('pass');
   });
+});
+
+// ---------------------------------------------------------------------------
+// 7. Compact Pill Toast Wrapper & Brand Asset Hygiene (#54)
+// ---------------------------------------------------------------------------
+test('toast & brand assets: wraps react-hot-toast autoClose/toastId options, zero react-toastify refs, valid favicons', () => {
+  toastCalls.length = 0;
+  toastMod.toast.success('Saved', { autoClose: 1800, toastId: 'id-1' });
+  toastMod.toast.error('Failed', { autoClose: false });
+  toastMod.toast.info('Info');
+  toastMod.toast.warn('Warn');
+  toastMod.toast.dismiss('id-1');
+
+  assert.equal(toastCalls[0][0], 'success');
+  assert.equal(toastCalls[0][2].duration, 1800);
+  assert.equal(toastCalls[0][2].id, 'id-1');
+  assert.equal(toastCalls[1][0], 'error');
+  assert.equal(toastCalls[1][2].duration, Infinity);
+  assert.equal(toastCalls[2][0], 'default');
+  assert.match(toastCalls[2][2].style.border, /212, 175, 55/);
+  assert.equal(toastCalls[3][0], 'default');
+  assert.equal(toastCalls[3][2].style.border, '1px solid #D97706');
+  assert.deepEqual(toastCalls[4], ['dismiss', 'id-1']);
+
+  // Verify zero react-toastify imports/CSS remain in src/
+  const stack = [SRC_ROOT];
+  const toastifyHits = [];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) stack.push(full);
+      else if (/\.(ts|tsx|js|jsx|css|scss)$/.test(ent.name)) {
+        const text = fs.readFileSync(full, 'utf8');
+        if (text.includes('react-toastify') || text.includes('ToastContainer')) {
+          toastifyHits.push(path.relative(APP_ROOT, full));
+        }
+      }
+    }
+  }
+  assert.deepEqual(toastifyHits, [], `Found stale react-toastify refs: ${toastifyHits.join(', ')}`);
+
+  // Verify public assets & index.html links
+  const indexHtml = fs.readFileSync(path.join(APP_ROOT, 'index.html'), 'utf8');
+  assert.equal(indexHtml.includes('vite.svg'), false);
+  assert.equal(indexHtml.includes('/favicon.png'), true);
+  assert.equal(indexHtml.includes('/favicon.svg'), true);
+  assert.equal(indexHtml.includes('/sangam-logo.png'), true);
+  assert.equal(fs.existsSync(path.join(APP_ROOT, 'public/sangam-logo.png')), true);
+  assert.equal(fs.existsSync(path.join(APP_ROOT, 'public/favicon.png')), true);
+  assert.equal(fs.existsSync(path.join(APP_ROOT, 'public/favicon.svg')), true);
 });

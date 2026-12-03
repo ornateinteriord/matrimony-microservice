@@ -30,7 +30,7 @@ import {
   useInterestCountsQuery,
   useUserInteractionSets,
 } from "../../api/User";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingComponent } from "../../../App";
 import SidebarMenu from "../../sidebar/SidebarMenu";
 import BottomNav from "../../common/BottomNav";
@@ -206,6 +206,11 @@ const UserNavBar = () => {
         position="sticky"
         sx={{
           top: 0,
+          left: 0,
+          right: 0,
+          width: "100%",
+          m: 0,
+          borderRadius: 0,
           zIndex: (theme) => theme.zIndex.drawer + 1,
           backgroundColor: SANGAM_TOKENS.midnightInk,
           boxShadow: "0 2px 10px rgba(11, 25, 44, 0.12)",
@@ -223,15 +228,37 @@ const UserNavBar = () => {
             gap: 1,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
-            <Link to="/user/userDashboard" style={{ textDecoration: "none", color: "inherit" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
+            <Link
+              to="/user/userDashboard"
+              style={{
+                textDecoration: "none",
+                color: "inherit",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+              }}
+            >
+              <Box
+                component="img"
+                src="/sangam-logo.png"
+                alt="Sangam Sathi"
+                sx={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: "8px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(212, 175, 55, 0.45)",
+                  flexShrink: 0,
+                }}
+              />
               <Typography
                 variant="h6"
                 noWrap
                 sx={{
                   fontFamily: "'Playfair Display', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: "1.2rem", md: "1.35rem" },
+                  fontSize: { xs: "1.18rem", md: "1.35rem" },
                   color: "#FFFFFF",
                   letterSpacing: "0.01em",
                 }}

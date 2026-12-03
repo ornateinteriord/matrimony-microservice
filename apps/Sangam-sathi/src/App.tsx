@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './App.css';
 import './components/common/Loader.css';
 import ProfileProvider from './components/usecontext/ProfileProvider';
-import { ToastContainer } from 'react-toastify';
+import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/roterProtector/RouterProtector';
 import Register from './components/register/Register';
 import MembershipPlan from './components/membershipplan/MembershipPlan';
@@ -29,7 +29,7 @@ import ScrollToTop from './components/common/scrollToTop';
 import NotFoundPage from './components/notFound/NotFoundPage';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import CookieConsentBanner from './components/common/CookieConsentBanner';
-import sangamTheme from './theme/theme';
+import sangamTheme, { SANGAM_TOKENS } from './theme/theme';
 
 // Legal and Compliance pages
 const PrivacyPolicy = lazy(() => import('./components/legal/PrivacyPolicy'));
@@ -220,7 +220,48 @@ const App = () => {
               <CookieConsentBanner />
             </Router>
 
-            <ToastContainer position="top-right" autoClose={5000} />
+            <Toaster
+              position="top-center"
+              gutter={8}
+              containerStyle={{
+                top: 'calc(12px + env(safe-area-inset-top, 0px))',
+                zIndex: 9999,
+              }}
+              toastOptions={{
+                duration: 2400,
+                style: {
+                  maxWidth: '340px',
+                  padding: '8px 14px',
+                  borderRadius: '12px',
+                  background: SANGAM_TOKENS.midnightInk,
+                  color: SANGAM_TOKENS.parchment,
+                  border: '1px solid rgba(212, 175, 55, 0.45)',
+                  boxShadow: '0 10px 26px rgba(11, 25, 44, 0.24)',
+                  fontFamily: "'Outfit', sans-serif",
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  lineHeight: 1.35,
+                },
+                success: {
+                  iconTheme: {
+                    primary: SANGAM_TOKENS.tulsiJade,
+                    secondary: '#FFFFFF',
+                  },
+                  style: {
+                    border: `1px solid ${SANGAM_TOKENS.tulsiJade}`,
+                  },
+                },
+                error: {
+                  iconTheme: {
+                    primary: SANGAM_TOKENS.sindoorRose,
+                    secondary: '#FFFFFF',
+                  },
+                  style: {
+                    border: `1px solid ${SANGAM_TOKENS.sindoorRose}`,
+                  },
+                },
+              }}
+            />
           </Suspense>
         </QueryClientProvider>
       </ProfileProvider>

@@ -39,7 +39,8 @@ import {
 } from "@mui/icons-material";
 import CloseIcon from "@mui/icons-material/Close";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
+import { SANGAM_TOKENS } from "../../theme/theme";
 import { useLoginMutation, useResetpassword } from "../api/Auth";
 import useAuth from "../hook/UseAuth";
 import TokenService from "../token/tokenService";
@@ -207,35 +208,57 @@ const Navbar = () => {
           {/* Mobile Menu Button */}
           <IconButton
             className="menu-button"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             onClick={toggleMobileMenu}
             sx={{
               display: { xs: "flex", md: "none" },
               color: "#fff",
+              borderRadius: "10px",
+              minWidth: 44,
+              minHeight: 44,
             }}
           >
             {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
           </IconButton>
 
           {/* Logo/Brand Name */}
-          <Typography
-            variant="h5"
-            component={Link}
+          <Link
             to="/"
-            sx={{
-              fontWeight: "bold",
-              fontSize: { xs: "1.5rem", sm: "1.5rem", md: "1.75rem" },
-              whiteSpace: "nowrap",
+            style={{
               textDecoration: "none",
               color: "#fff",
-              textAlign: 'center',
-              [theme.breakpoints.up('md')]: {
-                margin: "0",
-                marginRight: "auto"
-              }
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "10px",
             }}
           >
-            Sangam Sathi
-          </Typography>
+            <Box
+              component="img"
+              src="/sangam-logo.png"
+              alt="Sangam Sathi"
+              sx={{
+                width: 32,
+                height: 32,
+                borderRadius: "8px",
+                objectFit: "cover",
+                border: "1px solid rgba(212, 175, 55, 0.45)",
+                flexShrink: 0,
+              }}
+            />
+            <Typography
+              variant="h5"
+              sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontWeight: 700,
+                fontSize: { xs: "1.22rem", sm: "1.35rem", md: "1.48rem" },
+                whiteSpace: "nowrap",
+                color: "#fff",
+                letterSpacing: "0.01em",
+              }}
+            >
+              Sangam Sathi
+            </Typography>
+          </Link>
 
           {/* Desktop Menu */}
           <Box
@@ -243,7 +266,7 @@ const Navbar = () => {
               display: { xs: "none", md: "flex" },
               flexGrow: 1,
               justifyContent: "center",
-              marginLeft: "20px"
+              marginLeft: "16px",
             }}
           >
             {menuItems.map((item) => {
@@ -255,89 +278,123 @@ const Navbar = () => {
                   component={Link}
                   to={item.path}
                   sx={{
-                    color: "#fff",
-                    fontWeight: 600,
-                    fontSize: "1rem",
-                    textTransform: "capitalize",
-                    margin: "0 8px",
+                    color: isActive ? SANGAM_TOKENS.champagneGold : "rgba(255,255,255,0.88)",
+                    fontWeight: isActive ? 700 : 500,
+                    fontSize: "0.95rem",
+                    textTransform: "none",
+                    margin: "0 6px",
+                    borderRadius: "8px",
                     position: "relative",
                     "&:hover": {
-                      color: "#fff",
-                      backgroundColor: "transparent",
-                      "&::after": {
-                        content: '""',
-                        position: "absolute",
-                        bottom: "4px",
-                        left: "8px",
-                        right: "8px",
-                        height: "2px",
-                        backgroundColor: "#fff",
-                        transform: "scaleX(1)",
-                        transition: "transform 0.3s ease"
-                      }
+                      color: SANGAM_TOKENS.champagneGold,
+                      backgroundColor: "rgba(255,255,255,0.06)",
                     },
                     "&::after": {
                       content: '""',
                       position: "absolute",
                       bottom: "4px",
-                      left: "8px",
-                      right: "8px",
+                      left: "10px",
+                      right: "10px",
                       height: "2px",
-                      backgroundColor: "#fff",
+                      borderRadius: "2px",
+                      backgroundColor: SANGAM_TOKENS.champagneGold,
                       transform: isActive ? "scaleX(1)" : "scaleX(0)",
-                      transition: "transform 0.3s ease"
-                    }
+                      transition: "transform 0.25s ease",
+                    },
                   }}
                 >
                   {item.text}
                 </Button>
               );
             })}
-
           </Box>
 
           {/* Auth Buttons */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
             {isLoggedIn ? (
-              <Button
-                variant="contained"
-                size={isMobile ? "medium" : "large"}
-                onClick={handleLogout}
-                sx={{
-                  backgroundColor: "black",
-                  minWidth: "120px",
-                  color: "#fff",
-                  fontWeight: 700,
-                  height: { xs: "36px", md: "42px" },
-                  textTransform: "capitalize",
-                  display: { xs: "none", sm: "inline-flex" },
-                  "&:hover": {
-                    backgroundColor: "#333333",
-                  },
-                }}
-              >
-                Logout
-              </Button>
-            ) : (
               <>
                 <Button
                   variant="contained"
-                  size={isMobile ? "medium" : "large"}
-                  onClick={handleOpen}
+                  component={Link}
+                  to={getDashboardPath()}
                   sx={{
-                    backgroundColor: "#FFFF",
-                    minWidth: "120px",
-                    color: "#000",
+                    backgroundColor: SANGAM_TOKENS.champagneGold,
+                    color: SANGAM_TOKENS.inkPrimary,
                     fontWeight: 700,
-                    height: { xs: "36px", md: "42px" },
-                    textTransform: "capitalize",
+                    minHeight: 40,
+                    px: 2.25,
+                    borderRadius: "10px",
+                    textTransform: "none",
                     display: { xs: "none", sm: "inline-flex" },
                     "&:hover": {
-                      backgroundColor: "#eee",
+                      backgroundColor: "#C49B26",
                     },
                   }}
                 >
-                  Login
+                  Dashboard
+                </Button>
+                <Button
+                  variant="outlined"
+                  onClick={handleLogout}
+                  sx={{
+                    borderColor: "rgba(255, 255, 255, 0.3)",
+                    color: "#fff",
+                    fontWeight: 600,
+                    minHeight: 40,
+                    px: 2,
+                    borderRadius: "10px",
+                    textTransform: "none",
+                    display: { xs: "none", sm: "inline-flex" },
+                    "&:hover": {
+                      borderColor: SANGAM_TOKENS.champagneGold,
+                      backgroundColor: "rgba(255, 255, 255, 0.08)",
+                    },
+                  }}
+                >
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outlined"
+                  onClick={handleOpen}
+                  sx={{
+                    borderColor: "rgba(212, 175, 55, 0.55)",
+                    color: "#FFFFFF",
+                    fontWeight: 600,
+                    minHeight: 40,
+                    px: 2.25,
+                    borderRadius: "10px",
+                    textTransform: "none",
+                    display: { xs: "none", sm: "inline-flex" },
+                    "&:hover": {
+                      borderColor: SANGAM_TOKENS.champagneGold,
+                      backgroundColor: "rgba(212, 175, 55, 0.12)",
+                    },
+                  }}
+                >
+                  Sign In
+                </Button>
+                <Button
+                  variant="contained"
+                  component={Link}
+                  to="/register"
+                  sx={{
+                    backgroundColor: SANGAM_TOKENS.champagneGold,
+                    color: SANGAM_TOKENS.inkPrimary,
+                    fontWeight: 700,
+                    minHeight: 40,
+                    px: 2.25,
+                    borderRadius: "10px",
+                    textTransform: "none",
+                    display: { xs: "none", md: "inline-flex" },
+                    "&:hover": {
+                      backgroundColor: "#C49B26",
+                    },
+                  }}
+                >
+                  Register Free
                 </Button>
               </>
             )}
@@ -382,29 +439,28 @@ const Navbar = () => {
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
               <Box
+                component="img"
+                src="/sangam-logo.png"
+                alt="Sangam Sathi"
                 sx={{
                   width: 40,
                   height: 40,
                   flexShrink: 0,
-                  borderRadius: "12px",
-                  background: "linear-gradient(135deg, #D4AF37 0%, #B38F26 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 4px 12px rgba(212, 175, 55, 0.28)",
+                  borderRadius: "10px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(212, 175, 55, 0.45)",
                 }}
-              >
-                <FavoriteRounded sx={{ color: "#0B192C", fontSize: 21 }} />
-              </Box>
+              />
               <Box sx={{ minWidth: 0 }}>
                 <Typography
                   variant="h6"
                   component="div"
                   sx={{
-                    fontWeight: 800,
-                    fontSize: "1.2rem",
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontWeight: 700,
+                    fontSize: "1.18rem",
                     color: "#FFFFFF",
-                    letterSpacing: "0.3px",
+                    letterSpacing: "0.01em",
                     lineHeight: 1.15,
                   }}
                 >
@@ -646,26 +702,32 @@ const Navbar = () => {
             <CloseIcon fontSize="small" />
           </IconButton>
           <Box
+            component="img"
+            src="/sangam-logo.png"
+            alt="Sangam Sathi"
             sx={{
-              width: 58,
-              height: 58,
-              borderRadius: "16px",
-              background: "rgba(255,255,255,0.15)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              width: 56,
+              height: 56,
+              borderRadius: "12px",
+              objectFit: "cover",
               mx: "auto",
-              mb: 1,
-              border: "2px solid rgba(255,255,255,0.25)",
+              mb: 1.25,
+              border: "1.5px solid rgba(212, 175, 55, 0.55)",
+              display: "block",
+            }}
+          />
+          <Typography
+            sx={{
+              fontFamily: "'Playfair Display', Georgia, serif",
+              color: "#FFFFFF",
+              fontWeight: 700,
+              fontSize: "1.35rem",
             }}
           >
-            <FavoriteRounded sx={{ color: "#fff", fontSize: 20 }} />
-          </Box>
-          {/* <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: "1.4rem", letterSpacing: "0.3px" }}>
             Welcome Back
-          </Typography> */}
-          <Typography sx={{ color: "rgba(255,255,255,0.72)", fontSize: "1.2rem", }}>
-            Login to your Sangam Sathi account
+          </Typography>
+          <Typography sx={{ color: "rgba(255,255,255,0.78)", fontSize: "0.9rem", mt: 0.4 }}>
+            Sign in to your Sangam Sathi account
           </Typography>
         </Box>
 

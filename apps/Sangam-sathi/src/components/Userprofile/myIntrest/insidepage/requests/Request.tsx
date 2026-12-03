@@ -20,7 +20,7 @@ import {
   useUpdateInterestStatus,
 } from "../../../../api/User";
 import TokenService from "../../../../token/tokenService";
-import { toast } from "react-toastify";
+import { toast } from "../../../../../utils/toast";
 import { LoadingTextSpinner } from "../../../../../utils/common";
 import UserCard from "../../../../common/UserCard";
 import ProfileDialog from "../../../ProfileDialog/ProfileDialog";

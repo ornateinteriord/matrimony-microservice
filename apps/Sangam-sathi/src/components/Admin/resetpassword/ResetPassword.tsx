@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
 import { getAllUserProfiles, UserResetPassword } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import {
   customStyles,
   getResetPasswordColumns,

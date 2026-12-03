@@ -20,7 +20,7 @@ import {
 import ProfileDialog from "../../../ProfileDialog/ProfileDialog";
 import { LoadingTextSpinner } from "../../../../../utils/common";
 import UserCard from "../../../../common/UserCard";
-import { toast } from "react-toastify";
+import { toast } from "../../../../../utils/toast";
 import { SANGAM_TOKENS } from "../../../../../theme/theme";
 
 const Accepted = ({ refetchCounts }: { refetchCounts?: () => void }) => {

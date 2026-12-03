@@ -21,7 +21,7 @@ import {
   Add as AddIcon,
   Close as CloseIcon,
 } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 import axios from "axios";
 import { get } from "../../../api/authHooks";
 import {

@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import ScannerImg from "../../assets/Scanner.jpeg";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { post } from "../api/authHooks";
 import TokenService from "../token/tokenService";
 import { useBackDismiss } from "../../hooks/usePlatformShell";

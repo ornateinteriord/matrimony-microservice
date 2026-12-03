@@ -21,7 +21,7 @@ import {
   BadgeOutlined,
   CheckCircle,
 } from '@mui/icons-material';
-import { toast } from 'react-toastify';
+import { toast } from "../../../utils/toast";
 import { useGetPromoterDashboard, useUpdatePromoterProfile } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
 

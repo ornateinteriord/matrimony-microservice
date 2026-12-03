@@ -12,7 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import rawJsonData from "../profile/eduction/jsondata/data.json";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { useNavigate } from "react-router-dom";
 import TokenService from "../../token/tokenService";
 import { useGetMemberDetails, useUpdateProfile } from "../../api/User";

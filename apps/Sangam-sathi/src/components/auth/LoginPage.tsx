@@ -1,36 +1,39 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Box,
-  Typography,
-  TextField,
-  Button,
-  CircularProgress,
-  Checkbox,
-  FormControlLabel,
-  InputAdornment,
-  IconButton,
   Alert,
   AlertTitle,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  Container,
   Dialog,
-  DialogTitle,
-  DialogContent,
   DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  IconButton,
+  InputAdornment,
+  Paper,
+  TextField,
+  Typography,
 } from "@mui/material";
 import {
-  Visibility,
-  VisibilityOff,
-  PersonOutline,
-  LockOutlined,
   ArrowBack,
-  Favorite,
-  Key,
   CheckCircleOutline,
   ErrorOutline,
+  FavoriteRounded,
+  LockOutlined,
+  PersonOutline,
+  VerifiedUserOutlined,
+  Visibility,
+  VisibilityOff,
 } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { useLoginMutation, useMagicLoginMutation, useResetpassword } from "../api/Auth";
 import TokenService from "../token/tokenService";
+import { SANGAM_TOKENS } from "../../theme/theme";
 import "./LoginPage.scss";
 
 const LoginPage: React.FC = () => {
@@ -38,7 +41,6 @@ const LoginPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const tokenParam = searchParams.get("token") || searchParams.get("t");
 
-  // Form states
   const [formData, setFormData] = useState({
     username: "",
     password: "",
@@ -46,20 +48,16 @@ const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Forgot password dialog
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
 
-  // Magic login state
   const [magicError, setMagicError] = useState<string | null>(null);
   const hasTriggeredMagic = useRef(false);
 
-  // Mutations
   const { mutate: login, isPending: isLoginPending } = useLoginMutation();
   const { mutate: magicLogin, isPending: isMagicPending } = useMagicLoginMutation();
   const { mutate: resetPassword, isPending: isResetPending } = useResetpassword();
 
-  // If already logged in, redirect to user dashboard
   useEffect(() => {
     const existingToken = TokenService.getToken();
     if (existingToken && !tokenParam) {
@@ -74,7 +72,6 @@ const LoginPage: React.FC = () => {
     }
   }, [navigate, tokenParam]);
 
-  // Handle One-Time Magic Login via Token in URL
   useEffect(() => {
     if (tokenParam && !hasTriggeredMagic.current) {
       hasTriggeredMagic.current = true;
@@ -94,7 +91,6 @@ const LoginPage: React.FC = () => {
     }
   }, [tokenParam, magicLogin]);
 
-  // Load remembered username if present
   useEffect(() => {
     const saved = localStorage.getItem("sangamRememberedUsername");
     if (saved) {
@@ -144,170 +140,456 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="user-login-page">
-      <div className="user-login-container">
-        {/* Back Link */}
-        <Link to="/" className="login-back-link">
-          <ArrowBack fontSize="small" /> Back to Sangam Sathi
-        </Link>
+    <Box className="user-login-page">
+      <Container
+        maxWidth="lg"
+        sx={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          py: { xs: 2.5, md: 4 },
+          px: { xs: 2, sm: 3 },
+        }}
+      >
+        <Box sx={{ mb: 2 }}>
+          <Button
+            component={Link}
+            to="/"
+            startIcon={<ArrowBack fontSize="small" />}
+            sx={{
+              color: SANGAM_TOKENS.inkMuted,
+              fontWeight: 600,
+              textTransform: "none",
+              minHeight: 44,
+              px: 1.5,
+              borderRadius: "10px",
+              "&:hover": {
+                color: SANGAM_TOKENS.midnightInk,
+                backgroundColor: SANGAM_TOKENS.sandSoft,
+              },
+            }}
+          >
+            Back to Sangam Sathi
+          </Button>
+        </Box>
 
-        {/* Login Card */}
-        <div className="user-login-card">
-          {/* Header */}
-          <div className="user-login-header">
-            <div className="brand-badge">
-              <Favorite className="badge-icon" />
-              <span>Sangam Sathi Matrimony</span>
-            </div>
-            <h1 className="auth-title">
-              {tokenParam && !magicError ? "Instant Login" : "Member Login"}
-            </h1>
-            <p className="auth-subtitle">
-              {tokenParam && !magicError
-                ? "Verifying your secure login link..."
-                : "Welcome back! Please sign in to connect with matches."}
-            </p>
-          </div>
-
-          {/* Scenario 1: Magic Token In Progress */}
-          {tokenParam && isMagicPending && (
-            <div className="magic-login-box">
-              <div className="magic-icon-wrap">
-                <CircularProgress size={36} sx={{ color: "#D4AF37" }} />
-              </div>
-              <h2 className="magic-title">Signing You In Securely</h2>
-              <p className="magic-desc">
-                Verifying your one-time assisted login link. You will be redirected to your dashboard in a moment...
-              </p>
-            </div>
-          )}
-
-          {/* Scenario 2: Magic Token Failed or Already Used */}
-          {magicError && (
-            <Alert
-              severity="warning"
-              icon={<ErrorOutline />}
+        <Paper
+          elevation={0}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "minmax(0, 0.95fr) minmax(0, 1.05fr)" },
+            borderRadius: "16px",
+            overflow: "hidden",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+            boxShadow: "0 18px 44px rgba(11, 25, 44, 0.08)",
+            backgroundColor: SANGAM_TOKENS.card,
+          }}
+        >
+          {/* Desktop Left Editorial Showcase */}
+          <Box
+            sx={{
+              display: { xs: "none", md: "flex" },
+              flexDirection: "column",
+              justifyContent: "space-between",
+              p: 4.5,
+              background: "linear-gradient(155deg, #0B192C 0%, #162E4D 100%)",
+              color: "#FFFFFF",
+              position: "relative",
+              overflow: "hidden",
+            }}
+          >
+            <Box
               sx={{
-                mb: 3,
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: "4px",
+                background: "linear-gradient(90deg, #D4AF37, #B4233C, #D4AF37)",
+              }}
+            />
+
+            <Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 4 }}>
+                <Box
+                  component="img"
+                  src="/sangam-logo.png"
+                  alt="Sangam Sathi"
+                  sx={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: "10px",
+                    objectFit: "cover",
+                    border: "1px solid rgba(212, 175, 55, 0.5)",
+                  }}
+                />
+                <Box>
+                  <Typography
+                    sx={{
+                      fontFamily: "'Playfair Display', Georgia, serif",
+                      fontSize: "1.35rem",
+                      fontWeight: 700,
+                      color: "#FFFFFF",
+                      lineHeight: 1.1,
+                    }}
+                  >
+                    Sangam Sathi
+                  </Typography>
+                  <Typography
+                    sx={{
+                      fontSize: "0.72rem",
+                      fontWeight: 700,
+                      color: SANGAM_TOKENS.champagneGold,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Trusted Matrimony
+                  </Typography>
+                </Box>
+              </Box>
+
+              <Typography
+                variant="h3"
+                sx={{
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontWeight: 700,
+                  fontSize: "2rem",
+                  lineHeight: 1.2,
+                  color: "#FFFFFF",
+                  mb: 1.75,
+                }}
+              >
+                Welcome back to your{" "}
+                <Box component="span" sx={{ color: SANGAM_TOKENS.champagneGold }}>
+                  family journey
+                </Box>
+              </Typography>
+
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.95rem", lineHeight: 1.65, mb: 3.5 }}>
+                Pick up right where you left off — review new matches, respond to family interests, and manage your bio-data effortlessly.
+              </Typography>
+
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                {[
+                  "Photo-verified profiles & compatibility scores",
+                  "Swipe deck with instant Undo & Shortlist",
+                  "Direct family privacy & contact controls",
+                ].map((point) => (
+                  <Box key={point} sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                    <CheckCircleOutline sx={{ color: SANGAM_TOKENS.champagneGold, fontSize: 18 }} />
+                    <Typography sx={{ fontSize: "0.88rem", color: "#F1F5F9", fontWeight: 500 }}>
+                      {point}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+
+            <Box
+              sx={{
+                mt: 4,
+                p: 2,
                 borderRadius: "12px",
-                backgroundColor: "rgba(255, 152, 0, 0.12)",
-                color: "#FFA726",
-                border: "1px solid rgba(255, 152, 0, 0.3)",
-                "& .MuiAlert-icon": { color: "#FFA726" },
+                backgroundColor: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(212, 175, 55, 0.25)",
+                display: "flex",
+                alignItems: "center",
+                gap: 1.25,
               }}
             >
-              <AlertTitle sx={{ fontWeight: 700 }}>Link Notice</AlertTitle>
-              {magicError}
-              <Typography variant="body2" sx={{ mt: 0.5, color: "#FFE0B2", fontSize: "0.85rem" }}>
-                For security reasons, each assisted link can only be used once. Please sign in below using your password.
+              <VerifiedUserOutlined sx={{ color: SANGAM_TOKENS.champagneGold }} />
+              <Typography sx={{ fontSize: "0.82rem", color: "#E2E8F0" }}>
+                One-tap assisted links and encrypted credentials supported.
               </Typography>
-            </Alert>
-          )}
+            </Box>
+          </Box>
 
-          {/* Scenario 3: Standard Form (shown when no token, or after magic token error/finish) */}
-          {(!tokenParam || magicError) && (
-            <form onSubmit={handleManualLogin} className="user-login-form" noValidate>
-              <div className="form-group">
-                <label htmlFor="username">Username, Email, or Registration No.</label>
-                <TextField
-                  id="username"
-                  name="username"
-                  placeholder="e.g. your email or registration number"
-                  fullWidth
-                  variant="outlined"
-                  value={formData.username}
-                  onChange={handleChange}
-                  autoComplete="username"
-                  disabled={isLoginPending}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <PersonOutline className="input-icon" />
-                      </InputAdornment>
-                    ),
+          {/* Warm Ivory Form Panel */}
+          <Box sx={{ p: { xs: 2.5, sm: 4, md: 4.5 } }}>
+            <Box sx={{ mb: 3 }}>
+              <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1.25, mb: 2 }}>
+                <Box
+                  component="img"
+                  src="/sangam-logo.png"
+                  alt="Sangam Sathi"
+                  sx={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: "8px",
+                    objectFit: "cover",
+                    border: "1px solid rgba(212, 175, 55, 0.45)",
                   }}
                 />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="password">Password</label>
-                <TextField
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
-                  fullWidth
-                  variant="outlined"
-                  value={formData.password}
-                  onChange={handleChange}
-                  autoComplete="current-password"
-                  disabled={isLoginPending}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <LockOutlined className="input-icon" />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => setShowPassword(!showPassword)}
-                          edge="end"
-                          sx={{ color: "#94A3B8" }}
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                        >
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
+                <Typography
+                  sx={{
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontWeight: 700,
+                    fontSize: "1.2rem",
+                    color: SANGAM_TOKENS.midnightInk,
                   }}
-                />
-              </div>
-
-              <div className="form-row-actions">
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      size="small"
-                    />
-                  }
-                  label="Remember Me"
-                  className="remember-me"
-                />
-                <button
-                  type="button"
-                  className="forgot-password-btn"
-                  onClick={() => setForgotPasswordOpen(true)}
                 >
-                  Forgot Password?
-                </button>
-              </div>
+                  Sangam Sathi
+                </Typography>
+              </Box>
 
-              <Button
-                type="submit"
-                variant="contained"
-                fullWidth
-                disabled={isLoginPending}
-                className="submit-btn"
+              <Typography
+                component="h1"
+                sx={{
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontWeight: 700,
+                  fontSize: { xs: "1.65rem", sm: "1.95rem" },
+                  color: SANGAM_TOKENS.inkPrimary,
+                  mb: 0.5,
+                }}
               >
-                {isLoginPending ? <CircularProgress size={24} sx={{ color: "#070F1E" }} /> : "Sign In"}
-              </Button>
-            </form>
-          )}
+                {tokenParam && !magicError ? "Instant Sign In" : "Member Sign In"}
+              </Typography>
+              <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.92rem" }}>
+                {tokenParam && !magicError
+                  ? "Verifying your secure login link..."
+                  : "Enter your email, username, or registration ID to continue."}
+              </Typography>
+            </Box>
 
-          {/* Footer links */}
-          <div className="user-login-footer">
-            <p>
-              Don't have an account? <Link to="/register">Register Free</Link>
-            </p>
-            <p>
-              Are you a Promoter / Partner? <Link to="/promoter/login">Promoter Login</Link>
-            </p>
-          </div>
-        </div>
-      </div>
+            {/* Scenario 1: Magic Token In Progress */}
+            {tokenParam && isMagicPending && (
+              <Box
+                sx={{
+                  py: 5,
+                  px: 2,
+                  textAlign: "center",
+                  borderRadius: "12px",
+                  backgroundColor: SANGAM_TOKENS.parchment,
+                  border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                }}
+              >
+                <CircularProgress size={38} sx={{ color: SANGAM_TOKENS.midnightInk, mb: 2 }} />
+                <Typography
+                  sx={{
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontWeight: 700,
+                    fontSize: "1.2rem",
+                    color: SANGAM_TOKENS.inkPrimary,
+                    mb: 0.75,
+                  }}
+                >
+                  Signing You In Securely
+                </Typography>
+                <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.88rem" }}>
+                  Verifying your one-time assisted login link. Redirecting to your dashboard...
+                </Typography>
+              </Box>
+            )}
+
+            {/* Scenario 2: Magic Token Failed or Already Used */}
+            {magicError && (
+              <Alert
+                severity="warning"
+                icon={<ErrorOutline />}
+                sx={{
+                  mb: 2.5,
+                  borderRadius: "12px",
+                  backgroundColor: SANGAM_TOKENS.champagneSoft,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  border: "1px solid rgba(212, 175, 55, 0.5)",
+                }}
+              >
+                <AlertTitle sx={{ fontWeight: 700 }}>Link Notice</AlertTitle>
+                {magicError}
+                <Typography variant="body2" sx={{ mt: 0.5, color: SANGAM_TOKENS.inkMuted, fontSize: "0.84rem" }}>
+                  Each assisted link can only be used once. Sign in below using your password.
+                </Typography>
+              </Alert>
+            )}
+
+            {/* Scenario 3: Standard Form */}
+            {(!tokenParam || magicError) && (
+              <Box
+                component="form"
+                onSubmit={handleManualLogin}
+                noValidate
+                sx={{ display: "flex", flexDirection: "column", gap: 2.25 }}
+              >
+                <Box>
+                  <Typography
+                    component="label"
+                    htmlFor="username"
+                    sx={{
+                      display: "block",
+                      fontSize: "0.86rem",
+                      fontWeight: 600,
+                      color: SANGAM_TOKENS.inkPrimary,
+                      mb: 0.75,
+                    }}
+                  >
+                    Username, Email, or Registration No.
+                  </Typography>
+                  <TextField
+                    id="username"
+                    name="username"
+                    placeholder="e.g. your email"
+                    fullWidth
+                    variant="outlined"
+                    value={formData.username}
+                    onChange={handleChange}
+                    autoComplete="username"
+                    disabled={isLoginPending}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PersonOutline sx={{ color: SANGAM_TOKENS.inkMuted }} />
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Box>
+
+                <Box>
+                  <Typography
+                    component="label"
+                    htmlFor="password"
+                    sx={{
+                      display: "block",
+                      fontSize: "0.86rem",
+                      fontWeight: 600,
+                      color: SANGAM_TOKENS.inkPrimary,
+                      mb: 0.75,
+                    }}
+                  >
+                    Password
+                  </Typography>
+                  <TextField
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    fullWidth
+                    variant="outlined"
+                    value={formData.password}
+                    onChange={handleChange}
+                    autoComplete="current-password"
+                    disabled={isLoginPending}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockOutlined sx={{ color: SANGAM_TOKENS.inkMuted }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton
+                            onClick={() => setShowPassword(!showPassword)}
+                            edge="end"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            sx={{ minWidth: 44, minHeight: 44, color: SANGAM_TOKENS.inkMuted }}
+                          >
+                            {showPassword ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Box>
+
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 1,
+                  }}
+                >
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        size="small"
+                        sx={{
+                          color: SANGAM_TOKENS.inkMuted,
+                          "&.Mui-checked": { color: SANGAM_TOKENS.midnightInk },
+                        }}
+                      />
+                    }
+                    label={
+                      <Typography sx={{ fontSize: "0.86rem", color: SANGAM_TOKENS.inkMuted, fontWeight: 500 }}>
+                        Remember Me
+                      </Typography>
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="text"
+                    onClick={() => setForgotPasswordOpen(true)}
+                    sx={{
+                      color: SANGAM_TOKENS.sindoorRose,
+                      fontSize: "0.86rem",
+                      fontWeight: 700,
+                      textTransform: "none",
+                      minHeight: 40,
+                    }}
+                  >
+                    Forgot Password?
+                  </Button>
+                </Box>
+
+                <Button
+                  type="submit"
+                  variant="contained"
+                  fullWidth
+                  disabled={isLoginPending}
+                  startIcon={!isLoginPending ? <FavoriteRounded /> : undefined}
+                  sx={{
+                    minHeight: 48,
+                    borderRadius: "12px",
+                    backgroundColor: SANGAM_TOKENS.midnightInk,
+                    color: "#FFFFFF",
+                    fontWeight: 700,
+                    fontSize: "1rem",
+                    "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+                  }}
+                >
+                  {isLoginPending ? <CircularProgress size={22} sx={{ color: "#FFFFFF" }} /> : "Sign In"}
+                </Button>
+              </Box>
+            )}
+
+            <Box
+              sx={{
+                mt: 3,
+                pt: 2.5,
+                borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                display: "flex",
+                flexDirection: "column",
+                gap: 0.75,
+                textAlign: "center",
+              }}
+            >
+              <Typography sx={{ fontSize: "0.9rem", color: SANGAM_TOKENS.inkMuted }}>
+                Don&apos;t have an account?{" "}
+                <Link
+                  to="/register"
+                  style={{ color: SANGAM_TOKENS.sindoorRose, fontWeight: 700, textDecoration: "none" }}
+                >
+                  Register Free
+                </Link>
+              </Typography>
+              <Typography sx={{ fontSize: "0.86rem", color: SANGAM_TOKENS.inkMuted }}>
+                Are you a Promoter / Partner?{" "}
+                <Link
+                  to="/promoter/login"
+                  style={{ color: SANGAM_TOKENS.midnightInk, fontWeight: 700, textDecoration: "none" }}
+                >
+                  Promoter Login
+                </Link>
+              </Typography>
+            </Box>
+          </Box>
+        </Paper>
+      </Container>
 
       {/* Forgot Password Dialog */}
       <Dialog
@@ -317,17 +599,25 @@ const LoginPage: React.FC = () => {
         fullWidth
         PaperProps={{
           sx: {
-            backgroundColor: "#0F172A",
-            color: "#F8FAFC",
+            backgroundColor: SANGAM_TOKENS.card,
+            color: SANGAM_TOKENS.inkPrimary,
             borderRadius: "16px",
-            border: "1px solid rgba(212, 175, 55, 0.3)",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
           },
         }}
       >
-        <DialogTitle sx={{ color: "#D4AF37", fontWeight: 700 }}>Reset Password</DialogTitle>
+        <DialogTitle
+          sx={{
+            fontFamily: "'Playfair Display', Georgia, serif",
+            color: SANGAM_TOKENS.midnightInk,
+            fontWeight: 700,
+          }}
+        >
+          Reset Password
+        </DialogTitle>
         <form onSubmit={handleForgotPasswordSubmit}>
           <DialogContent sx={{ pt: 1 }}>
-            <Typography variant="body2" sx={{ color: "#94A3B8", mb: 2 }}>
+            <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2 }}>
               Enter your registered username or email to receive password reset instructions.
             </Typography>
             <TextField
@@ -337,20 +627,13 @@ const LoginPage: React.FC = () => {
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
               disabled={isResetPending}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  backgroundColor: "rgba(255, 255, 255, 0.05)",
-                  color: "#fff",
-                  fieldset: { borderColor: "rgba(255, 255, 255, 0.2)" },
-                  "&.Mui-focused fieldset": { borderColor: "#D4AF37" },
-                },
-              }}
             />
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button
               onClick={() => setForgotPasswordOpen(false)}
-              sx={{ color: "#94A3B8", textTransform: "none" }}
+              variant="outlined"
+              sx={{ borderColor: SANGAM_TOKENS.sandBorder, color: SANGAM_TOKENS.inkPrimary }}
             >
               Cancel
             </Button>
@@ -359,18 +642,17 @@ const LoginPage: React.FC = () => {
               variant="contained"
               disabled={isResetPending}
               sx={{
-                background: "linear-gradient(135deg, #D4AF37 0%, #B8860B 100%)",
-                color: "#070F1E",
-                fontWeight: 600,
-                textTransform: "none",
+                backgroundColor: SANGAM_TOKENS.midnightInk,
+                color: "#FFFFFF",
+                fontWeight: 700,
               }}
             >
-              {isResetPending ? <CircularProgress size={20} sx={{ color: "#070F1E" }} /> : "Send Reset Link"}
+              {isResetPending ? <CircularProgress size={20} sx={{ color: "#FFFFFF" }} /> : "Send Reset Link"}
             </Button>
           </DialogActions>
         </form>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

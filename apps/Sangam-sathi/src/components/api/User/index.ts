@@ -5,7 +5,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { del, get, post, put } from "../authHooks";
 import TokenService from "../../token/tokenService";
 import axios from "axios";

@@ -26,7 +26,7 @@ import {
   LoginOutlined,
   Handshake,
 } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { usePromoterRegister } from "../../api/Promoter";
 import { extractErrorMessage } from "../../api/Auth";
 import "./PromoterAuth.scss";

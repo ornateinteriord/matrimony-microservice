@@ -17,7 +17,7 @@ import {
   Close as CloseIcon,
   FavoriteRounded,
 } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { get } from "../../api/authHooks";
 import TokenService from "../../token/tokenService";
 import {

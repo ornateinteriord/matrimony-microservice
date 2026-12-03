@@ -15,7 +15,7 @@ import {
   MenuItem,
 } from "@mui/material";
 import { Add as AddIcon, DeleteOutline as DeleteIcon } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
