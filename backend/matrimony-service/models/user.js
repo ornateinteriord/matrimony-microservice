@@ -142,6 +142,45 @@ UserSchema.index({ refered_by: 1, status: 1 });
 UserSchema.index({ image_verification: 1 });
 UserSchema.index({ caste: 1 });
 UserSchema.index({ gender: 1, age: 1 });
+UserSchema.index({ createdAt: -1, _id: -1 });
+UserSchema.index({ caste: 1, createdAt: -1, _id: -1 });
+UserSchema.index({ status: 1, caste: 1, gender: 1, age: 1 });
+UserSchema.index({ status: 1, user_role: 1, createdAt: -1, _id: -1 });
+UserSchema.index({ status: 1, type_of_user: 1 });
+UserSchema.index({ image_verification: 1, createdAt: -1, _id: -1 });
+UserSchema.index({ user_role: 1, status: 1, expiry_date: 1 });
+UserSchema.index({ first_name: 1 });
+UserSchema.index({ last_name: 1 });
+UserSchema.index({ full_name: 1 });
+UserSchema.index({ city: 1, state: 1 });
+UserSchema.index({ mobile_numbers: 1 });
+UserSchema.index({ boost_profile: 1, boosted_on: -1 });
+UserSchema.index(
+  {
+    first_name: "text",
+    last_name: "text",
+    full_name: "text",
+    email_id: "text",
+    username: "text",
+    registration_no: "text",
+    ref_no: "text",
+    mobile_no: "text",
+    city: "text",
+  },
+  {
+    name: "user_search_text_idx",
+    weights: {
+      registration_no: 10,
+      ref_no: 10,
+      full_name: 8,
+      first_name: 6,
+      last_name: 6,
+      email_id: 5,
+      mobile_no: 5,
+      city: 2,
+    },
+  }
+);
 
 const UserModel = mongoose.model("user_tbl", UserSchema);
 module.exports = UserModel;

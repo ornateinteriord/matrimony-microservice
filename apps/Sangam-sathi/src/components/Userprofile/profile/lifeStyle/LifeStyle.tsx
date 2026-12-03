@@ -56,8 +56,7 @@ const LifeStyle = ({ render }: any) => {
 
   const handleSave = () => {
     updateProfile(formData, {
-      onSuccess: () => toast.success("Profile updated successfully!"),
-      onError: () => toast.error("Failed to update profile.")
+      onSuccess: () => render?.(),
     });
   };
 
@@ -208,11 +207,12 @@ const LifeStyle = ({ render }: any) => {
           variant="outlined"
           fullWidth={isMobile}
           sx={{
-            color: "black",
-             border:'1px solid #0B192C',
+            color: "#1A1625",
+             border:'1px solid #EAE2D6',
             backgroundColor: "#fff",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#fff" },
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#FAF7F2", borderColor: "#0B192C" },
             width: isMobile ? "100%" : "130px"
           }}
         >
@@ -225,8 +225,9 @@ const LifeStyle = ({ render }: any) => {
           fullWidth={isMobile}
           sx={{
             backgroundColor: "#0B192C",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#2c3e50" },
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#1A365D" },
             width: isMobile ? "100%" : "130px"
           }}
         >

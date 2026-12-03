@@ -87,5 +87,8 @@ AdminSchema.pre('save', function (next) {
   next();
 });
 
+AdminSchema.index({ email_id: 1 });
+AdminSchema.index({ status: 1 });
+
 const AdminModel = mongoose.models.admin_tbl || mongoose.model('admin_tbl', AdminSchema);
 module.exports = AdminModel;

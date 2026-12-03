@@ -1,30 +1,37 @@
-import { FormControl, MenuItem, Select } from '@mui/material'
+import { FormControl, MenuItem, Select } from "@mui/material";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
-
-const GenderFilter = ({selectedStatus,handleStatusChange}) => {
+const GenderFilter = ({
+  selectedStatus,
+  handleStatusChange,
+}: {
+  selectedStatus: string;
+  handleStatusChange: (val: string) => void;
+}) => {
   return (
-    <FormControl  sx={{ 
-      width: { xs: '100%', sm: '200px' },
-      fontFamily: '"Outfit", sans-serif'
-    }}>
-            <Select
-              value={selectedStatus}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              sx={{ 
-                height: "50px",
-                width: '100%',
-                '& .MuiSelect-select': { 
-                  display: 'flex',
-                  alignItems: 'center'
-                }
-              }}
-            >
-              <MenuItem value="all">All</MenuItem>
-              <MenuItem value="BrideGroom">Groom</MenuItem>
-              <MenuItem value="Bride">Bride</MenuItem>
-            </Select>
-          </FormControl>
-  )
-}
+    <FormControl sx={{ width: { xs: "100%", sm: 180 } }}>
+      <Select
+        value={selectedStatus}
+        onChange={(e) => handleStatusChange(e.target.value)}
+        inputProps={{ "aria-label": "Filter by gender" }}
+        sx={{
+          height: 46,
+          width: "100%",
+          borderRadius: "12px",
+          backgroundColor: SANGAM_TOKENS.card,
+          "& .MuiSelect-select": {
+            display: "flex",
+            alignItems: "center",
+            fontWeight: 600,
+          },
+        }}
+      >
+        <MenuItem value="all">All Profiles</MenuItem>
+        <MenuItem value="BrideGroom">Grooms</MenuItem>
+        <MenuItem value="Bride">Brides</MenuItem>
+      </Select>
+    </FormControl>
+  );
+};
 
-export default GenderFilter
+export default GenderFilter;

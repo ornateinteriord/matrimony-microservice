@@ -1,28 +1,20 @@
-::-webkit-scrollbar {
-    display: none;
-  }
+html {
+  overflow-x: clip;
+}
 
-  *{
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-     font-family: 'Outfit', sans-serif !important;
-  }
-  
-  html, body {
-    overflow-x: hidden;
-    font-family: 'Outfit', sans-serif !important;
-    margin: 0;
-    padding: 0;
-    height: 100%;
-  }
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background-color: #FAF7F2;
+}
 
-  #root {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-  }
-  
-  .footer {
-    margin-top: auto; 
-  }
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.footer {
+  margin-top: auto;
+}

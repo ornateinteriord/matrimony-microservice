@@ -15,7 +15,7 @@ const OthersPop = ({ userDetails }) => {
       <Typography 
         variant="h6" 
         sx={{ 
-          fontWeight: "500px", 
+          fontWeight: 600, 
           mb: 2,
           color: "#000"
         }}

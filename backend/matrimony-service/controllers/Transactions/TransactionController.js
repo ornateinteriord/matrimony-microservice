@@ -53,10 +53,16 @@ const getOnlineAllTransactions = async (req, res) => {
       is_handled: { $ne: true },
       PG_id: { $ne: "ADMIN_UPGRADE" },
       mode: { $ne: "Admin" }
-    }).sort({ _id: -1, createdAt: -1, date: -1 });
+    })
+      .sort({ _id: -1, createdAt: -1, date: -1 })
+      .lean();
 
     const regNos = transactions.map(t => t.registration_no).filter(Boolean);
-    const activeProfiles = await Profile.find({ registration_no: { $in: regNos }, status: "active" }).select("registration_no updatedAt");
+    const activeProfiles = regNos.length > 0
+      ? await Profile.find({ registration_no: { $in: regNos }, status: "active" })
+          .select("registration_no updatedAt")
+          .lean()
+      : [];
     const activeMap = new Map(activeProfiles.map(p => [p.registration_no, new Date(p.updatedAt || 0).getTime()]));
 
     const filteredTransactions = transactions.filter(t => {

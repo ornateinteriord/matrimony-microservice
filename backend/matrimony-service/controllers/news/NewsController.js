@@ -3,7 +3,7 @@ const { FormatDate } = require("../../utils/DateFormate");
 
 const getAllNews = async (req, res) => {
   try {
-    const newsList = await NewsModel.find({});
+    const newsList = await NewsModel.find({}).sort({ createdAt: -1 }).lean();
     res.status(200).json({ success: true, data: newsList });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

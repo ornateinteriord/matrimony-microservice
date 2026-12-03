@@ -1,55 +1,100 @@
 import { createTheme } from '@mui/material/styles';
 
-export const royalTheme = createTheme({
+/**
+ * Warm Editorial Patrika design tokens for Sangam Sathi.
+ * Preserves #0B192C (primary) and #D4AF37 (secondary) for brand continuity
+ * while warming paper surfaces (#FAF7F2) and adding Sindoor Rose (#B4233C)
+ * and Tulsi Jade (#157F59) semantic discovery tokens.
+ */
+export const SANGAM_TOKENS = {
+  parchment: '#FAF7F2',
+  card: '#FFFFFF',
+  sandBorder: '#EAE2D6',
+  sandSoft: '#F3EDE2',
+  inkPrimary: '#1A1625',
+  inkMuted: '#5E576B',
+  midnightInk: '#0B192C',
+  midnightLight: '#1A365D',
+  champagneGold: '#D4AF37',
+  champagneSoft: '#FDF3DC',
+  champagneText: '#7C5A08',
+  sindoorRose: '#B4233C',
+  sindoorHover: '#961B30',
+  sindoorTint: '#FBE9ED',
+  tulsiJade: '#0F6B4A',
+  tulsiTint: '#E6F5EF',
+  passStone: '#655E6F',
+} as const;
+
+export const sangamTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#0F172A',
-      light: '#1E293B',
-      dark: '#020617',
+      main: SANGAM_TOKENS.midnightInk,
+      light: SANGAM_TOKENS.midnightLight,
+      dark: '#060F1C',
       contrastText: '#FFFFFF',
     },
     secondary: {
-      main: '#D97706',
-      light: '#F59E0B',
-      dark: '#B45309',
+      main: SANGAM_TOKENS.champagneGold,
+      light: '#E3C565',
+      dark: '#A6831B',
+      contrastText: SANGAM_TOKENS.inkPrimary,
+    },
+    error: {
+      main: SANGAM_TOKENS.sindoorRose,
+      contrastText: '#FFFFFF',
+    },
+    success: {
+      main: SANGAM_TOKENS.tulsiJade,
       contrastText: '#FFFFFF',
     },
     background: {
-      default: '#F8FAFC',
-      paper: '#FFFFFF',
+      default: SANGAM_TOKENS.parchment,
+      paper: SANGAM_TOKENS.card,
     },
     text: {
-      primary: '#0F172A',
-      secondary: '#475569',
+      primary: SANGAM_TOKENS.inkPrimary,
+      secondary: SANGAM_TOKENS.inkMuted,
     },
-    divider: '#E2E8F0',
+    divider: SANGAM_TOKENS.sandBorder,
   },
   typography: {
-    fontFamily: "'Outfit', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    fontFamily:
+      "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     h1: {
+      fontFamily: "'Playfair Display', Georgia, serif",
       fontWeight: 700,
-      color: '#0F172A',
+      letterSpacing: '-0.02em',
+      color: SANGAM_TOKENS.inkPrimary,
     },
     h2: {
+      fontFamily: "'Playfair Display', Georgia, serif",
       fontWeight: 700,
-      color: '#0F172A',
+      letterSpacing: '-0.02em',
+      color: SANGAM_TOKENS.inkPrimary,
     },
     h3: {
-      fontWeight: 600,
-      color: '#0F172A',
+      fontFamily: "'Playfair Display', Georgia, serif",
+      fontWeight: 700,
+      letterSpacing: '-0.015em',
+      color: SANGAM_TOKENS.inkPrimary,
     },
     h4: {
-      fontWeight: 600,
-      color: '#0F172A',
+      fontFamily: "'Playfair Display', Georgia, serif",
+      fontWeight: 700,
+      letterSpacing: '-0.015em',
+      color: SANGAM_TOKENS.inkPrimary,
     },
     h5: {
+      fontFamily: "'Playfair Display', Georgia, serif",
       fontWeight: 600,
-      color: '#0F172A',
+      color: SANGAM_TOKENS.inkPrimary,
     },
     h6: {
+      fontFamily: "'Playfair Display', Georgia, serif",
       fontWeight: 600,
-      color: '#0F172A',
+      color: SANGAM_TOKENS.inkPrimary,
     },
     button: {
       textTransform: 'none',
@@ -57,31 +102,54 @@ export const royalTheme = createTheme({
     },
   },
   shape: {
-    borderRadius: 6,
+    borderRadius: 12,
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          backgroundColor: SANGAM_TOKENS.parchment,
+          color: SANGAM_TOKENS.inkPrimary,
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 4,
+          borderRadius: 10,
           textTransform: 'none',
           fontWeight: 600,
+          minHeight: 42,
           boxShadow: 'none',
+          '&:focus-visible': {
+            outline: `2px solid ${SANGAM_TOKENS.midnightInk}`,
+            outlineOffset: 2,
+          },
         },
         containedPrimary: {
-          backgroundColor: '#0F172A',
+          backgroundColor: SANGAM_TOKENS.midnightInk,
           color: '#FFFFFF',
           '&:hover': {
-            backgroundColor: '#1E293B',
+            backgroundColor: SANGAM_TOKENS.midnightLight,
             boxShadow: 'none',
           },
         },
         containedSecondary: {
-          backgroundColor: '#D97706',
-          color: '#FFFFFF',
+          backgroundColor: SANGAM_TOKENS.champagneGold,
+          color: SANGAM_TOKENS.inkPrimary,
           '&:hover': {
-            backgroundColor: '#B45309',
+            backgroundColor: '#C49B26',
             boxShadow: 'none',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          '&:focus-visible': {
+            outline: `2px solid ${SANGAM_TOKENS.midnightInk}`,
+            outlineOffset: 2,
           },
         },
       },
@@ -89,29 +157,57 @@ export const royalTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
-          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
-          border: '1px solid #E2E8F0',
+          borderRadius: 16,
+          boxShadow: '0 4px 20px rgba(11, 25, 44, 0.05)',
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          backgroundColor: SANGAM_TOKENS.card,
         },
       },
     },
     MuiPaper: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: 14,
+          backgroundImage: 'none',
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+          borderRadius: 10,
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: 12,
+          backgroundColor: '#FFFFFF',
+          '& fieldset': {
+            borderColor: SANGAM_TOKENS.sandBorder,
+          },
+          '&:hover fieldset': {
+            borderColor: '#CBBFA9',
+          },
+          '&.Mui-focused fieldset': {
+            borderColor: SANGAM_TOKENS.midnightInk,
+          },
         },
       },
     },
     MuiAppBar: {
       styleOverrides: {
         root: {
-          backgroundColor: '#0F172A',
+          backgroundColor: SANGAM_TOKENS.midnightInk,
           color: '#FFFFFF',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)',
+          boxShadow: '0 2px 10px rgba(11, 25, 44, 0.12)',
         },
       },
     },
   },
 });
 
-export default royalTheme;
+export const royalTheme = sangamTheme;
+export default sangamTheme;

@@ -199,7 +199,7 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
         variant="h4" 
         gutterBottom 
         sx={{ 
-          color: '#4a148c',
+          color: '#0B192C',
           fontWeight: 'bold', 
           textAlign: { xs: 'start', md: 'center' },
           fontSize: { xs: '1.5rem', sm: '2rem' },
@@ -223,18 +223,19 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
       >
         <Card
           sx={{
-            backgroundColor: '#f3e5f5',
-            borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+            backgroundColor: '#FAF7F2',
+            borderRadius: '14px',
+            border: '1px solid #EAE2D6',
+            boxShadow: '0 4px 12px rgba(11, 25, 44, 0.06)',
             flex: 1,
             minWidth: { xs: '100%', sm: '260px' },
           }}
         >
           <CardContent sx={{ textAlign: 'center', p: 2 }}>
-            <Typography variant="body1" sx={{ color: '#6a1b9a', fontWeight: 'bold' }}>
+            <Typography variant="body1" sx={{ color: '#5E576B', fontWeight: 'bold' }}>
               Promoter Plan
             </Typography>
-            <Typography variant="h5" sx={{ color: '#7b1fa2', fontWeight: 'bold', mt: 1 }}>
+            <Typography variant="h5" sx={{ color: '#0B192C', fontWeight: 'bold', mt: 1 }}>
               {promoter?.membership_type || "Partner"}
             </Typography>
           </CardContent>
@@ -427,13 +428,13 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
               onClick={() => setLoginLinkDialogOpen(true)}
               startIcon={<Key />}
               sx={{
-                backgroundColor: '#7b1fa2',
-                color: '#fff',
+                backgroundColor: '#D4AF37',
+                color: '#0B192C',
                 textTransform: 'none',
-                fontWeight: 600,
-                borderRadius: '8px',
+                fontWeight: 700,
+                borderRadius: '10px',
                 px: 2,
-                '&:hover': { backgroundColor: '#6a1b9a' },
+                '&:hover': { backgroundColor: '#C49B26' },
               }}
             >
               Generate User Login Link
@@ -445,10 +446,10 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
       {/* Quick Assisted Login Card */}
       <Card
         sx={{
-          borderRadius: '12px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-          border: '1px solid #e9d5ff',
-          backgroundColor: '#faf5ff',
+          borderRadius: '14px',
+          boxShadow: '0 2px 8px rgba(11, 25, 44, 0.06)',
+          border: '1px solid #EAE2D6',
+          backgroundColor: '#FDF3DC',
           my: 2,
           p: { xs: 2, sm: 2.2 },
         }}
@@ -468,21 +469,21 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
                 width: 44,
                 height: 44,
                 borderRadius: '10px',
-                backgroundColor: '#7b1fa2',
+                backgroundColor: '#0B192C',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#fff',
+                color: '#D4AF37',
                 flexShrink: 0,
               }}
             >
               <Key />
             </Box>
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#4a148c' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0B192C' }}>
                 Assisted 1-Click Login Link Generator
               </Typography>
-              <Typography variant="body2" sx={{ color: '#6b21a8', fontSize: '0.85rem' }}>
+              <Typography variant="body2" sx={{ color: '#5E576B', fontSize: '0.85rem' }}>
                 Help non-tech-savvy users log in directly without entering credentials. Generates a secure, 15-day single-use link.
               </Typography>
             </Box>
@@ -493,15 +494,15 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
             onClick={() => setLoginLinkDialogOpen(true)}
             startIcon={<Key />}
             sx={{
-              backgroundColor: '#7b1fa2',
+              backgroundColor: '#0B192C',
               color: '#fff',
               textTransform: 'none',
               fontWeight: 600,
-              borderRadius: '8px',
+              borderRadius: '10px',
               px: 2.5,
               py: 1,
               whiteSpace: 'nowrap',
-              '&:hover': { backgroundColor: '#6a1b9a' },
+              '&:hover': { backgroundColor: '#1A365D' },
             }}
           >
             Generate Login Link
@@ -516,7 +517,7 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
         variant="h5" 
         gutterBottom 
         sx={{ 
-          color: '#4a148c', 
+          color: '#0B192C', 
           fontWeight: 'bold', 
           mb: 3,
           textAlign: 'center',

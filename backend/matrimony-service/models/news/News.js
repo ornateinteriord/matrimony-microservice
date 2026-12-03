@@ -10,5 +10,8 @@ const NewsSchema = new mongoose.Schema({
   status: { type: String, default: "active" }
 }, { timestamps: true, collection: "news_events_tbl" });
 
+NewsSchema.index({ status: 1, createdAt: -1 });
+NewsSchema.index({ news_id: -1 });
+
 const NewsModel = mongoose.model("news_events_tbl", NewsSchema);
 module.exports = NewsModel;

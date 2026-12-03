@@ -1,33 +1,50 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import {
   Box,
+  Button,
+  Chip,
   Divider,
+  Pagination,
+  Paper,
   Stack,
   Typography,
-  Pagination,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import {
+  ExploreOutlined,
+  FavoriteRounded,
+  HandshakeOutlined,
+} from "@mui/icons-material";
 import { toast } from "react-toastify";
 import TokenService from "../../token/tokenService";
 import HomeUserTable from "../../userupgrade/HomeUserTable";
-import { useGetConnections, useGetMemberDetails } from "../../api/User";
-import { LoadingComponent, } from "../../../App";
-import { isSilverOrPremiumUser, LoadingTextSpinner } from "../../../utils/common";
+import {
+  useGetConnections,
+  useGetMemberDetails,
+  useInterestCountsQuery,
+  useUserInteractionSets,
+} from "../../api/User";
+import { LoadingComponent } from "../../../App";
+import { LoadingTextSpinner } from "../../../utils/common";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import UserCard from "../../common/UserCard";
+import ProfileCompletionCard from "../../common/ProfileCompletionCard";
+import { resolveMembershipStatus } from "../../../utils/membership";
+import { SANGAM_TOKENS } from "../../../theme/theme";
+import type { UserLayoutContext } from "../User/UserNavBar";
 
 const UserDashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [currentTab, setCurrentTab] = useState(0);
-  const itemsPerPage = 8;
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const itemsPerPage = 6;
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const registerNo = TokenService.getRegistrationNo();
   const navigate = useNavigate();
+  const outletCtx = useOutletContext<UserLayoutContext | null>();
 
   const {
     data: userProfile,
@@ -35,6 +52,9 @@ const UserDashboard = () => {
     isError: isProfileError,
     error: profileError,
   } = useGetMemberDetails(registerNo);
+
+  const { data: counts } = useInterestCountsQuery(registerNo);
+  const { data: interactionSets } = useUserInteractionSets(registerNo);
 
   const {
     mutate: fetchConnections,
@@ -46,202 +66,312 @@ const UserDashboard = () => {
   const connectionsData: any = connectionsDataRaw || {};
 
   useEffect(() => {
-    fetchConnections({
-      page: currentPage,
-      pageSize: itemsPerPage,
-      userId: registerNo
-    });
+    if (registerNo) {
+      fetchConnections({
+        page: currentPage,
+        pageSize: itemsPerPage,
+        userId: registerNo,
+      });
+    }
   }, [currentPage, registerNo, fetchConnections]);
 
-
   useEffect(() => {
-    if (isProfileError) toast.error(profileError.message);
-    if (isConnectionsError) toast.error(connectionsError.message);
+    if (isProfileError && profileError) toast.error((profileError as any).message);
+    if (isConnectionsError && connectionsError) toast.error((connectionsError as any).message);
   }, [isProfileError, profileError, isConnectionsError, connectionsError]);
 
   useEffect(() => {
-    if (userProfile && userProfile.otherInfo === 'Pending') {
-      navigate('/user/complete-profile');
+    if (userProfile && userProfile.otherInfo === "Pending") {
+      navigate("/user/complete-profile");
     }
   }, [userProfile, navigate]);
 
-  const handlePageChange = (event, value) => {
-    setCurrentPage(value);
-  };
+  const membership = useMemo(
+    () => resolveMembershipStatus(userProfile, TokenService.getRole()),
+    [userProfile]
+  );
 
-  const handleOpenDialog = (user) => {
+  const handleOpenDialog = (user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   };
 
   if (isLoadingProfile) return <LoadingComponent />;
 
+  const displayName =
+    userProfile?.full_name ||
+    userProfile?.fullname ||
+    `${userProfile?.first_name || "Member"} ${userProfile?.last_name || ""}`.trim();
+
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        padding: {
-          xs: "10px 9px",
-          sm: "10px 16px",
-          md: "10px ",
-        },
-        mt: "0",
-      }}
-    >
-      <Box sx={{
-        width: "100%",
-        mb: 3,
-        mt: 1,
-        backgroundColor: "#0F172A",
-        borderRadius: "6px",
-        border: "1px solid #1e293b",
-        padding: { xs: "16px 20px", sm: "24px 28px" },
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-        position: "relative",
-      }}>
-        <Box sx={{
-          display: "flex", flexDirection: { xs: "column", md: "row" },
-          alignItems: { xs: "flex-start", md: "center" },
-          justifyContent: "space-between",
-          gap: 2.5
-        }}>
-          {/* Welcome Text */}
-          <Box sx={{ flex: 1 }}>
+    <Box sx={{ py: { xs: 1, sm: 2 }, width: "100%" }}>
+      {/* Editorial Hero Header */}
+      <Paper
+        elevation={0}
+        sx={{
+          width: "100%",
+          mb: 3,
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          borderRadius: "18px",
+          border: "1px solid rgba(212, 175, 55, 0.28)",
+          p: { xs: 2.25, sm: 3.5 },
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <Box
+          sx={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 4,
+            background: "linear-gradient(90deg, #D4AF37 0%, #B4233C 60%, #D4AF37 100%)",
+          }}
+        />
+
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            alignItems: { xs: "flex-start", md: "center" },
+            justifyContent: "space-between",
+            gap: 2.5,
+          }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography
               variant={isSmallScreen ? "h5" : "h4"}
-              fontWeight="700"
-              color="#ffffff"
               sx={{
-                fontSize: { xs: "1.4rem", sm: "1.8rem" },
-                letterSpacing: "-0.3px",
-                mb: 1
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontWeight: 700,
+                color: "#FFFFFF",
+                fontSize: { xs: "1.45rem", sm: "1.9rem" },
+                mb: 1,
               }}
             >
-              Welcome back,{" "}
-              <span style={{ color: '#D4AF37' }}>{userProfile?.full_name || userProfile?.fullname || `${userProfile?.first_name || "User"} ${userProfile?.last_name || ""}`.trim()}</span>
+              Namaste,{" "}
+              <span style={{ color: SANGAM_TOKENS.champagneGold }}>{displayName}</span>
             </Typography>
-            <Box display="flex" alignItems="center" gap={1}>
-              <Typography sx={{
-                color: "#0f172a",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                backgroundColor: "#D4AF37",
-                padding: "3px 10px",
-                borderRadius: "4px",
-                letterSpacing: "0.5px"
-              }}>
-                ID: {userProfile?.registration_no}
-              </Typography>
-              <Typography sx={{ color: "#94a3b8", fontSize: "0.85rem" }}>
-                {userProfile?.city ? `${userProfile.city}, ` : ""}{userProfile?.state || ""}
-              </Typography>
+
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 2 }}>
+              <Chip
+                label={`ID: ${userProfile?.registration_no || "N/A"}`}
+                size="small"
+                className="ss-tabular"
+                sx={{
+                  backgroundColor: SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  fontWeight: 800,
+                  fontSize: "0.74rem",
+                }}
+              />
+              {(userProfile?.city || userProfile?.state) && (
+                <Typography sx={{ color: "#CBD5E1", fontSize: "0.86rem" }}>
+                  {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ")}
+                </Typography>
+              )}
+            </Box>
+
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Button
+                variant="contained"
+                startIcon={<FavoriteRounded />}
+                onClick={() => navigate("/user/MyMatches")}
+                sx={{
+                  backgroundColor: SANGAM_TOKENS.sindoorRose,
+                  color: "#FFFFFF",
+                  fontWeight: 700,
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
+                }}
+              >
+                Discover Matches
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<ExploreOutlined />}
+                onClick={() => navigate("/user/viewAll")}
+                sx={{
+                  borderColor: "rgba(255,255,255,0.28)",
+                  color: "#FFFFFF",
+                  borderRadius: "10px",
+                  "&:hover": {
+                    borderColor: SANGAM_TOKENS.champagneGold,
+                    backgroundColor: "rgba(255,255,255,0.08)",
+                  },
+                }}
+              >
+                Browse All
+              </Button>
             </Box>
           </Box>
 
-          {/* Quick Stats Card */}
-          <Box sx={{
-            backgroundColor: "rgba(255, 255, 255, 0.04)",
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: "8px",
-            padding: "14px 20px",
-            display: "flex",
-            alignItems: "center",
-            gap: 3,
-            width: { xs: "100%", sm: "auto" }
-          }}>
-            <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography sx={{ color: "#94a3b8", fontSize: "0.72rem", textTransform: "uppercase", fontWeight: 700, mb: 0.2 }}>Interests Sent</Typography>
-              <Typography sx={{ color: "#ffffff", fontSize: "1.3rem", fontWeight: 800 }}>{connectionsData?.totalRecords || 0}</Typography>
+          {/* Activity Quick Stats */}
+          <Box
+            sx={{
+              backgroundColor: "rgba(255, 255, 255, 0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+              borderRadius: "14px",
+              px: 2.25,
+              py: 1.75,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-around",
+              gap: { xs: 1.5, sm: 2.5 },
+              width: { xs: "100%", md: "auto" },
+            }}
+          >
+            <Box
+              onClick={() => navigate("/user/myintrest")}
+              sx={{ textAlign: "center", cursor: "pointer" }}
+            >
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
+                Incoming
+              </Typography>
+              <Typography className="ss-tabular" sx={{ color: "#FFFFFF", fontSize: "1.3rem", fontWeight: 800 }}>
+                {counts?.received ?? 0}
+              </Typography>
             </Box>
-            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.1)" }} />
-            <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography sx={{ color: "#94a3b8", fontSize: "0.72rem", textTransform: "uppercase", fontWeight: 700, mb: 0.2 }}>Membership Tier</Typography>
-              <Typography sx={{ color: "#D4AF37", fontSize: "1.1rem", fontWeight: 800 }}>
-                {isSilverOrPremiumUser(userProfile?.type_of_user) ? 'Premium' : 'Free Member'}
+            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.14)" }} />
+            <Box sx={{ textAlign: "center" }}>
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
+                Connected
+              </Typography>
+              <Typography className="ss-tabular" sx={{ color: "#FFFFFF", fontSize: "1.3rem", fontWeight: 800 }}>
+                {connectionsData?.totalRecords ?? counts?.accepted ?? 0}
+              </Typography>
+            </Box>
+            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.14)" }} />
+            <Box sx={{ textAlign: "center" }}>
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
+                Tier
+              </Typography>
+              <Typography sx={{ color: SANGAM_TOKENS.champagneGold, fontSize: "1rem", fontWeight: 800 }}>
+                {membership.displayTierLabel.replace(" Member", "")}
               </Typography>
             </Box>
           </Box>
         </Box>
-      </Box>
+      </Paper>
 
       <Stack spacing={3}>
-        {!isSilverOrPremiumUser(userProfile?.type_of_user) && (
-          <Box sx={{
-            width: "100%",
-            overflowX: isSmallScreen ? "auto" : "visible",
-          }}>
-            <HomeUserTable />
-          </Box>
+        {/* Profile Strength Progress Bar & Deep-Links */}
+        <ProfileCompletionCard userProfile={userProfile} variant="card" />
+
+        {/* Free User Explore Premium Card */}
+        {membership.isFree && (
+          <HomeUserTable
+            userProfile={userProfile}
+            receivedCount={counts?.received || 0}
+            receivedProfiles={interactionSets?.receivedProfiles || []}
+          />
         )}
 
+        {/* Active Connections Section */}
         <Box>
           <Box
-            gap={isSmallScreen ? 1 : 0}
-            mb={2}
-          >
-            <Typography
-              variant="h5"
-              sx={{ fontSize: { xs: "22px" }, color: '#000', textAlign: { xs: 'left', md: 'left' } }}
-            >
-              Interested Profiles
-            </Typography>
-          </Box>
-          <Box
             sx={{
-              display: "grid",
-              width: "100%",
-              gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
-              },
-              gap: { xs: 2, sm: 3 },
-              minHeight: 300,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 1,
+              mb: 2,
             }}
           >
-            {isLoadingConnections ? (
-              <Box sx={{ gridColumn: "1 / -1", textAlign: "center" }}>
-                <LoadingTextSpinner />
-              </Box>
-            ) : connectionsData?.connections?.length > 0 ? (
-              connectionsData.connections.map((connection) => (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <HandshakeOutlined sx={{ color: SANGAM_TOKENS.sindoorRose }} />
+              <Typography
+                variant="h5"
+                sx={{
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontSize: { xs: "1.25rem", sm: "1.45rem" },
+                  fontWeight: 700,
+                  color: SANGAM_TOKENS.inkPrimary,
+                }}
+              >
+                Connected Profiles
+              </Typography>
+            </Box>
+            <Button
+              size="small"
+              onClick={() => navigate("/user/myintrest")}
+              sx={{ color: SANGAM_TOKENS.sindoorRose, fontWeight: 700 }}
+            >
+              Manage All Interests
+            </Button>
+          </Box>
+
+          {isLoadingConnections ? (
+            <LoadingTextSpinner />
+          ) : connectionsData?.connections?.length > 0 ? (
+            <Box
+              sx={{
+                display: "grid",
+                width: "100%",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                  md: "repeat(2, minmax(0, 1fr))",
+                  lg: "repeat(3, minmax(0, 1fr))",
+                  xl: "repeat(4, minmax(0, 1fr))",
+                },
+                gap: { xs: 1.75, sm: 2.25 },
+              }}
+            >
+              {connectionsData.connections.map((connection: any) => (
                 <UserCard
                   key={connection._id}
                   profile={connection.profile}
+                  viewerProfile={userProfile}
                   connection={connection}
                   onViewMore={handleOpenDialog}
                 />
-              ))
-            ) : (
-              <Box sx={{ gridColumn: "1 / -1" }}>
-                <Typography
-                  sx={{
-                    color: "#212121",
-                    fontSize: "17px",
-                    fontWeight: "bold",
-                    textAlign: "center",
-                    width: "100%",
-                  }}
-                >
-                  No connections yet. Send or accept interest requests to see connections here.
-                </Typography>
-              </Box>
-            )}
-          </Box>
-
-          <Box display="flex" justifyContent="end" mt={3}>
-            <Pagination
-              count={Math.ceil((connectionsData?.totalRecords || 0) / itemsPerPage)}
-              page={currentPage}
-              onChange={handlePageChange}
-              color="primary"
-              shape="rounded"
-              size={isSmallScreen ? "small" : "medium"}
+              ))}
+            </Box>
+          ) : (
+            <Paper
+              elevation={0}
               sx={{
-                visibility: connectionsData?.totalRecords > 0 ? 'visible' : 'hidden'
+                p: { xs: 3, sm: 4 },
+                textAlign: "center",
+                borderRadius: "16px",
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                backgroundColor: SANGAM_TOKENS.card,
               }}
-            />
-          </Box>
+            >
+              <Typography sx={{ fontWeight: 700, color: SANGAM_TOKENS.inkPrimary, mb: 0.75 }}>
+                No mutual connections yet
+              </Typography>
+              <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.9rem", mb: 2 }}>
+                Start swiping through curated matches or accept incoming requests to build connections.
+              </Typography>
+              <Button
+                variant="contained"
+                onClick={() => navigate("/user/MyMatches")}
+                sx={{ backgroundColor: SANGAM_TOKENS.midnightInk }}
+              >
+                Open Match Deck
+              </Button>
+            </Paper>
+          )}
+
+          {connectionsData?.totalRecords > itemsPerPage && (
+            <Box display="flex" justifyContent="center" mt={3}>
+              <Pagination
+                count={Math.ceil((connectionsData?.totalRecords || 0) / itemsPerPage)}
+                page={currentPage}
+                onChange={(_, value) => {
+                  setCurrentPage(value);
+                  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+                }}
+                color="primary"
+                shape="rounded"
+                size={isSmallScreen ? "small" : "medium"}
+              />
+            </Box>
+          )}
         </Box>
       </Stack>
 
@@ -250,16 +380,11 @@ const UserDashboard = () => {
           openDialog={openDialog}
           setOpenDialog={setOpenDialog}
           selectedUser={selectedUser}
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          isLoading={false}
+          onExplorePremium={outletCtx?.openExplorePremium}
         />
       )}
     </Box>
   );
 };
-
-
-
 
 export default UserDashboard;

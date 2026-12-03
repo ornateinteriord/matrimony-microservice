@@ -9,7 +9,7 @@ import {
   useTheme
 } from "@mui/material";
 import rawJsonData from "../eduction/jsondata/data.json";
-import toast from "react-hot-toast";
+import { toast } from "react-toastify";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
@@ -59,7 +59,9 @@ const ParentsPrefer = ({ render }: any) => {
   };
 
   const handleSave = () => {
-    updateProfile(formData, {});
+    updateProfile(formData, {
+      onSuccess: () => render?.(),
+    });
   };
 
   const handleClear = () => {
@@ -169,10 +171,12 @@ const ParentsPrefer = ({ render }: any) => {
           onClick={handleClear}
           variant="outlined"
           sx={{
-            color: "black",
+            color: "#1A1625",
+            borderColor: "#EAE2D6",
             backgroundColor: "#fff",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#fff" },
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#FAF7F2", borderColor: "#0B192C" },
             width: { xs: "100%", sm: "130px" }
           }}
         >
@@ -183,9 +187,10 @@ const ParentsPrefer = ({ render }: any) => {
           variant="contained"
           disabled={isUpdating}
           sx={{
-            backgroundColor: "#34495e",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#2c3e50" },
+            backgroundColor: "#0B192C",
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#1A365D" },
             width: { xs: "100%", sm: "130px" }
           }}
         >

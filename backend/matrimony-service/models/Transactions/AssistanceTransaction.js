@@ -18,6 +18,9 @@ const AssistanceTransactionSchema = new mongoose.Schema(
 
 AssistanceTransactionSchema.index({ registration_no: 1 });
 AssistanceTransactionSchema.index({ status: 1 });
+AssistanceTransactionSchema.index({ _id: -1, date: -1 });
+AssistanceTransactionSchema.index({ orderno: 1 });
+AssistanceTransactionSchema.index({ transaction_id: -1 });
 
 const AssistanceTransactionModel = mongoose.model(
   "assistance_transaction_tbl",

@@ -7,7 +7,7 @@ import {
   Stack,
   CircularProgress,
 } from "@mui/material";
-import toast from "react-hot-toast";
+import { toast } from "react-toastify";
 
 import TokenService from "../../../token/tokenService";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
@@ -214,12 +214,12 @@ const About = ({ render }: any) => {
           disabled={isUpdating}
           fullWidth={true}
           sx={{ 
-            color: "black",
-            border:'1px solid #0B192C',
+            color: "#1A1625",
+            border:'1px solid #EAE2D6',
             maxWidth: { xs: '160px', sm: 180 },
             textTransform: 'capitalize',
             "&:hover": {
-              backgroundColor: "transparent"
+              backgroundColor: "#FAF7F2"
             }
           }}
         >
@@ -236,7 +236,7 @@ const About = ({ render }: any) => {
             backgroundColor: "#0B192C",
             color: "#fff",
             "&:hover": {
-              backgroundColor: "#6d2980ff"
+              backgroundColor: "#1A365D"
             } 
           }}
           startIcon={isUpdating ? <CircularProgress size={20} /> : null}

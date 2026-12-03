@@ -81,27 +81,24 @@ const PrivacySettings = () => {
   return (
     <Box
       sx={{
-        padding:isMobile ? "0px" : "24px",
+        padding: isMobile ? "0px" : "20px",
         maxWidth: "100%",
         margin: "auto",
-        fontFamily: "Roboto, sans-serif",
         width: "100%",
-       mt:2
+        mt: 1,
       }}
     >
-   
-
-      <Typography variant="body1" sx={{ mb: 3, }}>
+      <Typography variant="body1" sx={{ mb: 3 }}>
         {userProfile?.image_verification === "active" ? (
-          <Box component="span" sx={{ color: "green",fontSize:isMobile ? "1rem" : "1.2rem" }}>
+          <Box component="span" sx={{ color: "#157F59", fontWeight: 600, fontSize: isMobile ? "0.95rem" : "1.1rem" }}>
             Your photo is verified. Choose who can see it:
           </Box>
         ) : userProfile?.image ? (
-          <Box component="span" sx={{ color: "orange",fontSize:isMobile ? "1rem" : "1.2rem" }}>
+          <Box component="span" sx={{ color: "#B45309", fontWeight: 600, fontSize: isMobile ? "0.95rem" : "1.1rem" }}>
             Please verify your photo to access privacy settings.
           </Box>
         ) : (
-          <Box component="span" sx={{ color: "red",fontSize:isMobile ? "1rem" : "1.2rem" }}>
+          <Box component="span" sx={{ color: "#B4233C", fontWeight: 600, fontSize: isMobile ? "0.95rem" : "1.1rem" }}>
             Please upload a profile photo to access privacy settings.
           </Box>
         )}
@@ -117,46 +114,43 @@ const PrivacySettings = () => {
   <Box
     sx={{
       display: "grid",
-      gap: "20px",
-      gridTemplateColumns: {
-        xs: "1fr",
-        sm: "1fr",
-        md: "1fr",
-        lg: "1fr",
-      },
+      gap: 2,
+      width: "100%",
+      maxWidth: 580,
+      gridTemplateColumns: "1fr",
     }}
   >
     {privacyOptions.map((option, index) => (
       <Box
         key={index}
         sx={{
-          width:isMobile ? "100%" : "550px",
+          width: "100%",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: "16px",
-          padding: isMobile ? "6px" : "16px",
-          borderRadius: "8px",
-          backgroundColor: "#fff",
-          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-          transition: "0.3s",
-          opacity: userProfile?.image_verification === "active" ? 1 : 0.6,
+          gap: 2,
+          p: { xs: 1.5, sm: 2 },
+          borderRadius: "14px",
+          backgroundColor: "#FFFFFF",
+          border: "1px solid #EAE2D6",
+          transition: "0.2s",
+          opacity: userProfile?.image_verification === "active" ? 1 : 0.65,
           pointerEvents:
             userProfile?.image_verification === "active" ? "auto" : "none",
           "&:hover": {
-            backgroundColor: "#f0f0f0",
+            backgroundColor: "#FAF7F2",
           },
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <FaRegImage size={isMobile ? 23 : 32} color="#1976d2" />
-          <Box>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.75, minWidth: 0 }}>
+          <FaRegImage size={isMobile ? 22 : 28} color="#0B192C" />
+          <Box sx={{ minWidth: 0 }}>
             <Typography
               variant="h6"
               sx={{
-                fontSize: { xs: "15px", md: "18px" },
-                color: "#555",
-                fontWeight: 500,
+                fontSize: { xs: "15px", md: "17px" },
+                color: "#1A1625",
+                fontWeight: 700,
               }}
             >
               {option.label}
@@ -164,8 +158,8 @@ const PrivacySettings = () => {
             <Typography
               variant="body2"
               sx={{
-                color: "#777",
-                fontSize: "0.875rem",
+                color: "#5E576B",
+                fontSize: "0.85rem",
               }}
             >
               {option.description}

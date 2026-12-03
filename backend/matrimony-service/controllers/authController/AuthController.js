@@ -320,15 +320,15 @@ const login = async (req, res) => {
         { email: lowerUsername },
         { email_id: lowerUsername }
       ]
-    });
-    const user = admin ? null : await UserModel.findOne({ username: trimmedUsername });
+    }).lean();
+    const user = admin ? null : await UserModel.findOne({ username: trimmedUsername }).lean();
     const promoter = (admin || user) ? null : await PromotersModel.findOne({
       $or: [
         { username: trimmedUsername },
         { email: lowerUsername },
         { promoter_id: trimmedUsername.toUpperCase() }
       ]
-    });
+    }).lean();
 
     const authUser = admin || user || promoter;
 
@@ -377,9 +377,8 @@ const login = async (req, res) => {
     const resolvedUserId = admin ? (admin.admin_id || 1) : authUser.user_id;
     const resolvedRefNo = admin ? (admin.ref_no || `ADM${String(resolvedUserId).padStart(3, "0")}`) : authUser.ref_no;
 
-    const profileData = (!admin && user && resolvedRefNo)
-      ? await profile.findOne({ registration_no: resolvedRefNo })
-      : null;
+    // UserModel and Profile share unified user_tbl; reuse loaded user document directly
+    const profileData = (!admin && user) ? user : null;
     const userFullName = profileData?.full_name || profileData?.fullname || authUser?.full_name || `${profileData?.first_name || authUser?.first_name || ""} ${profileData?.last_name || authUser?.last_name || ""}`.trim();
     const liveAge = calculateAge(profileData?.date_of_birth || authUser?.date_of_birth) ?? (profileData?.age || authUser?.age);
 
@@ -752,7 +751,7 @@ const magicLogin = async (req, res) => {
         { user_id: tokenDoc.user_id },
         { username: tokenDoc.username },
       ],
-    });
+    }).lean();
 
     if (!user) {
       return res.status(404).json({
@@ -771,7 +770,7 @@ const magicLogin = async (req, res) => {
 
     const validUserRoles = ["user", "FreeUser", "PremiumUser", "SilverUser", "Admin", "promoter"];
     const userRole = validUserRoles.includes(user.user_role) ? user.user_role : "user";
-    const profileData = await profile.findOne({ registration_no: user.ref_no });
+    const profileData = user;
     const liveMagicAge = calculateAge(profileData?.date_of_birth || user.date_of_birth) ?? (profileData?.age || user.age);
 
     // 15 days JWT session as requested

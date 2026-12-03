@@ -19,7 +19,9 @@ const getProfileByRegistrationNo = async (req, res) => {
 
     const user = await UserModel.findOne({
       $or: [{ registration_no }, { ref_no: registration_no }]
-    }).lean();
+    })
+      .select({ password: 0, __v: 0 })
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -273,93 +275,42 @@ const getAllUserDetails = async (req, res) => {
     const casteFilter = getCasteFilter(req);
     const { user_role: userRole, ref_no: loggedInUserId } = req.user;
     const { page, pageSize } = getPaginationParams(req);
+    const isAdmin = userRole?.toLowerCase() === "admin";
+    const isFreeViewer = userRole === "FreeUser";
 
     const matchFilter = { ref_no: { $ne: loggedInUserId } };
     if (casteFilter) {
       matchFilter.caste = casteFilter;
     }
 
-    // Direct aggregation on unified user_tbl (no cross-table $lookup needed)
-    const [{ metadata, data }] = await UserModel.aggregate([
-      {
-        $facet: {
-          metadata: [
-            { $match: matchFilter },
-            { $count: "totalRecords" }
-          ],
-          data: [
-            { $match: matchFilter },
-            {
-              $addFields: {
-                full_name: {
-                  $cond: [
-                    { $and: ["$full_name", { $ne: ["$full_name", ""] }] },
-                    "$full_name",
-                    {
-                      $trim: {
-                        input: {
-                          $concat: [
-                            { $ifNull: ["$first_name", ""] },
-                            " ",
-                            { $ifNull: ["$last_name", ""] }
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                },
-                mobile_no: {
-                  $cond: [
-                    { $eq: [userRole, "FreeUser"] },
-                    null,
-                    "$mobile_no"
-                  ]
-                },
-                email_id: {
-                  $cond: [
-                    { $eq: [userRole, "FreeUser"] },
-                    null,
-                    "$email_id"
-                  ]
-                },
-                // Add sorting priority for type_of_user
-                type_priority: {
-                  $switch: {
-                    branches: [
-                      { case: { $eq: ["$type_of_user", "PremiumUser"] }, then: 1 },
-                      { case: { $eq: ["$type_of_user", "SilverUser"] }, then: 2 },
-                      { case: { $eq: ["$type_of_user", "FreeUser"] }, then: 3 }
-                    ],
-                    default: 4
-                  }
-                },
-                // Parse registration_date as date for proper sorting
-                registration_date_parsed: {
-                  $dateFromString: {
-                    dateString: "$registration_date",
-                    format: "%m/%d/%Y",
-                    onError: new Date(0),
-                    onNull: new Date(0)
-                  }
-                }
-              }
-            },
-            // Sort by latest registration and creation timestamp (recent first)
-            { $sort: { registration_date_parsed: -1, _id: -1 } },
-            {
-              $project: {
-                ...(userRole?.toLowerCase() !== "admin" && { password: 0 }),
-                registration_date_parsed: 0,
-                type_priority: 0,
-                __v: 0
-              }
-            },
-            { $skip: page * pageSize },
-            { $limit: pageSize }
-          ]
-        }
-      }
-    ]).exec();
+    const projection = {
+      ...(!isAdmin && { password: 0 }),
+      __v: 0
+    };
+
+    // Index-backed parallel count + paginated fetch (replaces full-collection $facet + $dateFromString sort)
+    const [totalRecords, rawUsers] = await Promise.all([
+      UserModel.countDocuments(matchFilter),
+      UserModel.find(matchFilter)
+        .select(projection)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(page * pageSize)
+        .limit(pageSize)
+        .lean()
+    ]);
+
+    const data = rawUsers.map((u) => {
+      const fullName =
+        u.full_name && u.full_name !== ""
+          ? u.full_name
+          : `${u.first_name || ""} ${u.last_name || ""}`.trim();
+      return {
+        ...u,
+        full_name: fullName,
+        mobile_no: isFreeViewer ? null : u.mobile_no,
+        email_id: isFreeViewer ? null : u.email_id,
+      };
+    });
 
     const userDetails = await processUserImages(
       data,
@@ -372,7 +323,7 @@ const getAllUserDetails = async (req, res) => {
       content: userDetails,
       currentPage: page,
       pageSize,
-      totalRecords: metadata?.[0]?.totalRecords || 0
+      totalRecords
     });
 
   } catch (error) {
@@ -484,7 +435,17 @@ const getMyMatches = async (req, res) => {
 
     const myProfile = await UserModel.findOne({
       $or: [{ registration_no: userRegNo }, { ref_no: userRegNo }]
-    }).lean();
+    })
+      .select({
+        gender: 1,
+        from_age_preference: 1,
+        to_age_preference: 1,
+        from_height_preference: 1,
+        to_height_preference: 1,
+        caste_preference: 1,
+        education_preference: 1
+      })
+      .lean();
 
     if (!myProfile) {
       return res.status(404).json({
@@ -578,6 +539,24 @@ const getMyMatches = async (req, res) => {
           data: [
             {
               $addFields: {
+                type_priority: {
+                  $switch: {
+                    branches: [
+                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /premium/i } }, then: 1 },
+                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /silver/i } }, then: 2 },
+                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /free/i } }, then: 3 }
+                    ],
+                    default: 4
+                  }
+                }
+              }
+            },
+            // Sort by user type first, then by latest creation/_id (avoids per-row date parsing across all matches)
+            { $sort: { type_priority: 1, createdAt: -1, _id: -1 } },
+            { $skip: page * pageSize },
+            { $limit: pageSize },
+            {
+              $addFields: {
                 user_details: {
                   user_role: { $ifNull: ["$user_role", "$type_of_user", "FreeUser"] },
                   status: "$status",
@@ -599,39 +578,16 @@ const getMyMatches = async (req, res) => {
                     null,
                     { $ifNull: ["$email_id", "$username"] }
                   ]
-                },
-                // Add priority for sorting
-                type_priority: {
-                  $switch: {
-                    branches: [
-                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /premium/i } }, then: 1 },
-                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /silver/i } }, then: 2 },
-                      { case: { $regexMatch: { input: { $ifNull: ["$type_of_user", "$user_role"] }, regex: /free/i } }, then: 3 }
-                    ],
-                    default: 4
-                  }
-                },
-                // Convert registration_date to Date for proper sorting
-                registration_date_parsed: {
-                  $dateFromString: {
-                    dateString: "$registration_date",
-                    format: "%m/%d/%Y",
-                    onError: new Date(0),
-                    onNull: new Date(0)
-                  }
                 }
               }
             },
             {
               $project: {
                 ...(userRole?.toLowerCase() !== "admin" && { password: 0 }),
+                type_priority: 0,
                 __v: 0
               }
-            },
-            // Sort by user type first, then by latest registration
-            { $sort: { type_priority: 1, registration_date_parsed: -1, _id: -1 } },
-            { $skip: page * pageSize },
-            { $limit: pageSize }
+            }
           ],
         },
       },
@@ -671,6 +627,8 @@ const getMyMatches = async (req, res) => {
   }
 };
 
+const escapeRegex = (str) => String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const searchUsersByInput = async (req, res) => {
   try {
     const { input } = req.query;
@@ -683,72 +641,141 @@ const searchUsersByInput = async (req, res) => {
     }
 
     const cleanedInput = input.trim().replace(/^["']+|["']+$/g, "");
-    const words = cleanedInput.split(/\s+/);
-    const searchConditions = [];
-
-    const fullRegex = { $regex: cleanedInput, $options: "i" };
-    searchConditions.push(
-      { first_name: fullRegex },
-      { last_name: fullRegex },
-      { email_id: fullRegex },
-      { username: fullRegex },
-      { registration_no: fullRegex },
-      { ref_no: fullRegex },
-      { mobile_no: fullRegex }
-    );
-
-    if (words.length > 1) {
-      const [firstWord, secondWord] = words;
-      searchConditions.push({
-        $and: [
-          { first_name: { $regex: firstWord, $options: "i" } },
-          { last_name: { $regex: secondWord, $options: "i" } },
-        ],
+    if (!cleanedInput) {
+      return res.status(400).json({
+        success: false,
+        message: "Search input is required",
       });
-      searchConditions.push({
-        $and: [
-          { first_name: { $regex: secondWord, $options: "i" } },
-          { last_name: { $regex: firstWord, $options: "i" } },
-        ],
-      });
-      if (words.length > 2) {
-        const remainingWords = words.slice(2).join(" ");
-        searchConditions.push({
-          $and: [
-            { first_name: { $regex: firstWord, $options: "i" } },
-            { last_name: { $regex: `${secondWord} ${remainingWords}`, $options: "i" } },
-          ],
-        });
-        searchConditions.push({
-          $and: [
-            { first_name: { $regex: `${firstWord} ${secondWord}`, $options: "i" } },
-            { last_name: { $regex: remainingWords, $options: "i" } },
-          ],
-        });
-      }
     }
 
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 40;
+    const isAdmin = req.user.user_role?.toLowerCase() === "admin";
     const casteFilter = getCasteFilter(req);
-    let queryOptions = { $or: searchConditions };
-    if (casteFilter) {
-      queryOptions = {
-        $and: [
-          { $or: searchConditions },
-          { caste: casteFilter }
-        ]
+    const projection = {
+      ...(!isAdmin && { password: 0 }),
+      __v: 0,
+    };
+
+    const escapedInput = escapeRegex(cleanedInput);
+    const words = cleanedInput.split(/\s+/);
+    let users = [];
+
+    // Fast Path A: Direct indexed lookup for exact/prefix registration numbers (e.g. "S6401", "SS102")
+    if (/^[a-z]{1,4}\d+$/i.test(cleanedInput)) {
+      const upperCode = cleanedInput.toUpperCase();
+      const exactQuery = {
+        $or: [{ registration_no: upperCode }, { ref_no: upperCode }],
+        ...(casteFilter ? { caste: casteFilter } : {}),
       };
+      users = await UserModel.find(exactQuery)
+        .select(projection)
+        .limit(limit)
+        .lean();
+
+      if (users.length === 0) {
+        const prefixRegex = { $regex: `^${escapedInput}`, $options: "i" };
+        users = await UserModel.find({
+          $or: [{ registration_no: prefixRegex }, { ref_no: prefixRegex }],
+          ...(casteFilter ? { caste: casteFilter } : {}),
+        })
+          .select(projection)
+          .sort({ _id: -1 })
+          .limit(limit)
+          .lean();
+      }
     }
 
-    // Direct single query on unified user_tbl
-    const users = await UserModel.find(queryOptions).lean();
+    // Fast Path B: Direct indexed lookup for email addresses
+    if (users.length === 0 && cleanedInput.includes("@")) {
+      const lowerEmail = cleanedInput.toLowerCase();
+      users = await UserModel.find({
+        $or: [{ email_id: lowerEmail }, { username: lowerEmail }],
+        ...(casteFilter ? { caste: casteFilter } : {}),
+      })
+        .select(projection)
+        .limit(limit)
+        .lean();
+    }
 
-    const mappedUsers = users.map((user) => {
-      let mobile_no = user.mobile_no;
-      let email_id = user.email_id || user.username;
-      if (req.user.user_role === "FreeUser") {
-        mobile_no = null;
-        email_id = null;
+    // Fast Path C: Direct indexed lookup for phone numbers (4+ consecutive digits)
+    if (users.length === 0 && /^\d{4,}$/.test(cleanedInput)) {
+      const digitRegex = { $regex: `^${escapedInput}` };
+      users = await UserModel.find({
+        $or: [
+          { mobile_no: cleanedInput },
+          { mobile_no: digitRegex },
+          { mobile_numbers: cleanedInput },
+          { registration_no: { $regex: escapedInput, $options: "i" } },
+          { ref_no: { $regex: escapedInput, $options: "i" } },
+        ],
+        ...(casteFilter ? { caste: casteFilter } : {}),
+      })
+        .select(projection)
+        .sort({ _id: -1 })
+        .limit(limit)
+        .lean();
+    }
+
+    // General search across indexed name/email/ID/mobile fields with safe escaping & bounded limit
+    if (users.length === 0) {
+      const fullRegex = { $regex: escapedInput, $options: "i" };
+      const searchConditions = [
+        { full_name: fullRegex },
+        { first_name: fullRegex },
+        { last_name: fullRegex },
+        { email_id: fullRegex },
+        { username: fullRegex },
+        { registration_no: fullRegex },
+        { ref_no: fullRegex },
+        { mobile_no: fullRegex },
+      ];
+
+      if (words.length > 1) {
+        const w1 = escapeRegex(words[0]);
+        const w2 = escapeRegex(words[1]);
+        searchConditions.push({
+          $and: [
+            { first_name: { $regex: w1, $options: "i" } },
+            { last_name: { $regex: w2, $options: "i" } },
+          ],
+        });
+        searchConditions.push({
+          $and: [
+            { first_name: { $regex: w2, $options: "i" } },
+            { last_name: { $regex: w1, $options: "i" } },
+          ],
+        });
+        if (words.length > 2) {
+          const remaining = escapeRegex(words.slice(2).join(" "));
+          searchConditions.push({
+            $and: [
+              { first_name: { $regex: w1, $options: "i" } },
+              { last_name: { $regex: `${w2}\\s+${remaining}`, $options: "i" } },
+            ],
+          });
+          searchConditions.push({
+            $and: [
+              { first_name: { $regex: `${w1}\\s+${w2}`, $options: "i" } },
+              { last_name: { $regex: remaining, $options: "i" } },
+            ],
+          });
+        }
       }
+
+      const queryOptions = casteFilter
+        ? { $and: [{ caste: casteFilter }, { $or: searchConditions }] }
+        : { $or: searchConditions };
+
+      users = await UserModel.find(queryOptions)
+        .select(projection)
+        .sort({ _id: -1 })
+        .limit(limit)
+        .lean();
+    }
+
+    const isFreeUser = req.user.user_role === "FreeUser";
+    const mappedUsers = users.map((user) => {
       const regNo = user.registration_no || user.ref_no || "";
       const userObj = {
         ...user,
@@ -756,11 +783,11 @@ const searchUsersByInput = async (req, res) => {
         ref_no: regNo,
         user_role: user.user_role || user.type_of_user || "FreeUser",
         type_of_user: user.type_of_user || user.user_role || "FreeUser",
-        mobile_no,
-        email_id,
+        mobile_no: isFreeUser ? null : user.mobile_no,
+        email_id: isFreeUser ? null : (user.email_id || user.username),
       };
 
-      if (req.user.user_role?.toLowerCase() !== "admin") {
+      if (!isAdmin) {
         delete userObj.password;
       }
 

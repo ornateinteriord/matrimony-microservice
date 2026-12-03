@@ -1,13 +1,16 @@
-import React from 'react';
-import { Paper, BottomNavigation, BottomNavigationAction } from '@mui/material';
+import React from "react";
+import { Badge, BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
 import {
-  Search as SearchIcon,
-  Favorite as FavoriteIcon,
-  Person as PersonIcon,
-  Handshake as HandshakeIcon,
-  People as PeopleIcon,
-} from '@mui/icons-material';
-import { useLocation, useNavigate } from 'react-router-dom';
+  ExploreOutlined,
+  FavoriteRounded,
+  HandshakeOutlined,
+  PersonOutlineRounded,
+  SearchRounded,
+} from "@mui/icons-material";
+import { useLocation, useNavigate } from "react-router-dom";
+import TokenService from "../token/tokenService";
+import { useInterestCountsQuery } from "../api/User";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
 export interface BottomNavDestination {
   label: string;
@@ -17,11 +20,11 @@ export interface BottomNavDestination {
 }
 
 export const defaultBottomNavDestinations: BottomNavDestination[] = [
-  { label: 'Matches', value: 'matches', path: '/user/MyMatches', icon: <FavoriteIcon /> },
-  { label: 'Interests', value: 'interests', path: '/user/myintrest', icon: <HandshakeIcon /> },
-  { label: 'Search', value: 'search', path: '/user/search', icon: <SearchIcon /> },
-  { label: 'View All', value: 'viewall', path: '/user/viewAll', icon: <PeopleIcon /> },
-  { label: 'Profile', value: 'profile', path: '/user/profile', icon: <PersonIcon /> },
+  { label: "Discover", value: "discover", path: "/user/MyMatches", icon: <FavoriteRounded /> },
+  { label: "Browse", value: "browse", path: "/user/viewAll", icon: <ExploreOutlined /> },
+  { label: "Interests", value: "interests", path: "/user/myintrest", icon: <HandshakeOutlined /> },
+  { label: "Search", value: "search", path: "/user/search", icon: <SearchRounded /> },
+  { label: "Bio-Data", value: "profile", path: "/user/profile", icon: <PersonOutlineRounded /> },
 ];
 
 export const BottomNav: React.FC<{ destinations?: BottomNavDestination[] }> = ({
@@ -29,25 +32,32 @@ export const BottomNav: React.FC<{ destinations?: BottomNavDestination[] }> = ({
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const regNo = TokenService.getRegistrationNo();
+  const { data: counts } = useInterestCountsQuery(regNo);
+  const receivedCount = counts?.received || 0;
 
-  // Find active value based on pathname
   const activeDest = destinations.find((d) =>
     location.pathname.toLowerCase().includes(d.path.toLowerCase())
   );
-  const activeValue = activeDest ? activeDest.value : destinations[0].value;
+  const activeValue = activeDest ? activeDest.value : "";
 
   return (
     <Paper
-      elevation={8}
+      elevation={0}
+      component="nav"
+      aria-label="Mobile primary navigation"
       sx={{
-        display: { xs: 'flex', md: 'none' },
-        position: 'fixed',
+        display: { xs: "flex", md: "none" },
+        position: "fixed",
         bottom: 0,
         left: 0,
         right: 0,
         zIndex: 1200,
-        backgroundColor: '#0F172A',
-        borderTop: '1px solid rgba(217, 119, 6, 0.25)',
+        backgroundColor: SANGAM_TOKENS.card,
+        borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+        boxShadow: "0 -4px 20px rgba(11, 25, 44, 0.08)",
+        borderRadius: 0,
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
     >
       <BottomNavigation
@@ -60,35 +70,70 @@ export const BottomNav: React.FC<{ destinations?: BottomNavDestination[] }> = ({
           }
         }}
         sx={{
-          width: '100%',
-          backgroundColor: '#0F172A',
-          height: '60px',
-          '& .MuiBottomNavigationAction-root': {
-            color: 'rgba(255, 255, 255, 0.7)',
+          width: "100%",
+          backgroundColor: "transparent",
+          height: "68px",
+          "& .MuiBottomNavigationAction-root": {
+            color: SANGAM_TOKENS.inkMuted,
             minWidth: 0,
-            padding: '6px 0',
-            '&.Mui-selected': {
-              color: '#D4AF37', // Champagne Gold active accent
+            padding: "6px 2px",
+            gap: "2px",
+            "& .MuiSvgIcon-root": {
+              fontSize: "1.35rem",
+              padding: "3px 12px",
+              borderRadius: "14px",
+              transition: "background-color 0.2s ease, color 0.2s ease",
+              boxSizing: "content-box",
             },
-            '& .MuiBottomNavigationAction-label': {
-              fontSize: '0.72rem',
+            "&.Mui-selected": {
+              color: SANGAM_TOKENS.sindoorRose,
+              "& .MuiSvgIcon-root": {
+                backgroundColor: SANGAM_TOKENS.sindoorTint,
+                color: SANGAM_TOKENS.sindoorRose,
+              },
+            },
+            "& .MuiBottomNavigationAction-label": {
+              fontSize: "0.7rem",
               fontWeight: 600,
-              mt: 0.5,
-              '&.Mui-selected': {
-                fontSize: '0.75rem',
+              marginTop: "2px",
+              "&.Mui-selected": {
+                fontSize: "0.72rem",
+                fontWeight: 700,
               },
             },
           },
         }}
       >
-        {destinations.map((dest) => (
-          <BottomNavigationAction
-            key={dest.value}
-            label={dest.label}
-            value={dest.value}
-            icon={dest.icon}
-          />
-        ))}
+        {destinations.map((dest) => {
+          const iconWithBadge =
+            dest.value === "interests" && receivedCount > 0 ? (
+              <Badge
+                badgeContent={receivedCount > 99 ? "99+" : receivedCount}
+                color="error"
+                sx={{
+                  "& .MuiBadge-badge": {
+                    fontSize: "0.65rem",
+                    height: 17,
+                    minWidth: 17,
+                    backgroundColor: SANGAM_TOKENS.sindoorRose,
+                  },
+                }}
+              >
+                {dest.icon}
+              </Badge>
+            ) : (
+              dest.icon
+            );
+
+          return (
+            <BottomNavigationAction
+              key={dest.value}
+              label={dest.label}
+              value={dest.value}
+              icon={iconWithBadge}
+            />
+          );
+        })}
       </BottomNavigation>
     </Paper>
   );

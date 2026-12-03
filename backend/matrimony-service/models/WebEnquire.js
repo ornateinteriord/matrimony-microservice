@@ -25,4 +25,8 @@ const webEnquireSchema = new mongoose.Schema({
   timestamps: true,
 });
 
+webEnquireSchema.index({ email: 1 });
+webEnquireSchema.index({ mobileNumber: 1 });
+webEnquireSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('WebEnquire', webEnquireSchema);

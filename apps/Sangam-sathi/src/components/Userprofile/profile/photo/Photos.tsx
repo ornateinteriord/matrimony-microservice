@@ -21,7 +21,7 @@ import {
   Add as AddIcon,
   Close as CloseIcon,
 } from "@mui/icons-material";
-import toast from "react-hot-toast";
+import { toast } from "react-toastify";
 import axios from "axios";
 import { get } from "../../../api/authHooks";
 import {
@@ -159,7 +159,7 @@ const Photos: React.FC = () => {
     if (failedList.length > 0) {
       setUploadErrors(failedList);
       failedList.forEach((item) => {
-        toast.error(`"${item.fileName}": ${item.reason}`, { duration: 6000 });
+        toast.error(`"${item.fileName}": ${item.reason}`, { autoClose: 6000 });
       });
     }
   };

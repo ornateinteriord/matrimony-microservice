@@ -649,7 +649,7 @@ const Navbar = () => {
             sx={{
               width: 58,
               height: 58,
-              borderRadius: "50%",
+              borderRadius: "16px",
               background: "rgba(255,255,255,0.15)",
               display: "flex",
               alignItems: "center",

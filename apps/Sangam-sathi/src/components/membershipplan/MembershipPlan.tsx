@@ -63,9 +63,10 @@ const MembershipPlans = () => {
       <Box sx={{
         background: '#ffff',
         minHeight: '100vh',
-        py: isMobile ? 5.5 : 6
+        py: isMobile ? 5.5 : 6,
+        overflowX: 'clip',
       }}>
-        <Box width={'100%'} padding={'20px'}>
+        <Box sx={{ width: '100%', p: { xs: 2, sm: 3 }, maxWidth: 1320, mx: 'auto' }}>
           <Typography
             component="h4"
             sx={{
@@ -87,23 +88,20 @@ const MembershipPlans = () => {
           }} />
           <Box
             sx={{
-              display: 'flex',
-              flexDirection: isMobile ? 'column' : 'row',
-              gap: 4,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 2fr)' },
+              gap: { xs: 2.5, md: 3.5 },
               mt: 0,
+              width: '100%',
             }}
           >
             {/* Left Side - Description Container */}
-            <Box
-              sx={{
-                flex: isMobile ? '1 1 100%' : '0 0 33%',
-              }}
-            >
+            <Box sx={{ minWidth: 0 }}>
               <Paper
                 elevation={3}
                 sx={{
-                  mt: isMobile ? 2 : 6,
-                  p: 4,
+                  mt: isMobile ? 2 : { xs: 0, md: 6 },
+                  p: { xs: 2.5, sm: 3.5 },
                   borderRadius: 3,
                   background: 'linear-gradient(145deg, #ffffff, #fdf8ed)',
                   borderLeft: '6px solid #D4AF37',
@@ -153,11 +151,7 @@ const MembershipPlans = () => {
             </Box>
 
             {/* Right Side - Membership Plans */}
-            <Box
-              sx={{
-                flex: isMobile ? '1 1 100%' : '0 0 67%',
-              }}
-            >
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="h4"
                 component="h2"
@@ -175,22 +169,17 @@ const MembershipPlans = () => {
 
               <Box
                 sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 1,
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                  gap: 2.5,
+                  width: '100%',
                 }}
               >
                 {membershipOptions.map((plan, index) => (
-                  <Box
-                    key={index}
-                    sx={{
-                      flex: '1 1 calc(50% - 12px)',
-                      minWidth: isMobile ? '100%' : 'auto',
-                    }}
-                  >
+                  <Box key={index} sx={{ minWidth: 0 }}>
                     <Card
                       sx={{
-                        width: isMobile ? '100%' : '90%',
+                        width: '100%',
                         height: '100%',
                         display: 'flex',
                         flexDirection: 'column',
@@ -395,21 +384,20 @@ const MembershipPlans = () => {
 
             <Box
               sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                gap: isMobile ? 0 : 3,
-                mt: isMobile ? 0 : 4
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+                gap: 2.5,
+                mt: { xs: 2, sm: 4 },
+                width: '100%',
               }}
             >
               {/* Secure Payment */}
               <Box
                 sx={{
-                  flex: '1 1 300px',
                   p: 3,
                   borderRadius: 2,
                   bgcolor: '#fdf8ed',
-                  minWidth: isMobile ? "100%" : 280,
+                  minWidth: 0,
                 }}
               >
                 <Shield sx={{ fontSize: 50, color: "#0B192C", mb: 1 }} />
@@ -424,11 +412,10 @@ const MembershipPlans = () => {
               {/* Verified Profiles */}
               <Box
                 sx={{
-                  flex: '1 1 300px',
                   p: 3,
                   borderRadius: 2,
                   bgcolor: '#fdf8ed',
-                  minWidth: isMobile ? "100%" : 280,
+                  minWidth: 0,
                 }}
               >
                 <VerifiedUser sx={{ fontSize: 50, color: '#0B192C', mb: 2 }} />
@@ -443,11 +430,10 @@ const MembershipPlans = () => {
               {/* Payment Options */}
               <Box
                 sx={{
-                  flex: '1 1 300px',
                   p: 3,
                   borderRadius: 2,
                   bgcolor: '#fdf8ed',
-                  minWidth: isMobile ? "100%" : 280,
+                  minWidth: 0,
                 }}
               >
                 <CreditCard sx={{ fontSize: 50, color: '#0B192C', mb: 2 }} />

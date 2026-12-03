@@ -46,7 +46,7 @@ const EducationPop = ({ userDetails }) => {
   return (
     <Box sx={{ padding: 2, backgroundColor: "#f5f5f5", borderRadius: 2 }}>
       <Stack spacing={2}>
-        <Typography variant="h6" sx={{ fontWeight: "500px" }}>
+        <Typography variant="h6" sx={{ fontWeight: 600 }}>
           Education & Occupation Information
         </Typography>
         <TableContainer sx={{ boxShadow: 3 }} component={Paper}>
@@ -56,7 +56,7 @@ const EducationPop = ({ userDetails }) => {
                 <TableRow key={index}>
                   <TableCell
                     sx={{
-                      fontWeight: "500px",
+                      fontWeight: 600,
                       backgroundColor: "#f9f9f9",
                       width: "40%",
                     }}

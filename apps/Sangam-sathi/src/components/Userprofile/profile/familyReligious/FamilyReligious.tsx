@@ -15,7 +15,7 @@ import {
   MenuItem,
 } from "@mui/material";
 import { Add as AddIcon, DeleteOutline as DeleteIcon } from "@mui/icons-material";
-import toast from "react-hot-toast";
+import { toast } from "react-toastify";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
@@ -108,11 +108,8 @@ const FamilyReligious = ({ render }: any) => {
 
     updateProfile(payload, {
       onSuccess: () => {
-        toast.success("Details updated successfully");
+        render?.();
       },
-      onError: () => {
-        toast.error("Failed to update details");
-      }
     });
   };
 
@@ -181,12 +178,12 @@ const FamilyReligious = ({ render }: any) => {
               startIcon={<AddIcon />}
               onClick={handleAddParent}
               sx={{
-                borderColor: "#0F172A",
-                color: "#0F172A",
+                borderColor: "#0B192C",
+                color: "#0B192C",
                 textTransform: "none",
                 fontWeight: 600,
-                borderRadius: "4px",
-                "&:hover": { borderColor: "#1E293B", backgroundColor: "rgba(15, 23, 42, 0.04)" }
+                borderRadius: "10px",
+                "&:hover": { borderColor: "#1A365D", backgroundColor: "#FAF7F2" }
               }}
             >
               Add Parent / Guardian
@@ -306,15 +303,15 @@ const FamilyReligious = ({ render }: any) => {
           disabled={isUpdating}
           fullWidth={true}
           sx={{ 
-            color: "#475569",
-            borderColor: "#cbd5e1",
+            color: "#1A1625",
+            borderColor: "#EAE2D6",
             maxWidth: { xs: '160px', sm: 180 },
             textTransform: 'none',
             fontWeight: 600,
-            borderRadius: "4px",
+            borderRadius: "10px",
             "&:hover": {
-              backgroundColor: "#f8fafc",
-              borderColor: "#94a3b8"
+              backgroundColor: "#FAF7F2",
+              borderColor: "#0B192C"
             }
           }}
         >
@@ -329,11 +326,11 @@ const FamilyReligious = ({ render }: any) => {
             maxWidth: { xs: '160px', sm: 200 },
             textTransform: 'none', 
             fontWeight: 600,
-            borderRadius: "4px",
-            backgroundColor: "#0F172A",
+            borderRadius: "10px",
+            backgroundColor: "#0B192C",
             color: "#fff",
             "&:hover": {
-              backgroundColor: "#1E293B"
+              backgroundColor: "#1A365D"
             } 
           }}
           startIcon={isUpdating ? <CircularProgress size={20} color="inherit" /> : null}
