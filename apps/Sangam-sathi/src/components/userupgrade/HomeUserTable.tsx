@@ -1,192 +1,119 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  Card,
-  CardContent,
-  Typography,
-  Button,
-  Grid,
-  Box,
-  Container,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import MembershipDialog from "../Userprofile/MembershipDailog/MembershipDailog";
-import PaymentSuccessScanner from "../common/PaymentSuccessScanner";
-// import { membershipOptions } from "../assets/memberShipOptions/MemberShipPlans";
+import { Box, Button, Chip, Paper, Typography } from "@mui/material";
+import { FavoriteRounded, LockOpenOutlined, WorkspacePremium } from "@mui/icons-material";
+import ExplorePremiumSheet from "../common/ExplorePremiumSheet";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
-const HomeUserTable = () => {
-  const [selectedPlan, setSelectedPlan] = useState(null);
-  const [open, setOpen] = useState(false);
-  const [showScanner, setShowScanner] = useState(false);
-  const [currentMembership, ] = useState(null);
-  const theme = useTheme();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
-  const navigate = useNavigate();
+interface HomeUserTableProps {
+  userProfile?: any;
+  receivedCount?: number;
+  receivedProfiles?: any[];
+}
 
-  const handleUpgrade = () => {
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-  };
-  
-  const handlePlanSelection = (plan) => {
-    setSelectedPlan(plan);
-    setOpen(false);
-    setShowScanner(true);
-  };
-  
-  const handleScannerClose = () => {
-    setShowScanner(false);
-    setSelectedPlan(null);
-    navigate("/user/userDashboard");
-  };
+const HomeUserTable = ({
+  userProfile,
+  receivedCount = 0,
+  receivedProfiles = [],
+}: HomeUserTableProps) => {
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
-    <Box sx={{ width: "100%", overflowX: "hidden" }}>
-      <Container
+    <>
+      <Paper
+        elevation={0}
         sx={{
-          mb: 0,
-          mt: 0,
-          px: isSmallScreen ? 1 : 3,
-          maxWidth: isSmallScreen ? "100%" : "lg",
+          width: "100%",
+          p: { xs: 2.25, sm: 3 },
+          borderRadius: "16px",
+          border: `1px solid ${SANGAM_TOKENS.champagneGold}`,
+          background: "linear-gradient(135deg, #FDF3DC 0%, #FAF7F2 60%, #FBE9ED 100%)",
+          display: "flex",
+          flexDirection: { xs: "column", md: "row" },
+          alignItems: { xs: "flex-start", md: "center" },
+          justifyContent: "space-between",
+          gap: 2,
         }}
       >
-        <Box textAlign="center" mb={3}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 0.75 }}>
+            <Chip
+              icon={
+                <WorkspacePremium
+                  sx={{ fontSize: "15px !important", color: `${SANGAM_TOKENS.inkPrimary} !important` }}
+                />
+              }
+              label="FREE TIER"
+              size="small"
+              sx={{
+                backgroundColor: SANGAM_TOKENS.champagneGold,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 800,
+                fontSize: "0.7rem",
+              }}
+            />
+            {receivedCount > 0 && (
+              <Chip
+                icon={
+                  <FavoriteRounded
+                    sx={{ fontSize: "14px !important", color: `${SANGAM_TOKENS.sindoorRose} !important` }}
+                  />
+                }
+                label={`${receivedCount} pending interest${receivedCount === 1 ? "" : "s"} waiting`}
+                size="small"
+                sx={{
+                  backgroundColor: SANGAM_TOKENS.sindoorTint,
+                  color: SANGAM_TOKENS.sindoorRose,
+                  fontWeight: 700,
+                  fontSize: "0.72rem",
+                }}
+              />
+            )}
+          </Box>
+
           <Typography
-            variant="subtitle1"
-            color="textSecondary"
-            mt={1}
-            sx={{ fontSize: isSmallScreen ? "0.9rem" : "1rem" }}
+            variant="h6"
+            sx={{
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontWeight: 700,
+              color: SANGAM_TOKENS.inkPrimary,
+              fontSize: { xs: "1.15rem", sm: "1.35rem" },
+            }}
           >
-            Choose your plan and enjoy <strong>exclusive benefits</strong> tailored for you!
+            Explore Silver &amp; Premium Plans
+          </Typography>
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.88rem", mt: 0.35 }}>
+            Unlock unlimited Express Interest, verified family contacts, and priority visibility starting at ₹999.
           </Typography>
         </Box>
 
-        {currentMembership && (
-          <Box
-            sx={{
-              border: "1px solid black",
-              padding: isSmallScreen ? "8px" : "10px",
-              borderRadius: "10px",
-              background: "black",
-              mb: 3,
-              display: "flex",
-              flexDirection: isSmallScreen ? "column" : "row",
-              alignItems: "center",
-              justifyContent: "space-around",
-              gap: isSmallScreen ? 1 : 0,
-            }}
-          >
-            <Typography
-              variant={isSmallScreen ? "subtitle1" : "h6"}
-              sx={{ fontWeight: "bold", color: "#fff", textAlign: isSmallScreen ? "center" : "left" }}
-            >
-              Current Plan: <span style={{ color: "#fff" }}>{currentMembership.type}</span>
-            </Typography>
-            <Typography
-              variant={isSmallScreen ? "subtitle1" : "h6"}
-              sx={{ color: "#fff", fontWeight: "bold", textAlign: isSmallScreen ? "center" : "left" }}
-            >
-              Price: {currentMembership.price}
-            </Typography>
-            <Button
-              variant="outlined"
-              sx={{
-                fontSize: isSmallScreen ? "14px" : "16px",
-                fontWeight: "bold",
-                background: "red",
-                color: "#fff",
-                textTransform: "capitalize",
-                border: "none",
-                width: isSmallScreen ? "100%" : "auto",
-                mt: isSmallScreen ? 1 : 0,
-              }}
-            >
-              Remove Membership
-            </Button>
-          </Box>
-        )}
+        <Button
+          variant="contained"
+          startIcon={<LockOpenOutlined />}
+          onClick={() => setSheetOpen(true)}
+          sx={{
+            minHeight: 46,
+            px: 3,
+            borderRadius: "12px",
+            backgroundColor: SANGAM_TOKENS.midnightInk,
+            color: "#FFFFFF",
+            fontWeight: 700,
+            whiteSpace: "nowrap",
+            width: { xs: "100%", md: "auto" },
+            "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+          }}
+        >
+          Explore Premium
+        </Button>
+      </Paper>
 
-        <Grid container justifyContent="center">
-          <Grid
-            item
-            xs={12}
-            sm={6}
-            md={4}
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              maxWidth: isSmallScreen ? "100%" : "400px",
-            }}
-          >
-            <Card
-              sx={{
-                p: 0,
-                textAlign: "center",
-                boxShadow: 6,
-                borderRadius: 3,
-                position: "relative",
-                overflow: "hidden",
-                background: "linear-gradient(135deg,rgb(235, 247, 101) 0%,rgb(136, 126, 8) 100%)",
-                color: "#fff",
-                width: isSmallScreen ? "300px" : "500px",
-                marginBottom: "15px",
-              }}
-            >
-              <CardContent sx={{ p: isSmallScreen ? 2 : 3 }}>
-                <Typography
-                  variant={isSmallScreen ? "h6" : "h5"}
-                  fontWeight={700}
-                  sx={{ fontSize: isSmallScreen ? "1.25rem" : "1.5rem", color: '#000' }}
-                >
-                  Upgrade Your Membership
-                </Typography>
-                <Typography
-                  variant={isSmallScreen ? "subtitle1" : "h6"}
-                  sx={{ mt: 1, opacity: 0.9, color: '#000' }}
-                >
-                  Unlock premium features
-                </Typography>
-                <Button
-                  variant="contained"
-                  sx={{
-                    mt: 2,
-                    backgroundColor: "#fff",
-                    color: "#333",
-                    fontWeight: "bold",
-                    borderRadius: "20px",
-                    textTransform: "capitalize",
-                    fontSize: isSmallScreen ? "0.875rem" : "1rem",
-                    padding: isSmallScreen ? "6px 16px" : "8px 22px",
-                    "&:hover": { backgroundColor: "#eee" },
-                  }}
-                  onClick={handleUpgrade}
-                >
-                  Upgrade Now
-                </Button>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      </Container>
-
-      <MembershipDialog
-        open={open}
-        onClose={handleClose}
-        onSelectPlan={handlePlanSelection}
+      <ExplorePremiumSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        userProfile={userProfile}
+        receivedCount={receivedCount}
+        receivedProfiles={receivedProfiles}
       />
-      
-      {/* Payment Success Scanner Dialog */}
-      <PaymentSuccessScanner
-        open={showScanner}
-        onClose={handleScannerClose}
-        userType={selectedPlan?.name || selectedPlan?.originalName || selectedPlan?.type || ""}
-        buttonText="Submit"
-      />
-    </Box>
+    </>
   );
 };
 

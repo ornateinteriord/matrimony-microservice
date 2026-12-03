@@ -96,7 +96,7 @@ const Members = () => {
             speed={1000}
             navigation={{
               nextEl: ".swiper-button-next",
-              prevEl: ".swiper-button-pre",
+              prevEl: ".swiper-button-prev",
             }}
             loop
           >
@@ -127,15 +127,32 @@ const Members = () => {
                       boxShadow: '0 15px 35px rgba(11, 25, 44, 0.15)',
                     }}
                   >
-                    {/* Full Bleed Avatar / Background */}
-                    <Box sx={{
-                      width: '100%', height: '100%', position: 'absolute', top: 0, left: 0,
-                      background: 'linear-gradient(135deg, #1A365D, #0B192C)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      color: 'rgba(255,255,255,0.1)', fontSize: '8rem', fontWeight: 'bold'
-                    }}>
-                      {member.name ? member.name.charAt(0).toUpperCase() : '?'}
-                    </Box>
+                    {/* Full Bleed Photo / Monogram Fallback */}
+                    {member.image || member.images?.[0] ? (
+                      <Box
+                        component="img"
+                        src={member.image || member.images?.[0]}
+                        alt={member.name || "Member"}
+                        sx={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                        }}
+                      />
+                    ) : (
+                      <Box sx={{
+                        width: '100%', height: '100%', position: 'absolute', top: 0, left: 0,
+                        background: 'linear-gradient(135deg, #1A365D, #0B192C)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: 'rgba(212, 175, 55, 0.25)', fontSize: '8rem', fontWeight: 'bold',
+                        fontFamily: "'Playfair Display', Georgia, serif",
+                      }}>
+                        {member.name ? member.name.charAt(0).toUpperCase() : '?'}
+                      </Box>
+                    )}
 
                     {/* Gradient Overlay for Text Readability */}
                     <Box sx={{

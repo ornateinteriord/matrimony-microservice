@@ -73,43 +73,36 @@ const getReceivedInterests = asyncHandler(async (req, res) => {
       });
     }
     const { page, pageSize } = getPaginationParams(req);
-    const pendingInterests = await Interest.find({
-      recipient,
-      status: "pending",
-    });
-
-    const totalRecords = pendingInterests.length;
-
-    const paginatedInterests = pendingInterests.slice(
-      page * pageSize,
-      (page + 1) * pageSize
-    );
-
+    const interestQuery = { recipient, status: "pending" };
+    const [totalRecords, paginatedInterests] = await Promise.all([
+      Interest.countDocuments(interestQuery),
+      Interest.find(interestQuery)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(page * pageSize)
+        .limit(pageSize)
+        .lean(),
+    ]);
 
     const senderIds = paginatedInterests.map((i) => i.sender);
-
-
     const excludeFields = recipientRole === "FreeUser" ? "-mobile_no -email_id" : "";
+    const casteFilter = getCasteFilter(req);
 
-
-    let senderProfiles = await Profile.find({
-      registration_no: { $in: senderIds },
-      caste: getCasteFilter(req)
-    }).select(excludeFields);
-
+    let senderProfiles = senderIds.length > 0
+      ? await Profile.find({
+          registration_no: { $in: senderIds },
+          ...(casteFilter ? { caste: casteFilter } : {}),
+        })
+          .select(excludeFields)
+          .lean()
+      : [];
 
     senderProfiles = await processUserImages(senderProfiles, loggedInUserId, recipientRole);
+    const senderProfileMap = new Map(senderProfiles.map((p) => [p.registration_no, p]));
 
-    const populatedInterests = paginatedInterests.map((interest) => {
-      const senderProfile = senderProfiles.find(
-        (p) => p.registration_no === interest.sender
-      );
-
-      return {
-        ...interest.toObject(),
-        sender: senderProfile || null,
-      };
-    });
+    const populatedInterests = paginatedInterests.map((interest) => ({
+      ...interest,
+      sender: senderProfileMap.get(interest.sender) || null,
+    }));
 
     return res.status(200).json({
       success: true,
@@ -138,40 +131,36 @@ const getSentInterests = asyncHandler(async (req, res) => {
     }
 
     const { page, pageSize } = getPaginationParams(req);
+    const interestQuery = { sender, status: "pending" };
+    const [totalRecords, paginatedInterests] = await Promise.all([
+      Interest.countDocuments(interestQuery),
+      Interest.find(interestQuery)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(page * pageSize)
+        .limit(pageSize)
+        .lean(),
+    ]);
 
-    const sentInterests = await Interest.find({
-      sender,
-      status: "pending",
-    });
-
-    const totalRecords = sentInterests.length;
-
-    const paginatedInterests = sentInterests.slice(
-      page * pageSize,
-      (page + 1) * pageSize
-    );
     const recipientIds = paginatedInterests.map((i) => i.recipient);
-
     const excludeFields = senderRole === "FreeUser" ? "-mobile_no -email_id" : "";
+    const casteFilter = getCasteFilter(req);
 
-    let recipientProfiles = await Profile.find({
-      registration_no: { $in: recipientIds },
-      caste: getCasteFilter(req)
-    }).select(excludeFields);
+    let recipientProfiles = recipientIds.length > 0
+      ? await Profile.find({
+          registration_no: { $in: recipientIds },
+          ...(casteFilter ? { caste: casteFilter } : {}),
+        })
+          .select(excludeFields)
+          .lean()
+      : [];
 
     recipientProfiles = await processUserImages(recipientProfiles, loggedInUserId, senderRole);
+    const recipientProfileMap = new Map(recipientProfiles.map((p) => [p.registration_no, p]));
 
-
-    const populatedInterests = paginatedInterests.map((interest) => {
-      const recipientProfile = recipientProfiles.find(
-        (p) => p.registration_no === interest.recipient
-      );
-
-      return {
-        ...interest.toObject(),
-        recipientdata: recipientProfile || null,
-      };
-    });
+    const populatedInterests = paginatedInterests.map((interest) => ({
+      ...interest,
+      recipientdata: recipientProfileMap.get(interest.recipient) || null,
+    }));
 
     return res.status(200).json({
       success: true,
@@ -269,7 +258,7 @@ const getInterestStatus = asyncHandler(async (req, res) => {
       { sender, recipient },
       { sender: recipient, recipient: sender }
     ]
-  }).populate('sender recipient');
+  }).lean();
 
 
 
@@ -338,36 +327,34 @@ const getAcceptedInterests = asyncHandler(async (req, res) => {
     }
 
     const { page, pageSize } = getPaginationParams(req);
-
-    const acceptedInterests = await Interest.find({
-      recipient,
-      status: "accepted"
-    });
-
-    const totalRecords = acceptedInterests.length;
-    const paginatedInterests = acceptedInterests.slice(page * pageSize, (page + 1) * pageSize);
+    const interestQuery = { recipient, status: "accepted" };
+    const [totalRecords, paginatedInterests] = await Promise.all([
+      Interest.countDocuments(interestQuery),
+      Interest.find(interestQuery)
+        .sort({ updatedAt: -1, _id: -1 })
+        .skip(page * pageSize)
+        .limit(pageSize)
+        .lean(),
+    ]);
 
     const senderRegistrationNos = paginatedInterests.map(i => i.sender);
-
     const excludeFields = recipientRole === 'FreeUser' ? '-mobile_no -email_id' : '';
-    let senderProfiles = await Profile.find({
-      registration_no: { $in: senderRegistrationNos },
-      caste: getCasteFilter(req)
-    }).select(excludeFields);
+    const casteFilter = getCasteFilter(req);
+
+    let senderProfiles = senderRegistrationNos.length > 0
+      ? await Profile.find({
+          registration_no: { $in: senderRegistrationNos },
+          ...(casteFilter ? { caste: casteFilter } : {}),
+        }).select(excludeFields).lean()
+      : [];
 
     senderProfiles = await processUserImages(senderProfiles, loggedInUserId, recipientRole);
+    const senderProfileMap = new Map(senderProfiles.map(p => [p.registration_no, p]));
 
-
-    const populatedInterests = paginatedInterests.map(interest => {
-      const senderProfile = senderProfiles.find(
-        profile => profile.registration_no === interest.sender
-      );
-
-      return {
-        ...interest.toObject(),
-        sender: senderProfile || null,
-      };
-    });
+    const populatedInterests = paginatedInterests.map(interest => ({
+      ...interest,
+      sender: senderProfileMap.get(interest.sender) || null,
+    }));
 
     return res.status(200).json({
       success: true,
@@ -438,55 +425,48 @@ const getAcceptedConnections = asyncHandler(async (req, res) => {
       });
     }
 
-    // Get pagination parameters
     const { page, pageSize } = getPaginationParams(req);
     const skip = page * pageSize;
 
-    // First get total count of accepted connections
-    const totalRecords = await Interest.countDocuments({
+    const connQuery = {
       $or: [
         { sender: userId, status: 'accepted' },
         { recipient: userId, status: 'accepted' }
       ]
-    });
+    };
 
-    // Get paginated connections
-    const acceptedConnections = await Interest.find({
-      $or: [
-        { sender: userId, status: 'accepted' },
-        { recipient: userId, status: 'accepted' }
-      ]
-    })
-      .sort({ updatedAt: -1 }) // Newest first
-      .skip(skip)
-      .limit(pageSize);
+    const [totalRecords, acceptedConnections] = await Promise.all([
+      Interest.countDocuments(connQuery),
+      Interest.find(connQuery)
+        .sort({ updatedAt: -1 })
+        .skip(skip)
+        .limit(pageSize)
+        .lean(),
+    ]);
 
-    // Get all needed profile IDs in one go
     const profileIds = acceptedConnections.map(conn =>
       conn.sender === userId ? conn.recipient : conn.sender
     );
 
-    // Fetch profiles with role-based field exclusion
     const excludeFields = userRole === 'FreeUser' ? '-mobile_no -email_id' : '';
-    let profiles = await Profile.find({
-      registration_no: { $in: profileIds },
-      caste: getCasteFilter(req)
-    }).select(excludeFields);
+    const casteFilter = getCasteFilter(req);
+    let profiles = profileIds.length > 0
+      ? await Profile.find({
+          registration_no: { $in: profileIds },
+          ...(casteFilter ? { caste: casteFilter } : {}),
+        }).select(excludeFields).lean()
+      : [];
 
-    // Process images
     profiles = await processUserImages(profiles, req.user.ref_no, userRole);
+    const profileMap = new Map(profiles.map(p => [p.registration_no, p]));
 
-    // Map connections with profile data
     const connections = acceptedConnections.map(connection => {
       const isSender = connection.sender === userId;
       const otherUserId = isSender ? connection.recipient : connection.sender;
-      const otherUserProfile = profiles.find(profile =>
-        profile.registration_no === otherUserId
-      );
 
       return {
-        ...connection.toObject(),
-        profile: otherUserProfile || null,
+        ...connection,
+        profile: profileMap.get(otherUserId) || null,
         direction: isSender ? 'sent' : 'received',
         connectionDate: connection.updatedAt
       };

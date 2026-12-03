@@ -13,7 +13,7 @@ import {
   useUpdateProfile
 } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
-import toast from "react-hot-toast";
+import { toast } from "react-toastify";
 import rawJsonData from "../eduction/jsondata/data.json";
 import { LoadingComponent } from "../../../../App";
 import CustomAutocomplete from "../../../Autocomplete/CustomAutocomplete";
@@ -68,8 +68,7 @@ const Education = ({ render }: any) => {
 
   const handleSave = () => {
     updateProfile(formData, {
-      onSuccess: () => toast.success("Profile updated successfully!"),
-      onError: () => toast.error("Failed to update profile.")
+      onSuccess: () => render?.(),
     });
   };
 
@@ -165,11 +164,12 @@ const Education = ({ render }: any) => {
                 onClick={handleClear}
                 variant="outlined"
                 sx={{
-                  color: "black",
-                  border:'1px solid #0B192C',
+                  color: "#1A1625",
+                  border:'1px solid #EAE2D6',
                   backgroundColor: "#fff",
-                  textTransform: "capitalize",
-                  "&:hover": { backgroundColor: "#fff" },
+                  textTransform: "none",
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: "#FAF7F2", borderColor: "#0B192C" },
                   width: isMobile ? '100%' : '130px'
                 }}
               >
@@ -181,8 +181,9 @@ const Education = ({ render }: any) => {
                 disabled={isUpdating}
                 sx={{
                   backgroundColor: "#0B192C",
-                  textTransform: "capitalize",
-                  "&:hover": { backgroundColor: "#0B192C" },
+                  textTransform: "none",
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: "#1A365D" },
                   width: isMobile ? '100%' : '130px'
                 }}
               >

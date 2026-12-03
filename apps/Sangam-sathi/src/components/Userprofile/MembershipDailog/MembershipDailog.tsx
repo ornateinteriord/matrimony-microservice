@@ -1,44 +1,93 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Typography,
-  IconButton,
-  Button,
+  Alert,
   Box,
+  Button,
   Card,
   CardContent,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
+  IconButton,
+  InputAdornment,
   List,
   ListItem,
+  TextField,
+  Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
 import { AiOutlineClose } from "react-icons/ai";
-import { CheckCircle } from "@mui/icons-material";
-import { membershipOptions } from "../../../assets/memberShipOptions/MemberShipPlans";
+import { CheckCircle, LocalOfferOutlined } from "@mui/icons-material";
+import {
+  computePromoPrice,
+  getMembershipPlans,
+  MembershipPlanItem,
+  PROMO_DISCOUNT_AMOUNT,
+} from "../../../utils/membership";
+import { useCheckPromoCode } from "../../api/User";
+import { useBackDismiss } from "../../../hooks/usePlatformShell";
+import { SANGAM_TOKENS } from "../../../theme/theme";
 import PaymentSuccessScanner from "../../common/PaymentSuccessScanner";
 
 const MembershipDialog = ({
   open,
   onClose,
   onSelectPlan,
-  selectedPlan,
   onConfirm,
 }: any) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const [internalScannerOpen, setInternalScannerOpen] = useState(false);
-  const [internalPlan, setInternalPlan] = useState<any>(null);
+  const plans = useMemo(() => getMembershipPlans(), []);
 
-  const handlePlanClick = (plan: any) => {
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    discount: number;
+  } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [internalScannerOpen, setInternalScannerOpen] = useState(false);
+  const [internalPlan, setInternalPlan] = useState<MembershipPlanItem | null>(null);
+  const [internalAmount, setInternalAmount] = useState<number | undefined>(undefined);
+
+  const { mutate: checkPromo, isPending: isCheckingPromo } = useCheckPromoCode();
+
+  useBackDismiss(Boolean(open && !internalScannerOpen), () => onClose?.());
+
+  const handleApplyPromo = () => {
+    const trimmed = promoCode.trim().toUpperCase();
+    if (!trimmed) return;
+    setPromoError(null);
+    checkPromo(trimmed, {
+      onSuccess: (res) => {
+        if (res?.success && res?.data?.isValid !== false) {
+          setAppliedPromo({
+            code: res?.data?.code || res?.data?.promocode || trimmed,
+            discount: Number(res?.data?.discount) || PROMO_DISCOUNT_AMOUNT,
+          });
+        } else {
+          setAppliedPromo(null);
+          setPromoError(res?.message || "Invalid promo code.");
+        }
+      },
+      onError: (err: any) => {
+        setAppliedPromo(null);
+        setPromoError(err?.response?.data?.message || "Invalid promo code.");
+      },
+    });
+  };
+
+  const handlePlanClick = (plan: MembershipPlanItem, finalAmount: number) => {
     if (onSelectPlan) {
-      onSelectPlan(plan);
+      onSelectPlan({ ...plan, amount: finalAmount, finalAmount });
       return;
     }
     setInternalPlan(plan);
+    setInternalAmount(finalAmount);
     setInternalScannerOpen(true);
     if (onClose) onClose();
   };
@@ -46,216 +95,231 @@ const MembershipDialog = ({
   const handleInternalScannerClose = () => {
     setInternalScannerOpen(false);
     setInternalPlan(null);
+    setInternalAmount(undefined);
     if (onConfirm) onConfirm();
   };
 
   return (
     <>
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="md"
-      fullWidth
-      fullScreen={isMobile}
-    >
-      <DialogTitle
-        sx={{
-          fontSize: isMobile ? "1.25rem" : "1.5rem",
-          fontWeight: 700,
-          textAlign: "center",
-          p: isMobile ? 2 : 3,
+      <Dialog
+        open={Boolean(open)}
+        onClose={onClose}
+        maxWidth="md"
+        fullWidth
+        fullScreen={isMobile}
+        PaperProps={{
+          sx: {
+            borderRadius: isMobile ? 0 : "16px",
+            backgroundColor: SANGAM_TOKENS.parchment,
+          },
         }}
       >
-        Membership Plans
-        <IconButton
+        <DialogTitle
           sx={{
-            position: "absolute",
-            right: isMobile ? 8 : 15,
-            top: isMobile ? 8 : 15,
+            fontFamily: "'Playfair Display', Georgia, serif",
+            fontSize: isMobile ? "1.25rem" : "1.5rem",
+            fontWeight: 700,
+            textAlign: "center",
+            p: isMobile ? 2 : 2.5,
+            backgroundColor: SANGAM_TOKENS.card,
+            borderBottom: `1px solid ${SANGAM_TOKENS.sandBorder}`,
           }}
-          onClick={onClose}
         >
-          <AiOutlineClose size={isMobile ? 20 : 24} />
-        </IconButton>
-      </DialogTitle>
+          Membership Plans
+          <IconButton
+            sx={{ position: "absolute", right: isMobile ? 8 : 14, top: isMobile ? 10 : 14 }}
+            onClick={onClose}
+            aria-label="Close membership dialog"
+          >
+            <AiOutlineClose size={isMobile ? 20 : 22} />
+          </IconButton>
+        </DialogTitle>
 
-      <DialogContent dividers sx={{ p: isMobile ? 2 : 1.5 }}>
-        <Typography
-          variant="h5"
-          component="h2"
-          sx={{
-            textAlign: isMobile ? "center" : "left",
-            mb: 1,
-            fontWeight: 600,
-            color: theme.palette.text.secondary,
-            textTransform: "capitalize",
-          }}
-        >
-          Choose the best plan for you
-        </Typography>
+        <DialogContent sx={{ p: isMobile ? 2 : 3 }}>
+          <Typography
+            variant="h6"
+            sx={{
+              textAlign: isMobile ? "center" : "left",
+              mb: 2,
+              fontWeight: 700,
+              color: SANGAM_TOKENS.inkPrimary,
+            }}
+          >
+            Choose the best plan for your family search
+          </Typography>
 
-        <Box
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 2,
-            justifyContent: isMobile ? "center" : "flex-start",
-          }}
-        >
-          {membershipOptions.map((plan, index) => (
-            <Box
-              key={index}
-              sx={{
-                flex: "1 1 calc(50% - 16px)",
-                minWidth: isMobile ? "100%" : "auto",
-              }}
-            >
-              <Card
-                sx={{
-                  width: "100%",
-                  height: "100%",
-                  display: "flex",
-                  flexDirection: "column",
-                  boxShadow: 4,
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    transform: "translateY(-5px)",
-                    boxShadow: 8,
-                  },
-                  background: plan.gradient,
-                  color: "white",
-                  borderRadius: 3,
-                  overflow: "hidden",
-                  position: "relative",
-                  "&:before": {
-                    content: '""',
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: 4,
-                    background: "rgba(255,255,255,0.3)",
-                  },
+          {/* Promo Code */}
+          <Box
+            sx={{
+              p: 1.5,
+              mb: 2.5,
+              borderRadius: "12px",
+              backgroundColor: SANGAM_TOKENS.card,
+              border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+            }}
+          >
+            <Box sx={{ display: "flex", gap: 1, flexDirection: { xs: "column", sm: "row" } }}>
+              <TextField
+                size="small"
+                fullWidth
+                placeholder="Promocode (save ₹100)"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <LocalOfferOutlined fontSize="small" />
+                    </InputAdornment>
+                  ),
                 }}
+              />
+              <Button
+                variant="outlined"
+                onClick={handleApplyPromo}
+                disabled={isCheckingPromo || !promoCode.trim()}
+                sx={{ minWidth: { sm: 120 } }}
               >
-                <CardContent sx={{ position: "relative", zIndex: 1 }}>
-                  <Box
-                    sx={{
-                      position: "absolute",
-                      top: isMobile ? 55 : 16,
-                      right: 16,
-                      bgcolor: "rgba(255,255,255,0.2)",
-                      px: 1.5,
-                      py: 0.5,
-                      borderRadius: 1,
-                      fontSize: "0.75rem",
-                      fontWeight: 700,
-                   
-                    }}
-                  >
-                    {plan.discount}
-                  </Box>
-
-                  <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
-                    {plan.name}
-                  </Typography>
-
-                  <Box sx={{ display: "flex", alignItems: "baseline", mb: 2 }}>
-                    <Typography variant="h4" sx={{ fontWeight: 800, mr: 2 }}>
-                      {plan.discountedPrice}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        textDecoration: "line-through",
-                        opacity: 0.8,
-                           color:'#fff'
-                      }}
-                    >
-                      {plan.originalPrice}
-                    </Typography>
-                  </Box>
-
-                  <Divider sx={{ my: 2, bgcolor: "rgba(255,255,255,0.3)", height:'1px' }} />
-
-                  <List dense>
-                    {plan.features.map((feature, i) => (
-                      <ListItem key={i} sx={{ px: 0, py: 0.5 }}>
-                        <CheckCircle sx={{ fontSize: 18, mr: 1.5 }} />
-                     <Typography variant="body2" sx={{color:'#fff'}}>{feature}</Typography>
-                      </ListItem>
-                    ))}
-                  </List>
-
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                    Validity: {plan.duration}
-                  </Typography>
-
-                  <Button
-                    variant="contained"
-                    fullWidth
-                    size="large"
-                    sx={{
-                      bgcolor: "white",
-                      color: plan.color,
-                      "&:hover": {
-                        bgcolor: "rgba(255,255,255,0.9)",
-                      },
-                      py: 1.5,
-                      fontWeight: 700,
-                      borderRadius: 2,
-                      boxShadow: 2,
-                    }}
-                    onClick={() => handlePlanClick(plan)}
-                  >
-                    Get Started
-                  </Button>
-
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      mt: 2,
-                      textAlign: "center",
-                      opacity: 0.8,
-                      color:'#fff'
-                    }}
-                  >
-                    Have Promocode? Get ₹100 discount
-                  </Typography>
-                </CardContent>
-              </Card>
+                {isCheckingPromo ? <CircularProgress size={18} /> : "Apply"}
+              </Button>
             </Box>
-          ))}
-        </Box>
-      </DialogContent>
+            {appliedPromo && (
+              <Alert severity="success" sx={{ mt: 1, py: 0 }}>
+                Promo <strong>{appliedPromo.code}</strong> applied (-₹{appliedPromo.discount})
+              </Alert>
+            )}
+            {promoError && (
+              <Alert severity="error" sx={{ mt: 1, py: 0 }}>
+                {promoError}
+              </Alert>
+            )}
+          </Box>
 
-      <DialogActions sx={{ justifyContent: "center", p: 2 }}>
-  <Button
-    variant="outlined"
-    onClick={onClose}
-    sx={{
-      color: "#333",
-      borderColor: "#ccc",
-      fontWeight: "bold",
-      textTransform: "capitalize",
-      "&:hover": {
-        backgroundColor: "rgba(0, 0, 0, 0.08)", 
-        borderColor: "#bbb",
-      },
-    }}
-  >
-    Cancel
-  </Button>
-      </DialogActions>
-    </Dialog>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              gap: 2,
+            }}
+          >
+            {plans.map((plan) => {
+              const pricing = computePromoPrice(
+                plan.baseAmount,
+                Boolean(appliedPromo),
+                appliedPromo?.discount ?? PROMO_DISCOUNT_AMOUNT
+              );
+              const isRec = plan.recommended;
 
-    <PaymentSuccessScanner
-      open={internalScannerOpen}
-      onClose={handleInternalScannerClose}
-      onSubmitSuccess={handleInternalScannerClose}
-      userType={internalPlan?.name || "Premium Plan"}
-      buttonText="Submit"
-    />
+              return (
+                <Card
+                  key={plan.id}
+                  sx={{
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    background: isRec
+                      ? "linear-gradient(155deg, #0B192C 0%, #1A365D 100%)"
+                      : SANGAM_TOKENS.card,
+                    color: isRec ? "#FFFFFF" : SANGAM_TOKENS.inkPrimary,
+                    border: isRec
+                      ? `2px solid ${SANGAM_TOKENS.champagneGold}`
+                      : `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                    borderRadius: "16px",
+                  }}
+                >
+                  <CardContent sx={{ flex: 1, display: "flex", flexDirection: "column", p: 2.5 }}>
+                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: isRec ? "#fff" : SANGAM_TOKENS.midnightInk }}>
+                        {plan.name}
+                      </Typography>
+                      <Chip
+                        label={plan.discountLabel}
+                        size="small"
+                        sx={{
+                          backgroundColor: SANGAM_TOKENS.champagneGold,
+                          color: SANGAM_TOKENS.inkPrimary,
+                          fontWeight: 700,
+                        }}
+                      />
+                    </Box>
+
+                    <Box sx={{ display: "flex", alignItems: "baseline", mb: 1.5, gap: 1 }}>
+                      <Typography variant="h4" className="ss-tabular" sx={{ fontWeight: 800, color: isRec ? SANGAM_TOKENS.champagneGold : SANGAM_TOKENS.midnightInk }}>
+                        ₹{pricing.finalAmount}
+                      </Typography>
+                      <Typography variant="body2" sx={{ textDecoration: "line-through", opacity: 0.7 }}>
+                        {plan.originalPriceLabel}
+                      </Typography>
+                      <Typography variant="body2" sx={{ opacity: 0.85 }}>
+                        / {plan.duration}
+                      </Typography>
+                    </Box>
+
+                    <Divider sx={{ my: 1.5, borderColor: isRec ? "rgba(255,255,255,0.16)" : SANGAM_TOKENS.sandBorder }} />
+
+                    <List dense sx={{ flex: 1, mb: 2 }}>
+                      {plan.features.map((feature, i) => (
+                        <ListItem key={i} sx={{ px: 0, py: 0.4 }}>
+                          <CheckCircle
+                            sx={{
+                              fontSize: 17,
+                              mr: 1.25,
+                              color: isRec ? SANGAM_TOKENS.champagneGold : SANGAM_TOKENS.tulsiJade,
+                            }}
+                          />
+                          <Typography variant="body2" sx={{ color: isRec ? "#F8FAFC" : SANGAM_TOKENS.inkPrimary }}>
+                            {feature}
+                          </Typography>
+                        </ListItem>
+                      ))}
+                    </List>
+
+                    <Button
+                      variant="contained"
+                      fullWidth
+                      size="large"
+                      sx={{
+                        bgcolor: isRec ? SANGAM_TOKENS.champagneGold : SANGAM_TOKENS.midnightInk,
+                        color: isRec ? SANGAM_TOKENS.inkPrimary : "#FFFFFF",
+                        "&:hover": {
+                          bgcolor: isRec ? "#C49B26" : SANGAM_TOKENS.midnightLight,
+                        },
+                        fontWeight: 700,
+                        borderRadius: "10px",
+                      }}
+                      onClick={() => handlePlanClick(plan, pricing.finalAmount)}
+                    >
+                      Get Started — ₹{pricing.finalAmount}
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </Box>
+        </DialogContent>
+
+        <DialogActions
+          sx={{
+            justifyContent: "center",
+            p: 2,
+            pb: { xs: "calc(16px + env(safe-area-inset-bottom, 0px))", sm: 2 },
+            backgroundColor: SANGAM_TOKENS.card,
+            borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          }}
+        >
+          <Button variant="outlined" onClick={onClose} sx={{ minWidth: 140 }}>
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <PaymentSuccessScanner
+        open={internalScannerOpen}
+        onClose={handleInternalScannerClose}
+        onSubmitSuccess={handleInternalScannerClose}
+        userType={internalPlan?.name || "PREMIUM MEMBERSHIP"}
+        amount={internalAmount}
+        buttonText="Submit Confirmation"
+      />
     </>
   );
 };

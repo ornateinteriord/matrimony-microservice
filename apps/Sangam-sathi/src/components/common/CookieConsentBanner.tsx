@@ -43,7 +43,7 @@ export const CookieConsentBanner: React.FC = () => {
       elevation={12}
       sx={{
         position: 'fixed',
-        bottom: { xs: 70, md: 24 }, // account for mobile bottom nav
+        bottom: { xs: 'calc(84px + env(safe-area-inset-bottom, 0px))', md: 24 }, // account for mobile bottom nav + safe area
         left: { xs: 12, md: 24 },
         right: { xs: 12, md: 'auto' },
         maxWidth: { md: 480 },

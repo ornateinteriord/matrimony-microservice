@@ -29,7 +29,7 @@ import ScrollToTop from './components/common/scrollToTop';
 import NotFoundPage from './components/notFound/NotFoundPage';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import CookieConsentBanner from './components/common/CookieConsentBanner';
-import royalTheme from './theme/theme';
+import sangamTheme from './theme/theme';
 
 // Legal and Compliance pages
 const PrivacyPolicy = lazy(() => import('./components/legal/PrivacyPolicy'));
@@ -102,7 +102,7 @@ export const LoadingComponent = () => {
         size={44}
         thickness={3.6}
         sx={{
-          color: "#0F172A",
+          color: "#0B192C",
         }}
       />
     </Box>
@@ -111,14 +111,14 @@ export const LoadingComponent = () => {
 
 const App = () => {
   return (
-    <ThemeProvider theme={royalTheme}>
+    <ThemeProvider theme={sangamTheme}>
       <CssBaseline />
       <ProfileProvider>
         <QueryClientProvider client={queryClient}>
           <Suspense fallback={<LoadingComponent />}>
             <Router>
               <ScrollToTop />
-              <div className="app-wrapper" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+              <div className="app-wrapper" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', backgroundColor: '#FAF7F2' }}>
                 <ErrorBoundary>
                   <Routes>
                     {/* Public Routes */}

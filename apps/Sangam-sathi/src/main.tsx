@@ -1,7 +1,9 @@
-import React, { StrictMode } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ThemeProvider, CssBaseline } from "@mui/material";
-import royalTheme from "./theme/theme";
+import "@fontsource/outfit/400.css";
+import "@fontsource/outfit/500.css";
+import "@fontsource/outfit/600.css";
+import "@fontsource/outfit/700.css";
 import App from "./App";
 import "./index.css";
 
@@ -10,10 +12,7 @@ const rootElement = document.getElementById("root");
 if (rootElement) {
   createRoot(rootElement).render(
     <StrictMode>
-      <ThemeProvider theme={royalTheme}>
-        <CssBaseline />
-        <App />
-      </ThemeProvider>
+      <App />
     </StrictMode>
   );
 } else {

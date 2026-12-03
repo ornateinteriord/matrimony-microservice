@@ -174,6 +174,7 @@ ProfileSchema.index({ refered_by: 1 });
 ProfileSchema.index({ caste: 1 });
 ProfileSchema.index({ gender: 1, age: 1 });
 ProfileSchema.index({ registration_no: 1, gender: 1 });
+ProfileSchema.index({ registration_no: 1, caste: 1 });
 ProfileSchema.index({ age: 1 });
 ProfileSchema.index({ height: 1 });
 

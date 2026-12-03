@@ -38,6 +38,10 @@ const PromoterTransactionSchema = new mongoose.Schema(
 );
 
 PromoterTransactionSchema.index({ promocode: 1 });
+PromoterTransactionSchema.index({ transaction_no: 1 });
+PromoterTransactionSchema.index({ promoter_id: 1 });
+PromoterTransactionSchema.index({ referal_by: 1 });
+PromoterTransactionSchema.index({ status: 1, _id: -1 });
 
 const PromoterTransactionModel = mongoose.model(
   "promoters_transaction_tbl",

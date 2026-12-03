@@ -60,6 +60,9 @@ const PromoterEarningsSchema = new mongoose.Schema({
 PromoterEarningsSchema.index({ referal_by: 1 });
 PromoterEarningsSchema.index({ ref_no: 1 });
 PromoterEarningsSchema.index({ status: 1 });
+PromoterEarningsSchema.index({ referal_by: 1, transaction_date: -1 });
+PromoterEarningsSchema.index({ refered_by: 1, transaction_date: -1 });
+PromoterEarningsSchema.index({ transaction_no: 1 });
 
 const PromotersEarningsModel = mongoose.model(
   "promoters_earnings_tbl",

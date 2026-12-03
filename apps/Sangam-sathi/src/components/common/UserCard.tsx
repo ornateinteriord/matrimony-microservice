@@ -1,23 +1,40 @@
 import React from "react";
 import {
-  Avatar,
   Box,
   Button,
   Card,
   CardContent,
   Chip,
-  Divider,
+  IconButton,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import { FaBriefcase, FaMapMarkerAlt } from "react-icons/fa";
-import { calculateAge, isSilverOrPremiumUser } from "../../utils/common";
+import {
+  Bookmark,
+  BookmarkBorder,
+  Close as CloseIcon,
+  FavoriteRounded,
+  LocationOnOutlined,
+  Verified as VerifiedIcon,
+  WorkOutline,
+} from "@mui/icons-material";
+import { isSilverOrPremiumUser } from "../../utils/common";
+import { computeCompatibility } from "../../utils/compatibility";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
 interface UserCardProps {
   profile?: any;
+  viewerProfile?: any;
   connection?: any;
   onViewMore?: (profile?: any) => void;
   onCancelRequest?: (interestId?: any) => void;
   onRemoveConnection?: (interestId?: any) => void;
+  onPass?: (profile?: any) => void;
+  onExpressInterest?: (profile?: any) => void;
+  onToggleShortlist?: (profile?: any) => void;
+  isShortlisted?: boolean;
+  interestStatus?: "none" | "pending" | "accepted" | string;
+  isInterestBusy?: boolean;
   interestId?: any;
   showCancelButton?: boolean;
   onResponse?: (regNo?: any, accepted?: boolean) => void;
@@ -27,259 +44,571 @@ interface UserCardProps {
 
 const UserCard: React.FC<UserCardProps> = ({
   profile,
+  viewerProfile,
   connection = null,
-  onViewMore = () => { },
-  onCancelRequest = () => { },
-  onRemoveConnection = () => { },
+  onViewMore = () => {},
+  onCancelRequest = () => {},
+  onRemoveConnection = () => {},
+  onPass,
+  onExpressInterest,
+  onToggleShortlist,
+  isShortlisted = false,
+  interestStatus = "none",
+  isInterestBusy = false,
   interestId = null,
   showCancelButton = false,
-  onResponse = () => { },
+  onResponse = () => {},
   showResponseButtons = false,
   showRemoveButton = false,
 }) => {
-  const age = calculateAge(profile?.date_of_birth) ?? profile?.age;
-  const isPremium = isSilverOrPremiumUser(profile?.type_of_user || profile?.type_of_use);
+  const compat = computeCompatibility(viewerProfile, profile);
+  const isPremium = isSilverOrPremiumUser(
+    profile?.type_of_user || profile?.type_of_use || profile?.user_role
+  );
+
+  const fullName =
+    profile?.full_name ||
+    profile?.fullname ||
+    `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim() ||
+    "Member";
+
+  const photoUrl = profile?.image || profile?.images?.[0] || "";
+  const locationText =
+    [profile?.city, profile?.state, profile?.country].filter(Boolean).join(", ") ||
+    "Location not specified";
+
+  const secondaryPills = [
+    compat.heightLabel !== "Height N/A" ? compat.heightLabel : null,
+    profile?.mother_tounge || profile?.mother_tongue || null,
+    profile?.educational_qualification &&
+    profile.educational_qualification !== "Select Qualification"
+      ? profile.educational_qualification
+      : null,
+  ].filter(Boolean) as string[];
+
+  const hasDiscoveryActions = Boolean(onPass || onExpressInterest);
+  const isAlreadyConnectedOrSent =
+    interestStatus === "accepted" || interestStatus === "pending";
 
   return (
     <Card
+      elevation={0}
       sx={{
         width: "100%",
-        maxWidth: { xs: 280, sm: 280, md: 300, lg: 320 },
-        height: 460,
-        borderRadius: "6px",
-        boxShadow: "0 1px 3px rgba(15,23,42,0.06)",
+        height: "100%",
+        borderRadius: "16px",
         overflow: "hidden",
-        transition: "all 0.2s ease",
-        "&:hover": {
-          transform: "translateY(-3px)",
-          boxShadow: "0 4px 12px rgba(15,23,42,0.12)",
-        },
         display: "flex",
         flexDirection: "column",
         position: "relative",
-        background: "#ffffff",
-        border: "1px solid #e2e8f0",
+        backgroundColor: SANGAM_TOKENS.card,
+        border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+        boxShadow: "0 4px 18px rgba(11, 25, 44, 0.05)",
+        transition: "transform 0.2s ease, box-shadow 0.2s ease",
+        "&:hover": {
+          transform: "translateY(-3px)",
+          boxShadow: "0 10px 26px rgba(11, 25, 44, 0.1)",
+        },
       }}
     >
-      {/* Top 60% Full Bleed Image */}
-      <Box sx={{
-        width: '100%',
-        height: '55%',
-        position: 'relative',
-        background: '#F1F5F9',
-        overflow: 'hidden'
-      }}>
-        {profile?.image ? (
+      {/* Portrait Container */}
+      <Box
+        onClick={() => onViewMore(profile)}
+        sx={{
+          width: "100%",
+          height: { xs: 210, sm: 205, md: 196 },
+          flexShrink: 0,
+          position: "relative",
+          backgroundColor: SANGAM_TOKENS.sandSoft,
+          overflow: "hidden",
+          cursor: "pointer",
+        }}
+      >
+        {photoUrl ? (
           <img
-            src={profile.image}
-            alt={profile?.first_name}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            src={photoUrl}
+            alt={fullName}
+            loading="lazy"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center top",
+              display: "block",
+            }}
           />
         ) : (
-          <Box sx={{
-            width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '5rem', fontWeight: 800, color: '#94A3B8'
-          }}>
-            {profile?.first_name?.charAt(0) || '?'}
+          <Box
+            sx={{
+              width: "100%",
+              height: "100%",
+              background: "linear-gradient(145deg, #1A365D 0%, #0B192C 100%)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              pb: 3,
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontSize: "3.1rem",
+              fontWeight: 700,
+              color: "rgba(212, 175, 55, 0.45)",
+            }}
+          >
+            {fullName.charAt(0).toUpperCase() || "?"}
           </Box>
         )}
 
-        {/* Solid Overlay for text */}
-        <Box sx={{
-          position: 'absolute', bottom: 0, left: 0, right: 0,
-          background: 'rgba(15, 23, 42, 0.88)',
-          p: 1.5,
-          zIndex: 1
-        }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "1.15rem", color: "#ffffff", lineHeight: 1.2, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-            {profile?.full_name || profile?.fullname || `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim() || "User"}
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-            <Typography sx={{ fontSize: "0.75rem", color: "#D97706", fontWeight: 700, background: "rgba(217,119,6,0.18)", px: 1, py: 0.2, borderRadius: "4px" }}>
-              {age || "N/A"} yrs
-            </Typography>
-            <Typography sx={{ fontSize: "0.75rem", color: "#cbd5e1" }}>• {profile?.religion || "Hindu"} {profile?.caste ? `• ${profile.caste}` : ""}</Typography>
+        {/* Smooth Atmospheric Bottom Gradient Scrim */}
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(to top, rgba(11, 25, 44, 0.92) 0%, rgba(11, 25, 44, 0.42) 45%, rgba(11, 25, 44, 0) 75%)",
+            pointerEvents: "none",
+          }}
+        />
+
+        {/* Top Badges Row */}
+        <Box
+          sx={{
+            position: "absolute",
+            top: 10,
+            left: 10,
+            right: 10,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: 1,
+            zIndex: 2,
+          }}
+        >
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.6 }}>
+            <Chip
+              label={`${compat.score}% Match`}
+              size="small"
+              className="ss-tabular"
+              sx={{
+                height: 24,
+                fontWeight: 800,
+                fontSize: "0.7rem",
+                backgroundColor: "rgba(11, 25, 44, 0.88)",
+                color: SANGAM_TOKENS.champagneGold,
+                border: "1px solid rgba(212, 175, 55, 0.45)",
+                borderRadius: "8px",
+              }}
+            />
+            {compat.isVerified && (
+              <Tooltip title="Photo Verified">
+                <Chip
+                  icon={
+                    <VerifiedIcon
+                      sx={{ fontSize: "14px !important", color: "#FFFFFF !important" }}
+                    />
+                  }
+                  label="Verified"
+                  size="small"
+                  sx={{
+                    height: 24,
+                    fontWeight: 700,
+                    fontSize: "0.68rem",
+                    backgroundColor: SANGAM_TOKENS.tulsiJade,
+                    color: "#FFFFFF",
+                    borderRadius: "8px",
+                  }}
+                />
+              </Tooltip>
+            )}
+            {isPremium && (
+              <Chip
+                label="Premium"
+                size="small"
+                sx={{
+                  height: 24,
+                  fontWeight: 800,
+                  fontSize: "0.68rem",
+                  backgroundColor: SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  borderRadius: "8px",
+                }}
+              />
+            )}
+          </Box>
+
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            {connection && (
+              <Chip
+                label={connection?.direction === "sent" ? "Sent" : "Received"}
+                size="small"
+                sx={{
+                  height: 24,
+                  fontWeight: 700,
+                  fontSize: "0.68rem",
+                  backgroundColor:
+                    connection?.direction === "sent"
+                      ? "rgba(255,255,255,0.92)"
+                      : SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  borderRadius: "8px",
+                }}
+              />
+            )}
+            {onToggleShortlist && (
+              <IconButton
+                size="small"
+                aria-label={isShortlisted ? "Remove from shortlist" : "Shortlist profile"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleShortlist(profile);
+                }}
+                sx={{
+                  width: 34,
+                  height: 34,
+                  backgroundColor: "rgba(11, 25, 44, 0.72)",
+                  color: isShortlisted ? SANGAM_TOKENS.champagneGold : "#FFFFFF",
+                  "&:hover": {
+                    backgroundColor: "rgba(11, 25, 44, 0.92)",
+                  },
+                }}
+              >
+                {isShortlisted ? (
+                  <Bookmark fontSize="small" />
+                ) : (
+                  <BookmarkBorder fontSize="small" />
+                )}
+              </IconButton>
+            )}
           </Box>
         </Box>
 
-        {/* Badges Overlay */}
-        <Box sx={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', justifyContent: 'space-between', zIndex: 2 }}>
-          {isPremium ? (
-            <Chip
-              label="★ PREMIUM"
-              size="small"
-              sx={{
-                fontWeight: 700, fontSize: "0.6rem", letterSpacing: "0.5px",
-                background: "#D97706",
-                color: "#ffffff", border: "none",
-                borderRadius: "4px",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.2)", height: 22,
-              }}
-            />
-          ) : <Box />}
+        {/* Bottom Identity Overlay */}
+        <Box
+          sx={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            p: { xs: 1.35, sm: 1.4 },
+            zIndex: 2,
+          }}
+        >
+          <Typography
+            sx={{
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontWeight: 700,
+              fontSize: "1.08rem",
+              color: "#FFFFFF",
+              lineHeight: 1.2,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {fullName}
+            {compat.age ? `, ${compat.age}` : ""}
+          </Typography>
 
-          {connection && (
-            <Box sx={{
-              backgroundColor: connection?.direction === "sent" ? "rgba(255,255,255,0.9)" : "#D97706",
-              color: connection?.direction === "sent" ? "#0F172A" : "#ffffff",
-              borderRadius: "4px", width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: "12px", fontWeight: "bold", boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-            }} title={connection?.direction === "sent" ? "Request Sent" : "Request Received"}>
-              {connection?.direction === "sent" ? "↑" : "↓"}
-            </Box>
-          )}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.8, mt: 0.3, flexWrap: "wrap" }}>
+            <Typography
+              sx={{
+                fontSize: "0.73rem",
+                color: SANGAM_TOKENS.champagneGold,
+                fontWeight: 700,
+              }}
+            >
+              {profile?.religion || "Hindu"}
+              {profile?.caste ? ` • ${profile.caste}` : ""}
+            </Typography>
+            {compat.isRecentlyActive && (
+              <Typography
+                sx={{
+                  fontSize: "0.66rem",
+                  color: "#A7F3D0",
+                  fontWeight: 700,
+                }}
+              >
+                • Active recently
+              </Typography>
+            )}
+          </Box>
         </Box>
       </Box>
 
+      {/* Body Details */}
       <CardContent
         sx={{
           width: "100%",
           display: "flex",
           flexDirection: "column",
           flex: 1,
-          px: 2.5,
-          pt: 2.5,
-          pb: "16px !important",
+          p: { xs: 1.35, sm: 1.45 },
+          pb: "12px !important",
+          gap: 0.9,
         }}
       >
-        {/* Minimal Info Strip */}
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2, mb: 1.5 }}>
-          {/* Occupation */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box sx={{ width: 28, height: 28, borderRadius: '8px', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FaBriefcase size={12} color="#64748B" />
-            </Box>
-            <Typography variant="body2" sx={{ color: "#334155", fontSize: "0.85rem", fontWeight: 500 }}>
-              {profile?.occupation || "Not specified"}
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.85, minWidth: 0 }}>
+            <WorkOutline sx={{ fontSize: 15, color: SANGAM_TOKENS.inkMuted, flexShrink: 0 }} />
+            <Typography
+              variant="body2"
+              title={profile?.occupation || "Not specified"}
+              sx={{
+                color: SANGAM_TOKENS.inkPrimary,
+                fontSize: "0.82rem",
+                fontWeight: 600,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                minWidth: 0,
+              }}
+            >
+              {profile?.occupation && profile.occupation !== "Select Occupation"
+                ? profile.occupation
+                : "Profession not specified"}
             </Typography>
           </Box>
 
-          {/* Location */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box sx={{ width: 28, height: 28, borderRadius: '8px', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FaMapMarkerAlt size={12} color="#64748B" />
-            </Box>
-            <Typography variant="body2" sx={{ color: "#334155", fontSize: "0.85rem", fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {[profile?.city, profile?.state, profile?.country].filter(Boolean).join(", ") || "Location not specified"}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.85, minWidth: 0 }}>
+            <LocationOnOutlined sx={{ fontSize: 15, color: SANGAM_TOKENS.inkMuted, flexShrink: 0 }} />
+            <Typography
+              variant="body2"
+              title={locationText}
+              sx={{
+                color: SANGAM_TOKENS.inkMuted,
+                fontSize: "0.78rem",
+                fontWeight: 500,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                minWidth: 0,
+              }}
+            >
+              {locationText}
             </Typography>
           </Box>
         </Box>
 
-        {/* Stats row */}
+        {/* Non-redundant Attribute Micro-Chips */}
+        {secondaryPills.length > 0 && (
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+            {secondaryPills.slice(0, 3).map((pill) => (
+              <Chip
+                key={pill}
+                label={pill}
+                size="small"
+                sx={{
+                  height: 22,
+                  maxWidth: "100%",
+                  backgroundColor: SANGAM_TOKENS.parchment,
+                  border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  fontSize: "0.7rem",
+                  fontWeight: 600,
+                  borderRadius: "7px",
+                  "& .MuiChip-label": {
+                    px: 0.85,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  },
+                }}
+              />
+            ))}
+          </Box>
+        )}
+
+        {/* Action Footer */}
         <Box
           sx={{
-            width: "100%",
             display: "flex",
-            justifyContent: "space-around",
-            background: "#F8FAFC",
-            borderRadius: "8px",
-            border: "1px solid #E2E8F0",
-            py: 1,
-            px: 0.5,
-            mb: 1.5,
-            mt: 1.5,
+            flexDirection: "column",
+            gap: 0.85,
+            mt: "auto",
+            pt: 0.25,
+            width: "100%",
           }}
         >
-          <ProfileInfo label="Height" value={profile?.height || "N/A"} />
-          <Divider orientation="vertical" flexItem sx={{ borderColor: "#E2E8F0" }} />
-          <ProfileInfo label="Religion" value={profile?.religion || "N/A"} />
-          <Divider orientation="vertical" flexItem sx={{ borderColor: "#E2E8F0" }} />
-          <ProfileInfo label="Caste" value={profile?.caste || "N/A"} />
-        </Box>
-
-        {/* Floating Action Buttons */}
-        <Box
-          display="flex"
-          justifyContent="center"
-          gap={1.5}
-          width="100%"
-          mt="auto"
-          flexWrap="wrap"
-        >
           {showResponseButtons && (
-            <Box sx={{ display: "flex", gap: 1.5, width: "100%", mb: 1 }}>
+            <Box sx={{ display: "flex", gap: 1, width: "100%" }}>
               <Button
                 fullWidth
                 variant="outlined"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onResponse(profile?.registration_no, false);
+                }}
                 sx={{
-                  color: "#64748B",
-                  borderColor: "#E2E8F0",
+                  color: SANGAM_TOKENS.passStone,
+                  borderColor: SANGAM_TOKENS.sandBorder,
                   fontWeight: 600,
-                  textTransform: "none",
-                  borderRadius: "4px",
-                  fontSize: "0.85rem",
-                  flex: 1,
+                  borderRadius: "10px",
+                  fontSize: "0.84rem",
+                  minHeight: 40,
                   "&:hover": {
-                    background: "#F1F5F9",
-                    borderColor: "#CBD5E1",
-                    color: "#0F172A"
+                    backgroundColor: SANGAM_TOKENS.parchment,
+                    borderColor: SANGAM_TOKENS.inkMuted,
+                    color: SANGAM_TOKENS.inkPrimary,
                   },
                 }}
-                onClick={(e) => { e.stopPropagation(); onResponse(profile?.registration_no, false) }}
               >
-                Pass
+                Decline
               </Button>
               <Button
                 fullWidth
                 variant="contained"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onResponse(profile?.registration_no, true);
+                }}
                 sx={{
-                  backgroundColor: "#0F172A",
-                  color: "#fff",
-                  fontWeight: 600,
-                  textTransform: "none",
-                  borderRadius: "4px",
-                  fontSize: "0.85rem",
-                  flex: 1,
+                  backgroundColor: SANGAM_TOKENS.sindoorRose,
+                  color: "#FFFFFF",
+                  fontWeight: 700,
+                  borderRadius: "10px",
+                  fontSize: "0.84rem",
+                  minHeight: 40,
                   "&:hover": {
-                    backgroundColor: "#1E293B",
+                    backgroundColor: SANGAM_TOKENS.sindoorHover,
                   },
                 }}
-                onClick={(e) => { e.stopPropagation(); onResponse(profile?.registration_no, true) }}
               >
                 Accept
               </Button>
             </Box>
           )}
 
-          {/* View More */}
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={(e) => { e.stopPropagation(); onViewMore(profile) }}
-            sx={{
-              backgroundColor: showResponseButtons ? "#F1F5F9" : "#0F172A",
-              color: showResponseButtons ? "#0F172A" : "#fff",
-              "&:hover": {
-                backgroundColor: showResponseButtons ? "#E2E8F0" : "#1E293B",
-              },
-              fontWeight: 600,
-              borderRadius: "4px",
-              py: 1,
-              textTransform: "none",
-              fontSize: "0.9rem",
-              boxShadow: showResponseButtons ? "none" : "0 2px 4px rgba(15,23,42,0.12)",
-            }}
-          >
-            View Profile
-          </Button>
+          {hasDiscoveryActions ? (
+            <Box sx={{ display: "flex", gap: 1, width: "100%" }}>
+              {onPass && (
+                <IconButton
+                  aria-label="Pass profile"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPass(profile);
+                  }}
+                  sx={{
+                    width: { xs: 44, md: 38 },
+                    height: { xs: 44, md: 38 },
+                    borderRadius: "10px",
+                    border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                    color: SANGAM_TOKENS.passStone,
+                    flexShrink: 0,
+                    "&:hover": {
+                      backgroundColor: SANGAM_TOKENS.parchment,
+                      color: SANGAM_TOKENS.inkPrimary,
+                    },
+                  }}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              )}
+
+              <Button
+                variant="outlined"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onViewMore(profile);
+                }}
+                sx={{
+                  flex: 1,
+                  minHeight: { xs: 44, md: 38 },
+                  borderRadius: "10px",
+                  borderColor: SANGAM_TOKENS.sandBorder,
+                  color: SANGAM_TOKENS.midnightInk,
+                  fontWeight: 600,
+                  fontSize: "0.82rem",
+                  "&:hover": {
+                    borderColor: SANGAM_TOKENS.midnightInk,
+                    backgroundColor: SANGAM_TOKENS.parchment,
+                  },
+                }}
+              >
+                Bio-Data
+              </Button>
+
+              {onExpressInterest && (
+                <Button
+                  variant="contained"
+                  disabled={isInterestBusy || isAlreadyConnectedOrSent}
+                  startIcon={<FavoriteRounded sx={{ fontSize: "15px !important" }} />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onExpressInterest(profile);
+                  }}
+                  sx={{
+                    flex: 1.2,
+                    minHeight: { xs: 44, md: 38 },
+                    borderRadius: "10px",
+                    backgroundColor:
+                      interestStatus === "accepted"
+                        ? SANGAM_TOKENS.tulsiJade
+                        : SANGAM_TOKENS.sindoorRose,
+                    color: "#FFFFFF",
+                    fontWeight: 700,
+                    fontSize: "0.82rem",
+                    "&:hover": {
+                      backgroundColor:
+                        interestStatus === "accepted"
+                          ? "#116647"
+                          : SANGAM_TOKENS.sindoorHover,
+                    },
+                  }}
+                >
+                  {interestStatus === "accepted"
+                    ? "Matched"
+                    : interestStatus === "pending"
+                    ? "Sent"
+                    : "Interest"}
+                </Button>
+              )}
+            </Box>
+          ) : (
+            <Button
+              fullWidth
+              variant="contained"
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewMore(profile);
+              }}
+              sx={{
+                backgroundColor: showResponseButtons
+                  ? SANGAM_TOKENS.parchment
+                  : SANGAM_TOKENS.midnightInk,
+                color: showResponseButtons ? SANGAM_TOKENS.midnightInk : "#FFFFFF",
+                border: showResponseButtons
+                  ? `1px solid ${SANGAM_TOKENS.sandBorder}`
+                  : "none",
+                "&:hover": {
+                  backgroundColor: showResponseButtons
+                    ? SANGAM_TOKENS.sandSoft
+                    : SANGAM_TOKENS.midnightLight,
+                },
+                fontWeight: 600,
+                borderRadius: "10px",
+                minHeight: 42,
+                fontSize: "0.88rem",
+              }}
+            >
+              View Bio-Data
+            </Button>
+          )}
 
           {showRemoveButton && (
             <Button
               fullWidth
               variant="outlined"
-              onClick={() => onRemoveConnection(interestId)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveConnection(interestId);
+              }}
               sx={{
-                flex: 1,
-                borderRadius: "4px",
-                py: 0.9,
-                textTransform: "none",
+                borderRadius: "10px",
+                minHeight: 38,
                 fontWeight: 600,
-                fontSize: { xs: "0.78rem", sm: "0.82rem" },
-                color: "#d32f2f",
-                borderColor: "rgba(211,47,47,0.4)",
+                fontSize: "0.82rem",
+                color: SANGAM_TOKENS.sindoorRose,
+                borderColor: "rgba(180, 35, 60, 0.35)",
                 "&:hover": {
-                  background: "rgba(211,47,47,0.06)",
-                  borderColor: "#d32f2f",
+                  backgroundColor: SANGAM_TOKENS.sindoorTint,
+                  borderColor: SANGAM_TOKENS.sindoorRose,
                 },
               }}
             >
@@ -291,42 +620,67 @@ const UserCard: React.FC<UserCardProps> = ({
             <Button
               fullWidth
               variant="outlined"
-              onClick={(e) => { e.stopPropagation(); onCancelRequest(interestId) }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onCancelRequest(interestId);
+              }}
               sx={{
-                flex: 1,
-                borderRadius: "4px",
-                py: 0.9,
-                textTransform: "none",
+                borderRadius: "10px",
+                minHeight: 38,
                 fontWeight: 600,
-                fontSize: { xs: "0.78rem", sm: "0.82rem" },
-                color: "#64748B",
-                borderColor: "#E2E8F0",
+                fontSize: "0.82rem",
+                color: SANGAM_TOKENS.inkMuted,
+                borderColor: SANGAM_TOKENS.sandBorder,
                 "&:hover": {
-                  background: "#F1F5F9",
-                  borderColor: "#CBD5E1",
+                  backgroundColor: SANGAM_TOKENS.parchment,
+                  borderColor: SANGAM_TOKENS.inkMuted,
                 },
               }}
             >
-              Cancel Request
+              Withdraw Request
             </Button>
           )}
         </Box>
       </CardContent>
-    </Card >
+    </Card>
   );
 };
 
 export default UserCard;
 
-export const ProfileInfo = ({ label, value }) => (
-  <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", px: 0.5, flex: 1, width: 0 }}>
+export const ProfileInfo = ({ label, value }: { label: string; value: any }) => (
+  <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", px: 0.5, flex: 1, minWidth: 0 }}>
     <Typography
       variant="caption"
-      sx={{ fontWeight: 700, color: "#64748B", fontSize: "0.68rem", letterSpacing: "0.5px", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", width: "100%", textAlign: "center" }}
+      sx={{
+        fontWeight: 700,
+        color: SANGAM_TOKENS.inkMuted,
+        fontSize: "0.68rem",
+        letterSpacing: "0.05em",
+        textTransform: "uppercase",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        width: "100%",
+        textAlign: "center",
+      }}
     >
       {label}
     </Typography>
-    <Typography variant="body2" sx={{ color: "#0F172A", fontWeight: 600, fontSize: "0.85rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", width: "100%", textAlign: "center" }} title={value}>
+    <Typography
+      variant="body2"
+      sx={{
+        color: SANGAM_TOKENS.inkPrimary,
+        fontWeight: 600,
+        fontSize: "0.84rem",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        width: "100%",
+        textAlign: "center",
+      }}
+      title={String(value || "")}
+    >
       {value}
     </Typography>
   </Box>

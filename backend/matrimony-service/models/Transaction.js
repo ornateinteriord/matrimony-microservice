@@ -131,5 +131,8 @@ TransactionSchema.index({ promocode: 1 });
 TransactionSchema.index({ is_handled: 1 });
 TransactionSchema.index({ registration_no: 1, status: 1 });
 TransactionSchema.index({ promocode: 1, status: 1 });
+TransactionSchema.index({ is_handled: 1, mode: 1, PG_id: 1, _id: -1 });
+TransactionSchema.index({ createdAt: -1, date: -1 });
+TransactionSchema.index({ transaction_id: -1, transcation_id: -1 });
 
 module.exports = mongoose.model('Transaction', TransactionSchema);

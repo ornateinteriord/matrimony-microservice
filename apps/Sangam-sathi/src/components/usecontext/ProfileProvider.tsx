@@ -1,47 +1,60 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, ReactNode } from "react";
 import ProfileContext from "./ProfileContext";
-import axios from "axios";
-import TokenService from "../token/tokenService";
+import { get } from "../api/authHooks";
 
-
-const ProfileProvider = ({ children }) => {
-  const [profile, setProfile] = useState(() => {
+const readInitialProfile = () => {
+  try {
     const savedProfile = localStorage.getItem("currentProfile");
     return savedProfile ? JSON.parse(savedProfile) : null;
-  });
+  } catch {
+    return null;
+  }
+};
 
-  const getProfileByRegistrationNo = async (registrationNo) => {
+const ProfileProvider = ({ children }: { children: ReactNode }) => {
+  const [profile, setProfileState] = useState<any>(readInitialProfile);
+
+  const getProfileByRegistrationNo = useCallback(async (registrationNo: string) => {
     if (!registrationNo) {
       throw new Error("Registration number is required");
     }
 
     try {
-      const response = await axios.get(`/api/user/profile/${registrationNo}`, {
-        headers: {
-          Authorization: `Bearer ${TokenService.getToken()}`
-        }
-      });
-      
-      if (!response.data?.registration_no) {
+      const response = await get(`/api/user/profile/${encodeURIComponent(registrationNo)}`);
+      const profileData = response?.data ?? response;
+
+      if (!profileData?.registration_no && !profileData?.ref_no) {
         throw new Error("Invalid profile data received from server");
       }
-      
-      return response.data;
+
+      return profileData;
     } catch (error) {
       console.error("Profile fetch error:", error);
       throw error;
     }
-  };
+  }, []);
 
-  // Use useMemo to optimize context value
-  const contextValue = useMemo(() => ({
-    profile,
-    getProfileByRegistrationNo,
-    setProfile: (newProfile) => {
-      localStorage.setItem("currentProfile", JSON.stringify(newProfile));
-      setProfile(newProfile);
+  const setProfile = useCallback((newProfile: any) => {
+    try {
+      if (newProfile) {
+        localStorage.setItem("currentProfile", JSON.stringify(newProfile));
+      } else {
+        localStorage.removeItem("currentProfile");
+      }
+    } catch {
+      // Ignore storage failures
     }
-  }), [profile]); // Only recompute when profile changes
+    setProfileState(newProfile);
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({
+      profile,
+      getProfileByRegistrationNo,
+      setProfile,
+    }),
+    [profile, getProfileByRegistrationNo, setProfile]
+  );
 
   return (
     <ProfileContext.Provider value={contextValue}>

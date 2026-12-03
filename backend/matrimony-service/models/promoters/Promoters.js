@@ -64,6 +64,8 @@ const PromoterDetailsSchema = new mongoose.Schema(
 
 PromoterDetailsSchema.index({ username: 1 }, { sparse: true });
 PromoterDetailsSchema.index({ status: 1 });
+PromoterDetailsSchema.index({ promoter_id: 1, status: 1 });
+PromoterDetailsSchema.index({ mobile: 1 }, { sparse: true });
 
 const PromotersModel = mongoose.model("promoter_tbl", PromoterDetailsSchema);
 module.exports = PromotersModel;

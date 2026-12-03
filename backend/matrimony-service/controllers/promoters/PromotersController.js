@@ -19,7 +19,7 @@ const getPaginationParams = (req) => {
 
 const getPromoters = async(req,res)=>{
     try {
-        const Promoters = await PromotersModel.find().sort({ _id: -1 });
+        const Promoters = await PromotersModel.find().sort({ _id: -1 }).lean();
         res.status(200).json({ success: true, Promoters });
       } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -121,7 +121,7 @@ const getAllPromotersAllData = async (req, res) => {
 
 const getPromotersTransactions = async(req,res)=>{
     try {
-        const Transactions = await PromoterTransactionModel.find().sort({ _id: -1 });
+        const Transactions = await PromoterTransactionModel.find().sort({ _id: -1 }).lean();
         res.status(200).json({ success: true, Transactions });
       } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -154,48 +154,75 @@ const updatePromoterStatus = async (req, res) => {
 
 const getPromoterUserStats = async (req, res) => {
   try {
-    // Get all promoters
-    const promoters = await PromotersModel.find({}, { promoter_id: 1, promoter_name: 1 });
+    const casteFilter = getCasteFilter(req);
+    const matchStage = {
+      refered_by: { $exists: true, $ne: null, $ne: "" },
+      ...(casteFilter ? { caste: casteFilter } : {}),
+    };
 
-    // Loop through promoters and calculate counts
-    const results = await Promise.all(
-      promoters.map(async (promoter) => {
-        const promoterId = promoter.promoter_id;
+    // Single parallel fetch + aggregation (eliminates N+1 per-promoter queries)
+    const [promoters, groupedStats] = await Promise.all([
+      PromotersModel.find({}, { promoter_id: 1, promoter_name: 1, _id: 0 }).lean(),
+      UserModel.aggregate([
+        { $match: matchStage },
+        {
+          $project: {
+            code: { $toUpper: { $trim: { input: "$refered_by" } } },
+            roleLower: {
+              $toLower: {
+                $trim: { input: { $ifNull: ["$user_role", { $ifNull: ["$type_of_user", ""] }] } },
+              },
+            },
+          },
+        },
+        {
+          $group: {
+            _id: "$code",
+            totalCount: { $sum: 1 },
+            silverCount: {
+              $sum: { $cond: [{ $in: ["$roleLower", ["silveruser", "silver"]] }, 1, 0] },
+            },
+            premiumCount: {
+              $sum: { $cond: [{ $in: ["$roleLower", ["premiumuser", "premium"]] }, 1, 0] },
+            },
+            freeCount: {
+              $sum: {
+                $cond: [
+                  {
+                    $or: [
+                      { $in: ["$roleLower", ["freeuser", "free"]] },
+                      {
+                        $and: [
+                          { $not: { $regexMatch: { input: "$roleLower", regex: /silver/ } } },
+                          { $not: { $regexMatch: { input: "$roleLower", regex: /premium/ } } },
+                        ],
+                      },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]),
+    ]);
 
-        const query = { refered_by: { $regex: new RegExp(`^${promoterId}$`, "i") } };
-        const casteFilter = getCasteFilter(req);
-        if (casteFilter) {
-          query.caste = casteFilter;
-        }
-
-        // Find all users referred by this promoter from unified user_tbl
-        const users = await UserModel.find(query, { type_of_user: 1, user_role: 1, ref_no: 1, registration_no: 1 }).lean();
-
-        // Count types
-        const freeCount = users.filter(u => {
-          const r = (u.user_role || u.type_of_user || "").toLowerCase().trim();
-          return r === "freeuser" || r === "free" || (!r.includes("silver") && !r.includes("premium"));
-        }).length;
-        const silverCount = users.filter(u => {
-          const r = (u.user_role || u.type_of_user || "").toLowerCase().trim();
-          return r === "silveruser" || r === "silver";
-        }).length;
-        const premiumCount = users.filter(u => {
-          const r = (u.user_role || u.type_of_user || "").toLowerCase().trim();
-          return r === "premiumuser" || r === "premium";
-        }).length;
-        const totalCount = users.length;
-
-        return {
-          promoter_id: promoterId,
-          promoter_name: promoter.promoter_name,
-          freeCount,
-          silverCount,
-          premiumCount,
-          totalCount
-        };
-      })
-    );
+    const statsMap = new Map(groupedStats.map((g) => [g._id, g]));
+    const results = promoters.map((promoter) => {
+      const promoterId = promoter.promoter_id;
+      const key = String(promoterId || "").trim().toUpperCase();
+      const s = statsMap.get(key);
+      return {
+        promoter_id: promoterId,
+        promoter_name: promoter.promoter_name,
+        freeCount: s?.freeCount || 0,
+        silverCount: s?.silverCount || 0,
+        premiumCount: s?.premiumCount || 0,
+        totalCount: s?.totalCount || 0,
+      };
+    });
 
     res.status(200).json({ success: true, data: results });
   } catch (error) {

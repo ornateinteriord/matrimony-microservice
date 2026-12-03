@@ -38,4 +38,6 @@ const MagicLoginTokenSchema = new mongoose.Schema({
   collection: 'magic_login_tokens'
 });
 
+MagicLoginTokenSchema.index({ user_id: 1, username: 1 });
+
 module.exports = mongoose.model('MagicLoginToken', MagicLoginTokenSchema);
