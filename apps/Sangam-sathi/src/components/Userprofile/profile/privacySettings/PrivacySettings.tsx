@@ -91,7 +91,7 @@ const PrivacySettings = () => {
       <Typography variant="body1" sx={{ mb: 3 }}>
         {userProfile?.image_verification === "active" ? (
           <Box component="span" sx={{ color: "#157F59", fontWeight: 600, fontSize: isMobile ? "0.95rem" : "1.1rem" }}>
-            Your photo is verified. Choose who can see it:
+            Your photo is verified and visible to all by default. Choose who can see it (Silver &amp; Premium members always see verified photos clearly):
           </Box>
         ) : userProfile?.image ? (
           <Box component="span" sx={{ color: "#B45309", fontWeight: 600, fontSize: isMobile ? "0.95rem" : "1.1rem" }}>

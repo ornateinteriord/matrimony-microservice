@@ -17,6 +17,11 @@ import { toast } from "../../../../utils/toast";
 import rawJsonData from "../eduction/jsondata/data.json";
 import { LoadingComponent } from "../../../../App";
 import CustomAutocomplete from "../../../Autocomplete/CustomAutocomplete";
+import { TextField } from "@mui/material";
+import {
+  STANDARD_COUNTRY_OPTIONS,
+  canonicalizeEntityDisplay,
+} from "../../../../utils/entityNormalizer";
 
 const jsonData: any = (rawJsonData as any[]).reduce((acc: any, curr: any) => ({ ...acc, ...curr }), {});
 
@@ -29,14 +34,23 @@ const Education = ({ render }: any) => {
     educational_qualification: "",
     occupation: "",
     income_per_month: "",
-    occupation_country: ""
+    occupation_country: "",
+    work_city: "",
+    work_state: "",
   });
 
   // Initialize suggestions state
   const [educationSuggestions, setEducationSuggestions] = useState(jsonData.qualificationValues || []);
   const [occupationSuggestions, setOccupationSuggestions] = useState(jsonData.occupationValues || []);
   const [incomeSuggestions, setIncomeSuggestions] = useState(jsonData.incomeValues || []);
-  const [countrySuggestions, setCountrySuggestions] = useState(jsonData.countries || []);
+  const [countrySuggestions] = useState(
+    Array.from(
+      new Set([
+        ...STANDARD_COUNTRY_OPTIONS.filter((c) => c !== "Any"),
+        ...(jsonData.countries || []),
+      ])
+    )
+  );
 
   const {
     data: userProfile,
@@ -139,13 +153,32 @@ const Education = ({ render }: any) => {
 
                 <CustomAutocomplete
                   options={countrySuggestions}
-                  label="Occupation Country"
+                  label="Work Country"
                   name="occupation_country"
-                  value={formData.occupation_country}
+                  value={canonicalizeEntityDisplay(formData.occupation_country, "country")}
                   onChange={(e) => handleChange("occupation_country", e.target.value)}
                   FullWidth
                   mb={3}
                 />
+
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 2 }}>
+                  <TextField
+                    label="Work City"
+                    name="work_city"
+                    value={formData.work_city || ""}
+                    onChange={(e) => handleChange("work_city", e.target.value)}
+                    placeholder="e.g. Bengaluru"
+                    fullWidth
+                  />
+                  <TextField
+                    label="Work State"
+                    name="work_state"
+                    value={formData.work_state || ""}
+                    onChange={(e) => handleChange("work_state", e.target.value)}
+                    placeholder="e.g. Karnataka"
+                    fullWidth
+                  />
+                </Stack>
               </Box>
             </Stack>
 

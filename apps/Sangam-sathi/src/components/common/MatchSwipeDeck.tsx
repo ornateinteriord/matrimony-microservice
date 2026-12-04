@@ -19,8 +19,8 @@ import {
   BookmarkBorder,
   Close as CloseIcon,
   FavoriteRounded,
+  HomeOutlined,
   InfoOutlined,
-  LocationOnOutlined,
   Refresh,
   Replay,
   Tune,
@@ -36,6 +36,8 @@ import {
 } from "framer-motion";
 import { toast } from "../../utils/toast";
 import { computeCompatibility } from "../../utils/compatibility";
+import { canonicalizeEntityDisplay } from "../../utils/entityNormalizer";
+import { getImageDisplayState } from "../../utils/imageUrl";
 import { resolveMembershipStatus } from "../../utils/membership";
 import { triggerHaptic } from "../../utils/haptics";
 import { useBackDismiss } from "../../hooks/usePlatformShell";
@@ -163,6 +165,13 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
   const currentRegNo = currentCard ? getRegNo(currentCard) : "";
   const currentPhotos = useMemo(() => getPhotos(currentCard), [currentCard]);
   const currentPhoto = currentPhotos[photoIndex] || currentPhotos[0] || "";
+  const [imgLoadError, setImgLoadError] = useState(false);
+
+  useEffect(() => {
+    setImgLoadError(false);
+  }, [currentPhoto]);
+
+  const currentPhotoState = getImageDisplayState(currentPhoto, imgLoadError);
   const currentCompat = useMemo(
     () => (currentCard ? computeCompatibility(viewerProfile, currentCard) : null),
     [viewerProfile, currentCard]
@@ -494,8 +503,24 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
 
   const isShortlisted = Boolean(currentRegNo && shortlistedIds.includes(currentRegNo));
   const fullName = getFullName(currentCard);
-  const locationLabel =
-    [currentCard?.city, currentCard?.state].filter(Boolean).join(", ") || "Location N/A";
+  const nativeCountryShort = canonicalizeEntityDisplay(currentCard?.country, "country");
+  const nativeAddressLabel =
+    [currentCard?.city, currentCard?.state, nativeCountryShort].filter(Boolean).join(", ") ||
+    "Native N/A";
+  const workCountryShort = canonicalizeEntityDisplay(
+    currentCard?.work_country || currentCard?.occupation_country,
+    "country"
+  );
+  const workAddressLabel = [
+    currentCard?.work_city,
+    currentCard?.work_state,
+    workCountryShort,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const jobWithWorkLabel = workAddressLabel
+    ? `${currentCard?.occupation || "Not specified"} • ${workAddressLabel}`
+    : currentCard?.occupation || "Not specified";
 
   return (
     <>
@@ -639,16 +664,30 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
                     onClick={handlePhotoTap}
                     sx={{ position: "relative", width: "100%", height: "100%" }}
                   >
-                    {currentPhoto ? (
+                    {currentPhotoState === "valid" ? (
                       <img
                         src={currentPhoto}
                         alt={fullName}
                         draggable={false}
+                        onError={() => setImgLoadError(true)}
                         style={{
                           width: "100%",
                           height: "100%",
                           objectFit: "cover",
                           objectPosition: "center top",
+                          display: "block",
+                        }}
+                      />
+                    ) : currentPhotoState === "unavailable" ? (
+                      <img
+                        src="/image-unavailable.png"
+                        alt="Photo unavailable"
+                        draggable={false}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          objectPosition: "center",
                           display: "block",
                         }}
                       />
@@ -866,11 +905,11 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 0.8, flexWrap: "wrap" }}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "#E2E8F0", fontSize: "0.8rem" }}>
                           <WorkOutline sx={{ fontSize: 15 }} />
-                          <span>{currentCard?.occupation || "Not specified"}</span>
+                          <span>{jobWithWorkLabel}</span>
                         </Box>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "#CBD5E1", fontSize: "0.8rem" }}>
-                          <LocationOnOutlined sx={{ fontSize: 15 }} />
-                          <span>{locationLabel}</span>
+                          <HomeOutlined sx={{ fontSize: 15 }} />
+                          <span>{nativeAddressLabel}</span>
                         </Box>
                       </Box>
 

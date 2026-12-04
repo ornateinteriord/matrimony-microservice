@@ -27,9 +27,11 @@ const About = ({ render }: any) => {
     date_of_birth: '',
     pincode: '',
     address: '',
+    city: '',
+    state: '',
+    country: '',
     occupation_country: '',
     mother_tounge: '',
-    state: '',
     mobile_no: '',
     email_id: '',
     age: ''
@@ -178,15 +180,16 @@ const About = ({ render }: any) => {
           gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr' }}
           gap={3}
         >
-          {/* Location Details */}
+          {/* Native Address Details */}
           <Box>
             <Typography variant="h6" fontWeight={500} mb={2}>
-              Location Details
+              Native Address
             </Typography>
             <Stack spacing={2}>
-              <TextField label="State" name="state" value={formData.state} onChange={handleChange} disabled={isUpdating} fullWidth />
-              <TextField label="Pin Code" name="pincode" value={formData.pincode} onChange={handleChange} disabled={isUpdating} fullWidth />
-              <TextField label="Occupation Country" name="occupation_country" value={formData.occupation_country} onChange={handleChange} disabled={isUpdating} fullWidth />
+              <TextField label="Native City" name="city" value={formData.city || ""} onChange={handleChange} disabled={isUpdating} fullWidth placeholder="e.g. Hubballi" />
+              <TextField label="Native State" name="state" value={formData.state || ""} onChange={handleChange} disabled={isUpdating} fullWidth placeholder="e.g. Karnataka" />
+              <TextField label="Native Country" name="country" value={formData.country || ""} onChange={handleChange} disabled={isUpdating} fullWidth placeholder="e.g. India" />
+              <TextField label="Pin Code" name="pincode" value={formData.pincode || ""} onChange={handleChange} disabled={isUpdating} fullWidth />
             </Stack>
           </Box>
 

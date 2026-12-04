@@ -11,6 +11,7 @@ const { sendMail } = require("../utils/EmailService");
 const { creditPromoterOnAdminAction } = require("./payment.controller");
 const { handleControllerError } = require("../utils/errorHandler");
 const { calculateAge, withDynamicAge, buildEffectiveAgeExpr } = require("../utils/ageCalculator");
+const { buildAliasRegex, scoreFuzzyQuery } = require("../utils/entityNormalizer");
 const {
   NON_EMPTY_IMAGE_FILTER,
   hasNonEmptyImageUrl,
@@ -192,11 +193,27 @@ const updateProfile = async (req, res) => {
     if (image) updateObj.image = image;
     if (typeof status !== 'undefined') updateObj.status = status;
 
+    // Sync work_country and occupation_country
+    if (others.occupation_country !== undefined && others.work_country === undefined) {
+      updateObj.work_country = others.occupation_country;
+    } else if (others.work_country !== undefined && others.occupation_country === undefined) {
+      updateObj.occupation_country = others.work_country;
+    }
+
     // Harmonize role and type fields
     const targetRole = others.user_role || others.type_of_user;
     if (targetRole) {
       updateObj.type_of_user = targetRole;
       updateObj.user_role = targetRole;
+    }
+
+    // Default image privacy to "enable" (show all) once image verification becomes active
+    if (
+      String(others.image_verification || "").toLowerCase().trim() === "active" &&
+      others.secure_image === undefined &&
+      (!oldProfile.secure_image || String(oldProfile.secure_image).toLowerCase().trim() === "disable")
+    ) {
+      updateObj.secure_image = "enable";
     }
 
     // Check profile completeness for otherInfo status
@@ -348,14 +365,47 @@ const getAllUserDetails = async (req, res) => {
     const { user_role: userRole, ref_no: loggedInUserId } = req.user;
     const { page, pageSize } = getPaginationParams(req);
     const isAdmin = userRole?.toLowerCase() === "admin";
-    const isFreeViewer = userRole === "FreeUser";
 
     const sourceParams = { ...(req.query || {}), ...(req.body || {}) };
     const rawStatus = String(sourceParams.status || "").trim().toLowerCase();
     const rawUserType = String(sourceParams.userType || "").trim().toLowerCase();
+    const rawGender = String(sourceParams.gender || "").trim().toLowerCase();
+    const rawCity = String(sourceParams.city || "").trim();
+    const rawNativeLocation = String(sourceParams.nativeLocation || "").trim();
+    const rawWorkLocation = String(sourceParams.workLocation || "").trim();
+    const rawWorkCountry = String(sourceParams.workCountry || sourceParams.country || "").trim();
+    const rawCaste = String(sourceParams.caste || "").trim();
+    const rawEducation = String(sourceParams.education || "").trim();
+    const rawMarital = String(sourceParams.maritalStatus || "").trim();
+    const rawDiet = String(sourceParams.diet || "").trim();
+    const verifiedOnly = sourceParams.verifiedOnly === true || sourceParams.verifiedOnly === "true";
     const rawSearch = String(sourceParams.search || "").trim();
     const rawFromDate = String(sourceParams.fromDate || "").trim();
     const rawToDate = String(sourceParams.toDate || "").trim();
+
+    const viewerProfile =
+      !isAdmin && loggedInUserId
+        ? await UserModel.findOne({
+            $or: [{ registration_no: loggedInUserId }, { ref_no: loggedInUserId }],
+          })
+            .select({
+              type_of_user: 1,
+              user_role: 1,
+              gender: 1,
+              from_age_preference: 1,
+              to_age_preference: 1,
+              caste_preference: 1,
+              occupation_country_preference: 1,
+              education_preference: 1,
+              maritalstatus_preference: 1,
+            })
+            .lean()
+        : null;
+
+    const effectiveViewerRole =
+      viewerProfile?.type_of_user || viewerProfile?.user_role || userRole || "FreeUser";
+    const isPaidViewer = /(silver|premium)/i.test(String(effectiveViewerRole));
+    const isFreeViewer = !isAdmin && !isPaidViewer;
 
     const andConditions = [{ ref_no: { $ne: loggedInUserId } }];
     if (casteFilter) {
@@ -375,6 +425,99 @@ const getAllUserDetails = async (req, res) => {
           status: { $regex: new RegExp(`^${escapeRegex(rawStatus)}$`, "i") },
         });
       }
+    } else if (!isAdmin && !rawStatus) {
+      andConditions.push({ status: { $regex: /^active$/i } });
+    }
+
+    if (rawGender && rawGender !== "all") {
+      if (rawGender === "bride" || rawGender === "female") {
+        andConditions.push({ gender: { $regex: /^(bride|female)$/i } });
+      } else if (rawGender === "bridegroom" || rawGender === "groom" || rawGender === "male") {
+        andConditions.push({ gender: { $regex: /^(bridegroom|groom|male)$/i } });
+      }
+    }
+
+    if (rawCity) {
+      const cityRx = buildAliasRegex(rawCity, "city") || new RegExp(escapeRegex(rawCity), "i");
+      andConditions.push({
+        $or: [{ city: cityRx }, { state: cityRx }, { work_city: cityRx }, { work_state: cityRx }],
+      });
+    }
+
+    if (rawNativeLocation) {
+      const nativeCityRx =
+        buildAliasRegex(rawNativeLocation, "city") ||
+        buildAliasRegex(rawNativeLocation, "country") ||
+        new RegExp(escapeRegex(rawNativeLocation), "i");
+      andConditions.push({
+        $or: [{ city: nativeCityRx }, { state: nativeCityRx }, { country: nativeCityRx }],
+      });
+    }
+
+    if (rawWorkLocation) {
+      const workRx =
+        buildAliasRegex(rawWorkLocation, "city") ||
+        buildAliasRegex(rawWorkLocation, "country") ||
+        new RegExp(escapeRegex(rawWorkLocation), "i");
+      andConditions.push({
+        $or: [
+          { work_city: workRx },
+          { work_state: workRx },
+          { work_country: workRx },
+          { occupation_country: workRx },
+          {
+            $and: [
+              { $or: [{ work_city: { $exists: false } }, { work_city: "" }, { work_city: null }] },
+              { $or: [{ city: workRx }, { state: workRx }] },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (rawWorkCountry && !rawWorkCountry.toLowerCase().includes("any")) {
+      const countryRx =
+        buildAliasRegex(rawWorkCountry, "country") || new RegExp(escapeRegex(rawWorkCountry), "i");
+      andConditions.push({
+        $or: [
+          { work_country: countryRx },
+          { occupation_country: countryRx },
+          {
+            $and: [
+              { $or: [{ occupation_country: { $exists: false } }, { occupation_country: "" }, { occupation_country: null }] },
+              { country: countryRx },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (rawCaste && !rawCaste.toLowerCase().includes("any")) {
+      const casteParamRx =
+        buildAliasRegex(rawCaste, "caste") || new RegExp(escapeRegex(rawCaste), "i");
+      andConditions.push({
+        $or: [{ caste: casteParamRx }, { subcaste: casteParamRx }],
+      });
+    }
+
+    if (rawEducation && !rawEducation.toLowerCase().includes("any")) {
+      const eduRx =
+        buildAliasRegex(rawEducation, "education") || new RegExp(escapeRegex(rawEducation), "i");
+      andConditions.push({ educational_qualification: eduRx });
+    }
+
+    if (rawMarital && !rawMarital.toLowerCase().includes("any")) {
+      const maritalRx =
+        buildAliasRegex(rawMarital, "marital") || new RegExp(escapeRegex(rawMarital), "i");
+      andConditions.push({ marital_status: maritalRx });
+    }
+
+    if (rawDiet && !rawDiet.toLowerCase().includes("any")) {
+      andConditions.push({ diet: { $regex: new RegExp(`^${escapeRegex(rawDiet)}$`, "i") } });
+    }
+
+    if (verifiedOnly) {
+      andConditions.push({ image_verification: { $in: ["active", "Active"] } });
     }
 
     if (rawUserType && rawUserType !== "all") {
@@ -432,16 +575,159 @@ const getAllUserDetails = async (req, res) => {
       __v: 0
     };
 
-    // Index-backed parallel count + paginated fetch (replaces full-collection $facet + $dateFromString sort)
-    const [totalRecords, rawUsers] = await Promise.all([
-      UserModel.countDocuments(matchFilter),
-      UserModel.find(matchFilter)
-        .select(projection)
-        .sort({ createdAt: -1, _id: -1 })
-        .skip(page * pageSize)
-        .limit(pageSize)
-        .lean()
-    ]);
+    const useSmartBrowseOrder = !isAdmin && !rawStatus;
+    let totalRecords = 0;
+    let rawUsers = [];
+
+    if (useSmartBrowseOrder) {
+      const oppositeGenderRx =
+        viewerProfile?.gender &&
+        ({
+          bride: /^(bridegroom|groom|male)$/i,
+          female: /^(bridegroom|groom|male)$/i,
+          bridegroom: /^(bride|female)$/i,
+          male: /^(bride|female)$/i,
+        }[String(viewerProfile.gender).toLowerCase()] || null);
+
+      const prefCasteRx =
+        viewerProfile?.caste_preference &&
+        !String(viewerProfile.caste_preference).toLowerCase().includes("any")
+          ? buildAliasRegex(viewerProfile.caste_preference, "caste")
+          : null;
+      const prefCountryRx =
+        viewerProfile?.occupation_country_preference &&
+        !String(viewerProfile.occupation_country_preference).toLowerCase().includes("any")
+          ? buildAliasRegex(viewerProfile.occupation_country_preference, "country")
+          : null;
+      const prefEduRx =
+        viewerProfile?.education_preference &&
+        !String(viewerProfile.education_preference).toLowerCase().includes("any")
+          ? buildAliasRegex(viewerProfile.education_preference, "education")
+          : null;
+      const prefMaritalRx =
+        viewerProfile?.maritalstatus_preference &&
+        !String(viewerProfile.maritalstatus_preference).toLowerCase().includes("any")
+          ? buildAliasRegex(viewerProfile.maritalstatus_preference, "marital")
+          : null;
+      const minAgeP = parseInt(viewerProfile?.from_age_preference, 10);
+      const maxAgeP = parseInt(viewerProfile?.to_age_preference, 10);
+      const hasAgeP = !Number.isNaN(minAgeP) && !Number.isNaN(maxAgeP) && minAgeP > 0 && maxAgeP > 0;
+
+      const scoreParts = [];
+      if (oppositeGenderRx && (!rawGender || rawGender === "all")) {
+        scoreParts.push({ $cond: [{ $regexMatch: { input: { $ifNull: ["$gender", ""] }, regex: oppositeGenderRx } }, 30, 0] });
+      }
+      if (hasAgeP) {
+        scoreParts.push({
+          $cond: [
+            {
+              $and: [
+                { $gte: [{ $ifNull: ["$age", 0] }, Math.min(minAgeP, maxAgeP)] },
+                { $lte: [{ $ifNull: ["$age", 0] }, Math.max(minAgeP, maxAgeP)] },
+              ],
+            },
+            20,
+            0,
+          ],
+        });
+      }
+      if (prefCasteRx) {
+        scoreParts.push({ $cond: [{ $regexMatch: { input: { $ifNull: ["$caste", ""] }, regex: prefCasteRx } }, 18, 0] });
+      }
+      if (prefCountryRx) {
+        scoreParts.push({
+          $cond: [
+            {
+              $or: [
+                { $regexMatch: { input: { $ifNull: ["$occupation_country", ""] }, regex: prefCountryRx } },
+                { $regexMatch: { input: { $ifNull: ["$country", ""] }, regex: prefCountryRx } },
+              ],
+            },
+            14,
+            0,
+          ],
+        });
+      }
+      if (prefEduRx) {
+        scoreParts.push({ $cond: [{ $regexMatch: { input: { $ifNull: ["$educational_qualification", ""] }, regex: prefEduRx } }, 10, 0] });
+      }
+      if (prefMaritalRx) {
+        scoreParts.push({ $cond: [{ $regexMatch: { input: { $ifNull: ["$marital_status", ""] }, regex: prefMaritalRx } }, 8, 0] });
+      }
+
+      const hasImgExpr = {
+        $or: [
+          {
+            $and: [
+              { $ne: [{ $ifNull: ["$image", ""] }, ""] },
+              { $not: [{ $in: ["$image", ["null", "undefined"]] }] },
+            ],
+          },
+          {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: { $ifNull: ["$images", []] },
+                    as: "img",
+                    cond: {
+                      $and: [
+                        { $ne: [{ $ifNull: ["$$img", ""] }, ""] },
+                        { $not: [{ $in: ["$$img", ["null", "undefined"]] }] },
+                      ],
+                    },
+                  },
+                },
+              },
+              0,
+            ],
+          },
+        ],
+      };
+
+      const [countRes, aggUsers] = await Promise.all([
+        UserModel.countDocuments(matchFilter),
+        UserModel.aggregate([
+          { $match: matchFilter },
+          {
+            $addFields: {
+              _prefScore: scoreParts.length > 0 ? { $add: scoreParts } : 0,
+              _hasImg: { $cond: [hasImgExpr, 1, 0] },
+              _isVerifiedImg: {
+                $cond: [
+                  {
+                    $and: [
+                      hasImgExpr,
+                      { $regexMatch: { input: { $ifNull: ["$image_verification", ""] }, regex: /^active$/i } },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+          { $sort: { _prefScore: -1, _isVerifiedImg: -1, _hasImg: -1, createdAt: -1, _id: -1 } },
+          { $skip: page * pageSize },
+          { $limit: pageSize },
+          { $project: { password: 0, __v: 0, _prefScore: 0, _hasImg: 0, _isVerifiedImg: 0 } },
+        ]).exec(),
+      ]);
+      totalRecords = countRes;
+      rawUsers = aggUsers;
+    } else {
+      const [countRes, foundUsers] = await Promise.all([
+        UserModel.countDocuments(matchFilter),
+        UserModel.find(matchFilter)
+          .select(projection)
+          .sort({ createdAt: -1, _id: -1 })
+          .skip(page * pageSize)
+          .limit(pageSize)
+          .lean(),
+      ]);
+      totalRecords = countRes;
+      rawUsers = foundUsers;
+    }
 
     const data = rawUsers.map((u) => {
       const fullName =
@@ -459,7 +745,7 @@ const getAllUserDetails = async (req, res) => {
     const userDetails = await processUserImages(
       data,
       loggedInUserId,
-      userRole
+      effectiveViewerRole
     );
 
     return res.status(200).json({
@@ -587,7 +873,11 @@ const getMyMatches = async (req, res) => {
         from_height_preference: 1,
         to_height_preference: 1,
         caste_preference: 1,
-        education_preference: 1
+        education_preference: 1,
+        occupation_country_preference: 1,
+        maritalstatus_preference: 1,
+        type_of_user: 1,
+        user_role: 1,
       })
       .lean();
 
@@ -655,13 +945,58 @@ const getMyMatches = async (req, res) => {
       }
     }
 
-    // Caste preference filter
+    // Caste preference filter (alias & typo tolerant)
     if (
       myProfile.caste_preference &&
       !myProfile.caste_preference.toLowerCase().includes("any")
     ) {
-      matchCriteria.caste = myProfile.caste_preference;
+      const castePrefRx = buildAliasRegex(myProfile.caste_preference, "caste");
+      if (castePrefRx) {
+        matchCriteria.$and.push({ caste: castePrefRx });
+      } else {
+        matchCriteria.$and.push({ caste: myProfile.caste_preference });
+      }
     }
+
+    // Occupation Country preference filter (e.g. "United States of America" <-> "USA")
+    if (
+      myProfile.occupation_country_preference &&
+      !String(myProfile.occupation_country_preference).toLowerCase().includes("any")
+    ) {
+      const countryPrefRx = buildAliasRegex(myProfile.occupation_country_preference, "country");
+      if (countryPrefRx) {
+        matchCriteria.$and.push({
+          $or: [{ occupation_country: countryPrefRx }, { country: countryPrefRx }],
+        });
+      }
+    }
+
+    // Education & Marital status preference filters (alias-expanded)
+    if (
+      myProfile.education_preference &&
+      !String(myProfile.education_preference).toLowerCase().includes("any")
+    ) {
+      const eduPrefRx = buildAliasRegex(myProfile.education_preference, "education");
+      if (eduPrefRx) {
+        matchCriteria.$and.push({ educational_qualification: eduPrefRx });
+      }
+    }
+
+    if (
+      myProfile.maritalstatus_preference &&
+      !String(myProfile.maritalstatus_preference).toLowerCase().includes("any")
+    ) {
+      const maritalPrefRx = buildAliasRegex(myProfile.maritalstatus_preference, "marital");
+      if (maritalPrefRx) {
+        matchCriteria.$and.push({ marital_status: maritalPrefRx });
+      }
+    }
+
+    const effectiveViewerRole =
+      myProfile.type_of_user || myProfile.user_role || userRole || "FreeUser";
+    const isFreeViewerMatch =
+      effectiveViewerRole.toLowerCase() !== "admin" &&
+      !/(silver|premium)/i.test(effectiveViewerRole);
 
     const matchPipeline = [
       { $match: matchCriteria },
@@ -711,14 +1046,14 @@ const getMyMatches = async (req, res) => {
                 },
                 mobile_no: {
                   $cond: [
-                    { $eq: [req.user.user_role, "FreeUser"] },
+                    { $literal: isFreeViewerMatch },
                     null,
                     "$mobile_no"
                   ]
                 },
                 email_id: {
                   $cond: [
-                    { $eq: [req.user.user_role, "FreeUser"] },
+                    { $literal: isFreeViewerMatch },
                     null,
                     { $ifNull: ["$email_id", "$username"] }
                   ]
@@ -742,7 +1077,7 @@ const getMyMatches = async (req, res) => {
     const processedMatches = await processUserImages(
       matches,
       userRegNo,
-      req.user.user_role
+      effectiveViewerRole
     );
 
     return res.status(200).json({
@@ -862,6 +1197,7 @@ const searchUsersByInput = async (req, res) => {
     // General search across indexed name/email/ID/mobile fields with safe escaping & bounded limit
     if (users.length === 0) {
       const fullRegex = { $regex: escapedInput, $options: "i" };
+      const aliasRegex = buildAliasRegex(cleanedInput) || fullRegex;
       const searchConditions = [
         { full_name: fullRegex },
         { first_name: fullRegex },
@@ -871,6 +1207,17 @@ const searchUsersByInput = async (req, res) => {
         { registration_no: fullRegex },
         { ref_no: fullRegex },
         { mobile_no: fullRegex },
+        { city: aliasRegex },
+        { state: aliasRegex },
+        { country: aliasRegex },
+        { work_city: aliasRegex },
+        { work_state: aliasRegex },
+        { work_country: aliasRegex },
+        { occupation_country: aliasRegex },
+        { caste: aliasRegex },
+        { subcaste: aliasRegex },
+        { educational_qualification: aliasRegex },
+        { occupation: fullRegex },
       ];
 
       if (words.length > 1) {
@@ -914,9 +1261,61 @@ const searchUsersByInput = async (req, res) => {
         .sort({ _id: -1 })
         .limit(limit)
         .lean();
+
+      // Bounded typo-tolerant fuzzy fallback when exact/alias regex finds few hits
+      if (users.length < 5 && cleanedInput.length >= 3) {
+        const existingIds = new Set(users.map((u) => String(u._id)));
+        const fallbackCandidates = await UserModel.find({
+          ...(casteFilter ? { caste: casteFilter } : {}),
+          status: { $regex: /^active$/i },
+        })
+          .select(projection)
+          .sort({ _id: -1 })
+          .limit(250)
+          .lean();
+
+        const fuzzyMatches = fallbackCandidates
+          .filter((u) => !existingIds.has(String(u._id)))
+          .map((u) => ({
+            u,
+            score: scoreFuzzyQuery(cleanedInput, [
+              u.full_name,
+              `${u.first_name || ""} ${u.last_name || ""}`,
+              u.city,
+              u.state,
+              u.country,
+              u.work_city,
+              u.work_state,
+              u.work_country,
+              u.occupation_country,
+              u.caste,
+              u.subcaste,
+              u.educational_qualification,
+              u.occupation,
+            ]),
+          }))
+          .filter((item) => item.score >= 58)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, Math.max(0, limit - users.length))
+          .map((item) => item.u);
+
+        users = [...users, ...fuzzyMatches];
+      }
     }
 
-    const isFreeUser = req.user.user_role === "FreeUser";
+    const viewerDoc =
+      !isAdmin && req.user?.ref_no
+        ? await UserModel.findOne({
+            $or: [{ registration_no: req.user.ref_no }, { ref_no: req.user.ref_no }],
+          })
+            .select({ type_of_user: 1, user_role: 1 })
+            .lean()
+        : null;
+    const effectiveViewerRole =
+      viewerDoc?.type_of_user || viewerDoc?.user_role || req.user.user_role || "FreeUser";
+    const isFreeUser =
+      !isAdmin && !/(silver|premium)/i.test(String(effectiveViewerRole));
+
     const mappedUsers = users.map((user) => {
       const regNo = user.registration_no || user.ref_no || "";
       const userObj = {
@@ -936,7 +1335,7 @@ const searchUsersByInput = async (req, res) => {
       return userObj;
     });
 
-    const processed = await processUserImages(mappedUsers, req.user.ref_no, req.user.user_role);
+    const processed = await processUserImages(mappedUsers, req.user.ref_no, effectiveViewerRole);
 
     if (!processed || processed.length === 0) {
       return res.status(200).json({

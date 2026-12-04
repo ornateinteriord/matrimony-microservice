@@ -84,8 +84,48 @@ const ViewAll = () => {
   }, []);
 
   useEffect(() => {
-    fetchProfiles({ page: currentPage - 1, pageSize: ITEMS_PER_PAGE });
-  }, [currentPage, fetchProfiles]);
+    setCurrentPage(1);
+  }, [
+    discoveryFilters.city,
+    discoveryFilters.nativeLocation,
+    discoveryFilters.workLocation,
+    discoveryFilters.workCountry,
+    discoveryFilters.caste,
+    discoveryFilters.education,
+    discoveryFilters.maritalStatus,
+    discoveryFilters.diet,
+    discoveryFilters.verifiedOnly,
+  ]);
+
+  useEffect(() => {
+    fetchProfiles({
+      page: currentPage - 1,
+      pageSize: ITEMS_PER_PAGE,
+      gender: selectedStatus,
+      city: discoveryFilters.city || undefined,
+      nativeLocation: discoveryFilters.nativeLocation || undefined,
+      workLocation: discoveryFilters.workLocation || undefined,
+      workCountry: discoveryFilters.workCountry || undefined,
+      caste: discoveryFilters.caste || undefined,
+      education: discoveryFilters.education || undefined,
+      maritalStatus: discoveryFilters.maritalStatus || undefined,
+      diet: discoveryFilters.diet || undefined,
+      verifiedOnly: discoveryFilters.verifiedOnly || undefined,
+    });
+  }, [
+    currentPage,
+    selectedStatus,
+    discoveryFilters.city,
+    discoveryFilters.nativeLocation,
+    discoveryFilters.workLocation,
+    discoveryFilters.workCountry,
+    discoveryFilters.caste,
+    discoveryFilters.education,
+    discoveryFilters.maritalStatus,
+    discoveryFilters.diet,
+    discoveryFilters.verifiedOnly,
+    fetchProfiles,
+  ]);
 
   const activeFilterCount = countActiveDiscoveryFilters(discoveryFilters);
   const passedSet = useMemo(() => new Set(passedIds), [passedIds]);

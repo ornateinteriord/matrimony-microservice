@@ -500,6 +500,8 @@ const ExplorePremiumSheet: React.FC<ExplorePremiumSheetProps> = ({
           anchor="bottom"
           open={open}
           onClose={onClose}
+          ModalProps={{ disableScrollLock: true }}
+          sx={{ zIndex: (theme) => theme.zIndex.modal }}
           PaperProps={{
             sx: {
               borderTopLeftRadius: "20px",

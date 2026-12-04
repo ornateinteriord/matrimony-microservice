@@ -46,9 +46,9 @@ const processUserImages = async (userDetails, loggedInUserRefNo, userRole) => {
     return [];
   }
 
-  const normalizedRole = String(userRole || "");
+  const normalizedRole = String(userRole || "").trim();
   const isAdmin = normalizedRole.toLowerCase() === "admin";
-  const isPaidViewer = ["PremiumUser", "SilverUser"].includes(normalizedRole);
+  const isPaidViewer = /(silver|premium)/i.test(normalizedRole);
 
   const users = userDetails.map((rawUser) => withDynamicAge(rawUser));
 
@@ -58,12 +58,11 @@ const processUserImages = async (userDetails, loggedInUserRefNo, userRole) => {
   for (const user of users) {
     if (!user) continue;
     const regNo = user.registration_no || user.ref_no;
-    if (!regNo || loggedInUserRefNo === regNo || isAdmin) continue;
+    if (!regNo || loggedInUserRefNo === regNo || isAdmin || isPaidViewer) continue;
     if (user.image_verification !== "active" || !user.image) continue;
 
     const secureType = String(user.secure_image || "disable").toLowerCase();
     if (secureType === "enable") continue;
-    if (secureType === "premiumuser" && isPaidViewer) continue;
 
     regNosForBlurCheck.add(regNo);
     if (secureType === "requestuser" && loggedInUserRefNo) {
@@ -133,12 +132,14 @@ const processUserImages = async (userDetails, loggedInUserRefNo, userRole) => {
 
     if (!user.image) return user;
 
+    // Silver and Premium members always see verified profile pictures clearly
+    if (isPaidViewer) return user;
+
     const secureType = String(user.secure_image || "disable").toLowerCase();
 
     if (secureType === "enable") return user;
 
     if (secureType === "premiumuser") {
-      if (isPaidViewer) return user;
       user.image = resolveBlurredOrFallback(regNo, user.image);
       return user;
     }

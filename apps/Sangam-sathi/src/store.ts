@@ -11,6 +11,10 @@ export interface DiscoveryFilters {
   heightMin: number | null; // cm
   heightMax: number | null; // cm
   city: string;
+  nativeLocation: string;
+  workLocation: string;
+  workCountry: string;
+  caste: string;
   education: string;
   maritalStatus: string;
   diet: string;
@@ -32,6 +36,10 @@ export const DEFAULT_DISCOVERY_FILTERS: DiscoveryFilters = {
   heightMin: null,
   heightMax: null,
   city: "",
+  nativeLocation: "",
+  workLocation: "",
+  workCountry: "",
+  caste: "",
   education: "",
   maritalStatus: "",
   diet: "",
@@ -118,6 +126,10 @@ export const countActiveDiscoveryFilters = (
   if ((filters.ageMin ?? null) !== null || (filters.ageMax ?? null) !== null) count += 1;
   if ((filters.heightMin ?? null) !== null || (filters.heightMax ?? null) !== null) count += 1;
   if (String(filters.city || "").trim()) count += 1;
+  if (String(filters.nativeLocation || "").trim()) count += 1;
+  if (String(filters.workLocation || "").trim()) count += 1;
+  if (String(filters.workCountry || "").trim()) count += 1;
+  if (String(filters.caste || "").trim()) count += 1;
   if (String(filters.education || "").trim()) count += 1;
   if (String(filters.maritalStatus || "").trim()) count += 1;
   if (String(filters.diet || "").trim()) count += 1;

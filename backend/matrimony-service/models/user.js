@@ -35,6 +35,10 @@ const UserSchema = new mongoose.Schema({
   country: { type: String },
   state: { type: String },
   city: { type: String },
+  work_country: { type: String },
+  occupation_country: { type: String },
+  work_state: { type: String },
+  work_city: { type: String },
   pincode: { type: String },
   educational_qualification: { type: String },
   occupation: { type: String },
@@ -153,6 +157,7 @@ UserSchema.index({ first_name: 1 });
 UserSchema.index({ last_name: 1 });
 UserSchema.index({ full_name: 1 });
 UserSchema.index({ city: 1, state: 1 });
+UserSchema.index({ work_city: 1, work_state: 1, occupation_country: 1 });
 UserSchema.index({ mobile_numbers: 1 });
 UserSchema.index({ boost_profile: 1, boosted_on: -1 });
 UserSchema.index(

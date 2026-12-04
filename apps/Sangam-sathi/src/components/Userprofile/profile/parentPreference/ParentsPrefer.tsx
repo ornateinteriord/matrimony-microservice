@@ -14,6 +14,10 @@ import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
 import CustomAutocomplete from "../../../Autocomplete/CustomAutocomplete";
+import {
+  STANDARD_COUNTRY_OPTIONS,
+  canonicalizeEntityDisplay,
+} from "../../../../utils/entityNormalizer";
 
 const datas: any = (rawJsonData as any[]).reduce((acc: any, curr: any) => ({ ...acc, ...curr }), {});
 
@@ -46,7 +50,15 @@ const ParentsPrefer = ({ render }: any) => {
   useEffect(() => {
     if (userProfile) {
       setFormData({
-        ...userProfile
+        ...userProfile,
+        occupation_country_preference: canonicalizeEntityDisplay(
+          userProfile.occupation_country_preference,
+          "country"
+        ),
+        caste_preference: canonicalizeEntityDisplay(
+          userProfile.caste_preference,
+          "caste"
+        ),
       });
     }
   }, [userProfile]);
@@ -82,7 +94,7 @@ const ParentsPrefer = ({ render }: any) => {
     {
       name: "occupation_country_preference",
       label: "Occupation Country",
-      options: ["India", "USA", "China"],
+      options: STANDARD_COUNTRY_OPTIONS,
       currentValue: formData.occupation_country_preference
     },
     {
