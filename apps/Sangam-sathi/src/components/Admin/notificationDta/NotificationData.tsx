@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 
 import { FaSearch } from "react-icons/fa";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   customStyles,
   getNotificationDataColumns,
@@ -22,7 +22,7 @@ import { getAllNews, useAddNews } from "../../api/Admin";
 import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 
-const NotificationData = () => {
+const NotificationData = ({ embedded = false }: { embedded?: boolean }) => {
   const { data: records = [], isLoading, isError, error } = getAllNews();
   const [search, setSearch] = useState("");
   const [showAddNews, setShowAddNews] = useState(false);
@@ -105,35 +105,43 @@ const NotificationData = () => {
   return (
     <Box
       sx={{
-        fontFamily: "Outfit, sans-serif",
-        p: 3,
-        marginTop: "70px",
+        fontFamily: "'Outfit', sans-serif",
+        p: embedded ? 0 : { xs: 1.5, sm: 2.5 },
       }}
     >
-      <Typography
-        variant="h4"
-        color="#34495e"
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "20px" }}
-      >
-        Notification Data
-      </Typography>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Announcements
+        </Typography>
+      )}
 
       <Box
         sx={{
           display: "flex",
           justifyContent: "space-between",
+          alignItems: { xs: "stretch", sm: "center" },
           flexDirection: { xs: "column", sm: "row" },
-          mb: "20px",
+          gap: 1.5,
+          mb: 1,
         }}
       >
         <TextField
-          label="search"
+          size="small"
+          label="Search announcements"
           variant="outlined"
-          placeholder="Search"
+          placeholder="Search description or type..."
           value={search}
           onChange={handleSearchChange}
-          sx={{ width: { xs: "100%", sm: "auto", md: "auto" }, mb: "20px" }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -145,37 +153,34 @@ const NotificationData = () => {
         <Button
           variant="contained"
           onClick={handleShowPopup}
-          style={{
-            width: "100px",
-            height: "50px",
-            background: "#34495e",
+          sx={{
+            minHeight: 42,
+            px: 3,
+            borderRadius: "10px",
+            textTransform: "none",
+            fontWeight: 700,
+            backgroundColor: "#0B192C",
             color: "#fff",
+            "&:hover": { backgroundColor: "#1A365D" },
           }}
         >
-          Add
+          Add Announcement
         </Button>
       </Box>
 
-      <DataTable
+      <PaginationDataTable
         columns={getNotificationDataColumns()}
         data={filterCurrentRowData}
-        pagination
-        paginationPerPage={6}
-        paginationRowsPerPageOptions={[6, 10, 15, 20]}
-        paginationComponentOptions={{
-          rowsPerPageText: "Rows per page:",
-          rangeSeparatorText: "of",
-        }}
+        paginationServer={false}
+        rowsPerPageOptions={[6, 10, 15, 20]}
         noDataComponent={
           <Typography padding={3} textAlign="center">
             No records found
           </Typography>
         }
         customStyles={customStyles}
-        progressPending={isLoading}
+        isLoading={isLoading}
         progressComponent={<LoadingTextSpinner />}
-        persistTableHead
-        highlightOnHover
       />
 
       <Modal open={showAddNews} onClose={handleClosePopup}>
@@ -185,15 +190,25 @@ const NotificationData = () => {
             top: "50%",
             left: "50%",
             transform: "translate(-50%, -50%)",
-            bgcolor: "white",
-            p: 4,
-            borderRadius: 2,
+            bgcolor: "#FFFFFF",
+            p: { xs: 2.5, sm: 3.5 },
+            borderRadius: "14px",
+            border: "1px solid #EAE2D6",
             boxShadow: 24,
-            width: 400,
+            width: { xs: "92vw", sm: 420 },
+            maxWidth: "100%",
           }}
         >
-          <Typography variant="h6" mb={2}>
-            Add News
+          <Typography
+            variant="h6"
+            mb={2}
+            sx={{
+              fontFamily: "'Outfit', sans-serif",
+              fontWeight: 700,
+              color: "#0B192C",
+            }}
+          >
+            Add Announcement
           </Typography>
           <Box mb={2}>
             <TextField

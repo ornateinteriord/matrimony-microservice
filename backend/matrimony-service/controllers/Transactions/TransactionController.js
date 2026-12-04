@@ -6,45 +6,46 @@ const UserModel = require("../../models/user");
 const { getActiveMessage } = require("../../utils/EmailMessages");
 const { sendMail } = require("../../utils/EmailService");
 const { creditPromoterOnAdminAction } = require("../payment.controller");
+const { notifyUserUpgraded } = require("../../utils/notificationHelper");
 
 const getAllAssistanceTransactions = async (req, res) => {
-    try {
-        const userTransactions = await AssistanceTransactionModel.aggregate([
-            {
-                $lookup: {
-                    from: "user_tbl", 
-                    localField: "registration_no", 
-                    foreignField: "ref_no", 
-                    as: "userDetails"
-                }
-            },
-            {
-                $unwind: "$userDetails" 
-            },
-            {
-                $sort: { _id: -1, date: -1 }
-            },
-            {
-                $project: {
-                    transaction_id: 1,
-                    date: 1,
-                    registration_no: 1,
-                    pg_id: 1,
-                    bank_ref_no: 1,
-                    mode: 1,
-                    amount: 1,
-                    status: 1,
-                    orderno: 1,
-                    usertype: 1,
-                    username: "$userDetails.username" 
-                }
-            }
-        ]);
+  try {
+    const userTransactions = await AssistanceTransactionModel.aggregate([
+      {
+        $lookup: {
+          from: "user_tbl",
+          localField: "registration_no",
+          foreignField: "ref_no",
+          as: "userDetails"
+        }
+      },
+      {
+        $unwind: "$userDetails"
+      },
+      {
+        $sort: { _id: -1, date: -1 }
+      },
+      {
+        $project: {
+          transaction_id: 1,
+          date: 1,
+          registration_no: 1,
+          pg_id: 1,
+          bank_ref_no: 1,
+          mode: 1,
+          amount: 1,
+          status: 1,
+          orderno: 1,
+          usertype: 1,
+          username: "$userDetails.username"
+        }
+      }
+    ]);
 
-        res.status(200).json({ success: true, transactions: userTransactions });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
-    }
+    res.status(200).json({ success: true, transactions: userTransactions });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
 };
 
 const getOnlineAllTransactions = async (req, res) => {
@@ -60,8 +61,8 @@ const getOnlineAllTransactions = async (req, res) => {
     const regNos = transactions.map(t => t.registration_no).filter(Boolean);
     const activeProfiles = regNos.length > 0
       ? await Profile.find({ registration_no: { $in: regNos }, status: "active" })
-          .select("registration_no updatedAt")
-          .lean()
+        .select("registration_no updatedAt")
+        .lean()
       : [];
     const activeMap = new Map(activeProfiles.map(p => [p.registration_no, new Date(p.updatedAt || 0).getTime()]));
 
@@ -73,7 +74,7 @@ const getOnlineAllTransactions = async (req, res) => {
       // Only show if the transaction was created AFTER they were already active (i.e. 2nd or 3rd time upgrade)
       return txnTimestamp > activeTimestamp + 10000;
     });
-   
+
     res.status(200).json({
       success: true,
       data: filteredTransactions,
@@ -163,6 +164,16 @@ const updateOnlineTransactionStatus = async (req, res) => {
         if (updatedProfile) {
           console.log("=== [CONSLODE LOG: TRANSACTION APPROVAL] Admin approved transaction for user:", updatedProfile.registration_no, ". Triggering creditPromoterOnAdminAction ===");
           await creditPromoterOnAdminAction(updatedProfile, Date.now().toString(), finalUserType);
+          await notifyUserUpgraded({
+            user: updatedProfile,
+            targetRegNo: transaction.registration_no,
+            planType: finalUserType,
+            amount: transaction.amount,
+            source: "qr_approval",
+            actorRole: "Admin",
+            actorId: req.user?.username || "Admin",
+            dedupeKey: `user_upgraded:txn:${String(transaction._id)}`,
+          });
         }
         profileUpdated = true;
       }

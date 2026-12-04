@@ -67,73 +67,75 @@ const ReferInvitePage = () => {
   };
 
   return (
-    <Box sx={{
-      p: 0,
-      ml: { xs: 0, md: 2 },
-      mt: { xs: 1, md: 2 }, 
-      maxWidth: 900,
-      borderRadius: 2
-    }}>
-
+    <Box
+      sx={{
+        p: 0,
+        maxWidth: 920,
+        mx: "auto",
+      }}
+    >
       <Typography
         variant="h4"
         sx={{
+          fontFamily: "'Outfit', sans-serif",
           fontWeight: 700,
-          mb: 3,
-          color: 'primary.main',
-          textAlign: 'center'
+          mb: 2.5,
+          color: "#0B192C",
+          fontSize: { xs: "1.45rem", sm: "1.8rem" },
         }}
       >
-        Invite Your Friends & Family
+        Invite Friends &amp; Prospective Members
       </Typography>
 
       {/* Direct Referral Link Card */}
       <Card
+        elevation={0}
         sx={{
-          mb: 4,
-          p: { xs: 2, sm: 2.5 },
-          borderRadius: "12px",
-          border: "1px solid #e2e8f0",
-          backgroundColor: "#ffffff",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+          mb: 3,
+          p: { xs: 2, sm: 2.75 },
+          borderRadius: "14px",
+          border: "1px solid #EAE2D6",
+          borderTop: "3px solid #D4AF37",
+          backgroundColor: "#FFFFFF",
         }}
       >
-        <Typography variant="body2" sx={{ fontWeight: 600, color: "#64748b", mb: 0.5 }}>
+        <Typography variant="body2" sx={{ fontWeight: 700, color: "#5E576B", mb: 0.75, textTransform: "uppercase", fontSize: "0.74rem", letterSpacing: "0.06em" }}>
           Your Referral Link
         </Typography>
 
-        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1.5, alignItems: "center" }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1.5, alignItems: { xs: "stretch", sm: "center" } }}>
           <TextField
             fullWidth
             size="small"
             value={referralLink}
             InputProps={{
               readOnly: true,
-              startAdornment: <LinkIcon sx={{ color: "#64748b", mr: 1 }} fontSize="small" />,
+              startAdornment: <LinkIcon sx={{ color: "#5E576B", mr: 1 }} fontSize="small" />,
               sx: {
-                backgroundColor: "#f8fafc",
-                color: "#0f172a",
+                backgroundColor: "#FAF7F2",
+                color: "#0B192C",
                 fontFamily: "monospace",
-                fontSize: "0.88rem",
-                borderRadius: "8px",
+                fontSize: "0.86rem",
+                borderRadius: "10px",
               },
             }}
           />
-          <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" } }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, width: { xs: "100%", sm: "auto" } }}>
             <Button
               size="small"
               variant="contained"
               onClick={handleCopyLink}
               startIcon={copied ? <Check /> : <ContentCopy />}
               sx={{
-                backgroundColor: copied ? "#16a34a" : "#0B192C",
+                backgroundColor: copied ? "#0F6B4A" : "#0B192C",
                 color: "#fff",
                 fontWeight: 600,
                 textTransform: "none",
                 whiteSpace: "nowrap",
-                borderRadius: "8px",
+                borderRadius: "10px",
+                minHeight: 40,
                 px: 2,
-                "&:hover": { backgroundColor: copied ? "#15803d" : "#1e293b" },
+                "&:hover": { backgroundColor: copied ? "#0b543a" : "#1A365D" },
               }}
             >
               {copied ? "Copied" : "Copy"}
@@ -148,7 +150,8 @@ const ReferInvitePage = () => {
                 fontWeight: 600,
                 textTransform: "none",
                 whiteSpace: "nowrap",
-                borderRadius: "8px",
+                borderRadius: "10px",
+                minHeight: 40,
                 px: 2,
               }}
             >
@@ -160,13 +163,14 @@ const ReferInvitePage = () => {
               onClick={() => window.open(referralLink, "_blank")}
               sx={{
                 color: "#0B192C",
-                borderColor: "#cbd5e1",
+                borderColor: "#EAE2D6",
                 fontWeight: 600,
                 textTransform: "none",
                 whiteSpace: "nowrap",
-                borderRadius: "8px",
+                borderRadius: "10px",
+                minHeight: 40,
                 px: 2,
-                "&:hover": { borderColor: "#0B192C" },
+                "&:hover": { borderColor: "#D4AF37", backgroundColor: "#FDF3DC" },
               }}
             >
               Add User
@@ -177,33 +181,34 @@ const ReferInvitePage = () => {
 
       {/* Refer Form Card */}
       <Card
+        elevation={0}
         sx={{
-          mb: 4,
-          p: { xs: 2.5, sm: 3 },
-          borderRadius: "12px",
-          border: "1px solid #e2e8f0",
-          backgroundColor: "#ffffff",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+          mb: 2,
+          p: { xs: 2, sm: 3 },
+          borderRadius: "14px",
+          border: "1px solid #EAE2D6",
+          backgroundColor: "#FFFFFF",
         }}
       >
         <Typography
           variant="h5"
           sx={{
-            fontWeight: 600,
-            mb: 2.5,
+            fontFamily: "'Outfit', sans-serif",
+            fontWeight: 700,
+            mb: 2,
             display: 'flex',
             alignItems: 'center',
-            gap: 1.5,
-            color: '#0f172a'
+            gap: 1.25,
+            color: '#0B192C'
           }}
         >
-          <Send sx={{ color: 'primary.main' }} /> Refer
+          <Send sx={{ color: '#D4AF37' }} /> Send Personal Invite
         </Typography>
 
-        <Divider sx={{ mb: 3 }} />
+        <Divider sx={{ mb: 2.5, borderColor: '#EAE2D6' }} />
 
-        <Grid container spacing={2.5}>
-          <Grid item xs={12} sm={6}>
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               fullWidth
               label="Email ID"
@@ -214,7 +219,7 @@ const ReferInvitePage = () => {
               disabled={isPending}
             />
           </Grid>
-          <Grid item xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               fullWidth
               label="Mobile No"
@@ -226,8 +231,8 @@ const ReferInvitePage = () => {
             />
           </Grid>
 
-          <Grid item xs={12}>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-start', mt: 1 }}>
+          <Grid size={{ xs: 12 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', mt: 0.5 }}>
               <Button
                 variant="contained"
                 onClick={handleRefer}
@@ -235,17 +240,17 @@ const ReferInvitePage = () => {
                 startIcon={isPending ? <CircularProgress size={20} color="inherit" /> : <Send />}
                 sx={{
                   px: 4,
-                  py: 1.2,
-                  textTransform: 'capitalize',
-                  fontWeight: 600,
-                  borderRadius: '8px',
+                  minHeight: 44,
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  borderRadius: '10px',
                   backgroundColor: '#0B192C',
                   '&:hover': {
-                    backgroundColor: '#1e293b',
+                    backgroundColor: '#1A365D',
                   },
                 }}
               >
-                {isPending ? 'Referring...' : 'Refer'}
+                {isPending ? 'Referring...' : 'Send Invite'}
               </Button>
             </Box>
           </Grid>

@@ -52,3 +52,4 @@ async function ensureDatabaseIndexes() {
 }
 
 module.exports = { ensureDatabaseIndexes, INDEXED_MODELS };
+

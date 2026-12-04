@@ -19,6 +19,7 @@ const {
   formatRefNo,
   isSequenceDuplicateError,
 } = require("../../utils/generator");
+const { notifyUserRegistered } = require("../../utils/notificationHelper");
 
 const signUp = async (req, res) => {
   try {
@@ -94,14 +95,14 @@ const signUp = async (req, res) => {
     if (existingUser) {
       if ((existingUser.status === "inactive" || existingUser.status === "Pending" || existingUser.status === "pending") && isPaidPlan) {
         // Update existing inactive/pending user with latest form data
-        await UserModel.updateOne({ username }, { 
-          $set: { 
-            password, 
-            user_role, 
-            type_of_user: user_role, 
-            status: "Pending", 
-            ...otherDetails 
-          } 
+        await UserModel.updateOne({ username }, {
+          $set: {
+            password,
+            user_role,
+            type_of_user: user_role,
+            status: "Pending",
+            ...otherDetails
+          }
         });
 
         try {
@@ -207,6 +208,11 @@ const signUp = async (req, res) => {
       throw lastSaveErr || new Error("Unable to allocate unique registration number");
     }
     const newProfile = newUser;
+    await notifyUserRegistered({
+      user: newProfile,
+      planType: typeOfUser,
+      source: "signup",
+    });
 
     if (newProfile && (newProfile.type_of_user === "SilverUser" || newProfile.type_of_user === "PremiumUser" || otherDetails.refered_by)) {
       try {

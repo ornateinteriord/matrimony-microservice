@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   Box,
@@ -23,19 +24,27 @@ import { LoadingTextSpinner } from "../../../utils/common";
 import { toast } from "../../../utils/toast";
 
 
-const ImageVerificationData = () => {
+const ImageVerificationData = ({ embedded = false }: { embedded?: boolean }) => {
+  const [searchParams] = useSearchParams();
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
 
   const { data, isPending: isLoading, isError, error, mutate: fetchUsers  } = getAllUserImageVerification();
 
   const users = data?.content || [];
   const [localUsers, setLocalUsers] = useState(users);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("search") || "");
   const upgradeUserMutation = UpgradeUserStatus();
 
   useEffect(() => {
-    fetchUsers({ page: paginationModel.page, pageSize:paginationModel.pageSize});
-  }, [paginationModel.page, paginationModel.pageSize,]);
+    const qpSearch = searchParams.get("search");
+    if (qpSearch !== null) {
+      setSearch(qpSearch);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize, search });
+  }, [paginationModel.page, paginationModel.pageSize, search]);
 
   useEffect(() => {
     if (users.length > 0) {
@@ -95,22 +104,26 @@ const ImageVerificationData = () => {
   });
 
   return (
-    <Box p={6} mt={6}>
-      {/* Header & Controls */}
-
-      <Typography
-        variant="h4"
-        fontWeight={600}
-        color="#34495e"
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "10px" }}
-      >
-        Image Verification
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Image Verification
+        </Typography>
+      )}
 
       <Box display="flex" alignItems="center" gap={2}>
         {/* Search Field */}
         <TextField
+          size="small"
           placeholder="Search record"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -121,7 +134,7 @@ const ImageVerificationData = () => {
               </InputAdornment>
             ),
           }}
-          sx={{ width: { xs: "100%", sm: "auto", md: "auto" } }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           variant="outlined"
         />
       </Box>

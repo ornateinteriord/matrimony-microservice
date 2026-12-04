@@ -4,11 +4,10 @@ import {
   TextField,
   Typography,
   InputAdornment,
-  Paper,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
 import { getAllAssistanceTransactions } from "../../api/Admin";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   customStyles,
   getAssistanceOnlineTransactionDataColumns,
@@ -16,7 +15,7 @@ import {
 import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 
-const AssistanceOnlineTransactionData = () => {
+const AssistanceOnlineTransactionData = ({ embedded = false }: { embedded?: boolean }) => {
   const {
     data: transactions = [],
     isLoading,
@@ -55,33 +54,39 @@ const AssistanceOnlineTransactionData = () => {
   });
 
   return (
-    <Box sx={{ padding: 4, marginTop: "50px" }}>
-      <Typography
-        variant="h4"
-        color="#34495e"
-        fontWeight={600}
-        fontFamily={"Outfit sans-serif"}
-        sx={{textAlign:{xs:"center",sm:"left"},mb:"20px"}}
-      >
-        Assistance Transaction
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Assistance Transaction
+        </Typography>
+      )}
 
       {/* Controls */}
       <Box
         sx={{
           display: "flex",
           justifyContent: "space-between",
-          marginBottom: 1,
+          mb: 1,
         }}
       >
         {/* Search */}
         <TextField
+          size="small"
           placeholder="Search user"
           label="Search"
           variant="outlined"
           value={search}
           onChange={handleSearch}
-          sx={{ width: { xs: '100%',sm:"auto", md: 'auto' },mb:"20px" }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -93,27 +98,20 @@ const AssistanceOnlineTransactionData = () => {
       </Box>
 
       {/* Table */}
-      <Paper
-        sx={{ borderRadius: "10px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}
-      >
-        <DataTable
-          columns={getAssistanceOnlineTransactionDataColumns()}
-          data={filteredRows}
-          customStyles={customStyles}
-          pagination
-          paginationPerPage={6}
-          paginationRowsPerPageOptions={[6, 10, 15, 20]}
-          noDataComponent={
-            <Typography padding={3} textAlign="center" fontFamily="Outfit">
-              No users found matching your criteria.
-            </Typography>
-          }
-          progressPending={isLoading}
-          progressComponent={<LoadingTextSpinner />}
-          persistTableHead
-          highlightOnHover
-        />
-      </Paper>
+      <PaginationDataTable
+        columns={getAssistanceOnlineTransactionDataColumns()}
+        data={filteredRows}
+        customStyles={customStyles}
+        paginationServer={false}
+        rowsPerPageOptions={[6, 10, 15, 20]}
+        noDataComponent={
+          <Typography padding={3} textAlign="center">
+            No users found matching your criteria.
+          </Typography>
+        }
+        isLoading={isLoading}
+        progressComponent={<LoadingTextSpinner />}
+      />
     </Box>
   );
 };

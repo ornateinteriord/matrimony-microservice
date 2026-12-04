@@ -11,6 +11,17 @@ const { sendMail } = require("../utils/EmailService");
 const { creditPromoterOnAdminAction } = require("./payment.controller");
 const { handleControllerError } = require("../utils/errorHandler");
 const { calculateAge, withDynamicAge, buildEffectiveAgeExpr } = require("../utils/ageCalculator");
+const {
+  NON_EMPTY_IMAGE_FILTER,
+  hasNonEmptyImageUrl,
+  formatDisplayName,
+  createAdminNotification,
+  notifyUserUpgraded,
+  notifyImageVerificationPending,
+  notifyImageVerificationCompleted,
+} = require("../utils/notificationHelper");
+
+const escapeRegex = (str) => String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Get profile by registration number
 const getProfileByRegistrationNo = async (req, res) => {
@@ -200,11 +211,20 @@ const updateProfile = async (req, res) => {
     );
 
     if (updatedUser) {
+      const oldStatusLower = String(oldProfile.status || "").toLowerCase().trim();
+      const newStatusLower = String(updatedUser.status || "").toLowerCase().trim();
+      const oldImgVerLower = String(oldImageVerification || "").toLowerCase().trim();
+      const newImgVerLower = String(updatedUser.image_verification || "").toLowerCase().trim();
+      const isAdminAction =
+        String(req.baseUrl || "").includes("/admin") ||
+        String(req.user?.user_role || "").toLowerCase() === "admin";
+      const adminActor = req.user?.username || "Admin";
+      const regNo = updatedUser.registration_no || updatedUser.ref_no || registration_no;
+
       try {
         if (
-          typeof oldImageVerification !== 'undefined' &&
-          oldImageVerification === 'pending' &&
-          updatedUser.image_verification === 'active'
+          (oldImgVerLower === "pending" || (!oldImageVerification && hasNonEmptyImageUrl(updatedUser))) &&
+          newImgVerLower === "active"
         ) {
           const { imageVerifiedMessage, imageVerifiedSubject } = getImageVerifiedMessage(updatedUser);
           await sendMail(updatedUser.email_id || updatedUser.username, imageVerifiedSubject, imageVerifiedMessage);
@@ -236,6 +256,58 @@ const updateProfile = async (req, res) => {
         }
       } catch (error) {
         console.error(error.message);
+      }
+
+      if (typeof status !== "undefined" && oldStatusLower !== "active" && newStatusLower === "active") {
+        await createAdminNotification({
+          type: "user_activated",
+          category: "users",
+          title: "Member Activated",
+          message: `${formatDisplayName(updatedUser) || regNo} (${regNo}) account status changed to active.`,
+          target_reg_no: regNo,
+          target_name: formatDisplayName(updatedUser) || undefined,
+          actor_role: isAdminAction ? "Admin" : "System",
+          actor_id: isAdminAction ? adminActor : "System",
+          action_route: "/admin/user-table",
+          metadata: { previousStatus: oldStatusLower || "pending", newStatus: "active" },
+        });
+      }
+
+      if (
+        (isAdminAction || (!image && !Array.isArray(others.images))) &&
+        others.image_verification !== undefined &&
+        oldImgVerLower !== newImgVerLower &&
+        ["active", "rejected", "pending"].includes(newImgVerLower)
+      ) {
+        await notifyImageVerificationCompleted({
+          user: updatedUser,
+          status: newImgVerLower,
+          actorRole: isAdminAction ? "Admin" : "System",
+          actorId: isAdminAction ? adminActor : "System",
+        });
+      } else if (
+        !isAdminAction &&
+        (image !== undefined || Array.isArray(others.images)) &&
+        hasNonEmptyImageUrl(updatedUser)
+      ) {
+        const oldImagesArr = Array.isArray(oldProfile.images) ? oldProfile.images : [];
+        const newImagesArr = Array.isArray(others.images) ? others.images : null;
+        const imageChanged = Boolean(
+          (image && image !== oldProfile.image) ||
+            (newImagesArr && JSON.stringify(newImagesArr) !== JSON.stringify(oldImagesArr))
+        );
+        const becamePendingWithPhoto =
+          newImgVerLower === "pending" &&
+          (!hasNonEmptyImageUrl(oldProfile) || oldImgVerLower !== "pending");
+        if (imageChanged || becamePendingWithPhoto) {
+          await notifyImageVerificationPending({
+            user: updatedUser,
+            imageUrl:
+              image ||
+              updatedUser.image ||
+              (Array.isArray(updatedUser.images) ? updatedUser.images[0] : ""),
+          });
+        }
       }
 
       if (
@@ -278,10 +350,82 @@ const getAllUserDetails = async (req, res) => {
     const isAdmin = userRole?.toLowerCase() === "admin";
     const isFreeViewer = userRole === "FreeUser";
 
-    const matchFilter = { ref_no: { $ne: loggedInUserId } };
+    const sourceParams = { ...(req.query || {}), ...(req.body || {}) };
+    const rawStatus = String(sourceParams.status || "").trim().toLowerCase();
+    const rawUserType = String(sourceParams.userType || "").trim().toLowerCase();
+    const rawSearch = String(sourceParams.search || "").trim();
+    const rawFromDate = String(sourceParams.fromDate || "").trim();
+    const rawToDate = String(sourceParams.toDate || "").trim();
+
+    const andConditions = [{ ref_no: { $ne: loggedInUserId } }];
     if (casteFilter) {
-      matchFilter.caste = casteFilter;
+      andConditions.push({ caste: casteFilter });
     }
+
+    if (rawStatus && rawStatus !== "all" && rawStatus !== "status") {
+      if (rawStatus === "expires" || rawStatus === "expired") {
+        andConditions.push({
+          $or: [
+            { status: { $in: ["expires", "Expires", "expired", "Expired"] } },
+            { expiry_date: { $lt: new Date() } },
+          ],
+        });
+      } else {
+        andConditions.push({
+          status: { $regex: new RegExp(`^${escapeRegex(rawStatus)}$`, "i") },
+        });
+      }
+    }
+
+    if (rawUserType && rawUserType !== "all") {
+      let rolePattern = escapeRegex(rawUserType);
+      if (rawUserType === "free" || rawUserType === "freeuser") {
+        rolePattern = "free|freeuser";
+      } else if (rawUserType === "silver" || rawUserType === "silveruser") {
+        rolePattern = "silver|silveruser";
+      } else if (rawUserType === "premium" || rawUserType === "premiumuser") {
+        rolePattern = "premium|premiumuser";
+      } else if (rawUserType === "assistance") {
+        rolePattern = "assistance";
+      }
+      const roleRx = new RegExp(`^(${rolePattern})$`, "i");
+      andConditions.push({
+        $or: [{ type_of_user: roleRx }, { user_role: roleRx }],
+      });
+    }
+
+    if (rawFromDate || rawToDate) {
+      const dateFilter = {};
+      if (rawFromDate) {
+        const start = new Date(`${rawFromDate}T00:00:00.000Z`);
+        if (!Number.isNaN(start.getTime())) dateFilter.$gte = start;
+      }
+      if (rawToDate) {
+        const end = new Date(`${rawToDate}T23:59:59.999Z`);
+        if (!Number.isNaN(end.getTime())) dateFilter.$lte = end;
+      }
+      if (Object.keys(dateFilter).length > 0) {
+        andConditions.push({ createdAt: dateFilter });
+      }
+    }
+
+    if (rawSearch) {
+      const searchRx = new RegExp(escapeRegex(rawSearch), "i");
+      andConditions.push({
+        $or: [
+          { registration_no: searchRx },
+          { ref_no: searchRx },
+          { first_name: searchRx },
+          { last_name: searchRx },
+          { full_name: searchRx },
+          { username: searchRx },
+          { email_id: searchRx },
+          { mobile_no: searchRx },
+        ],
+      });
+    }
+
+    const matchFilter = andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
 
     const projection = {
       ...(!isAdmin && { password: 0 }),
@@ -369,7 +513,7 @@ const getProfilesRenewal = async (req, res) => {
         { $match: filterConditions },
         {
           $project: {
-            username: 1,  
+            username: 1,
             user_role: 1,
             status: 1,
             registration_no: { $ifNull: ["$registration_no", "$ref_no"] },
@@ -396,8 +540,8 @@ const getProfilesRenewal = async (req, res) => {
       const isExpired = new Date(user.expiry_date) < currentDate;
       const daysUntilExpiry = !isExpired
         ? Math.ceil(
-            (new Date(user.expiry_date) - currentDate) / (1000 * 60 * 60 * 24)
-          )
+          (new Date(user.expiry_date) - currentDate) / (1000 * 60 * 60 * 24)
+        )
         : 0;
 
       let finalStatus = isExpired ? "expired" : user.status?.toLowerCase();
@@ -626,8 +770,6 @@ const getMyMatches = async (req, res) => {
     return handleControllerError(res, error, "An error occurred while fetching matches");
   }
 };
-
-const escapeRegex = (str) => String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const searchUsersByInput = async (req, res) => {
   try {
@@ -887,6 +1029,9 @@ const upgradeUser = async (req, res) => {
     await newTransaction.save();
 
     const oldStatus = profile.status;
+    const isRenewal =
+      Boolean(profile.expiry_date) ||
+      ["expires", "expired"].includes(String(oldStatus || "").toLowerCase());
 
     // Single unified update directly on user_tbl
     const updatedUser = await UserModel.findOneAndUpdate(
@@ -916,6 +1061,16 @@ const upgradeUser = async (req, res) => {
     if (updatedUser) {
       console.log("=== [CONSLODE LOG: UPGRADE USER ACTIVATION] Admin upgraded user:", effectiveRegNo, ". Triggering creditPromoterOnAdminAction ===");
       await creditPromoterOnAdminAction(updatedUser, Date.now().toString(), userType);
+      await notifyUserUpgraded({
+        user: updatedUser,
+        targetRegNo: effectiveRegNo,
+        planType: targetUserType,
+        amount: finalAmount,
+        source: "admin_upgrade",
+        actorRole: "Admin",
+        actorId: req.user?.username || "Admin",
+        isRenewal,
+      });
     }
 
     return res.status(200).json({
@@ -937,12 +1092,28 @@ const upgradeUser = async (req, res) => {
 const getAllUserImageVerification = async (req, res) => {
   try {
     const { page, pageSize } = getPaginationParams(req);
-    const filter = {
-      image_verification: { $in: ["pending", "Pending"] },
-    };
+    const search = String(req.body?.search || req.query?.search || "").trim();
+    const andConditions = [
+      { image_verification: { $in: ["pending", "Pending"] } },
+      NON_EMPTY_IMAGE_FILTER,
+    ];
+    if (search) {
+      const searchRx = new RegExp(escapeRegex(search), "i");
+      andConditions.push({
+        $or: [
+          { ref_no: searchRx },
+          { registration_no: searchRx },
+          { first_name: searchRx },
+          { last_name: searchRx },
+          { full_name: searchRx },
+          { email_id: searchRx },
+        ],
+      });
+    }
+    const filter = { $and: andConditions };
 
     const totalRecords = await UserModel.countDocuments(filter);
-    const content = await UserModel.find(filter)
+    const rawContent = await UserModel.find(filter)
       .sort({ createdAt: -1, _id: -1 })
       .skip(page * pageSize)
       .limit(pageSize)
@@ -951,14 +1122,21 @@ const getAllUserImageVerification = async (req, res) => {
         registration_no: 1,
         first_name: 1,
         last_name: 1,
+        full_name: 1,
         email_id: 1,
         gender: 1,
         user_role: 1,
         image: 1,
+        images: 1,
         image_verification: 1,
         registration_date: 1,
       })
       .lean();
+
+    const content = rawContent.map((u) => ({
+      ...u,
+      image: u.image || (Array.isArray(u.images) && u.images[0]) || "",
+    }));
 
     return res.status(200).json({
       success: true,
@@ -1067,6 +1245,24 @@ const submitQrPayment = async (req, res) => {
     });
 
     await newTransaction.save();
+
+    await createAdminNotification({
+      type: "qr_payment_submitted",
+      category: "payments",
+      title: "QR Payment Submitted",
+      message: `${formatDisplayName(user) || regNo} (${regNo}) submitted a QR payment of ₹${finalAmount} for ${targetUserType}.`,
+      target_reg_no: regNo,
+      target_name: formatDisplayName(user) || undefined,
+      actor_role: "User",
+      actor_id: regNo,
+      action_route: "/admin/onlinetransaction",
+      metadata: {
+        plan: targetUserType,
+        amount: Number(finalAmount) || 0,
+        orderno: newTransaction.orderno,
+      },
+      dedupe_key: `qr_payment_submitted:${newTransaction.orderno}`,
+    });
 
     return res.status(200).json({
       success: true,

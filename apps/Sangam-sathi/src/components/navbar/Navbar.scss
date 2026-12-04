@@ -54,19 +54,3 @@
     min-height: 58px;
   }
 }
-
-@media (max-width: 600px) {
-  .MuiDialog-paper {
-    margin: 10px;
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .MuiDialogContent-root {
-    padding: 12px;
-  }
-
-  .MuiTextField-root {
-    width: 100% !important;
-  }
-}

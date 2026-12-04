@@ -9,6 +9,13 @@ const InterestModel = require("../../models/Intrest/Intrest");
 const UserModel = require("../../models/user");
 const { handleControllerError } = require("../../utils/errorHandler");
 const { withDynamicAge } = require("../../utils/ageCalculator");
+const {
+  NON_EMPTY_IMAGE_FILTER,
+  createAdminNotification,
+  notifyImageVerificationCompleted,
+} = require("../../utils/notificationHelper");
+
+const escapeRegex = (str) => String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const getPaginationParams = (req) => {
   const page = parseInt(req.body.page, 10) || parseInt(req.query.page, 10) || 0;
@@ -17,13 +24,13 @@ const getPaginationParams = (req) => {
 };
 
 
-const getPromoters = async(req,res)=>{
-    try {
-        const Promoters = await PromotersModel.find().sort({ _id: -1 }).lean();
-        res.status(200).json({ success: true, Promoters });
-      } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
-      }
+const getPromoters = async (req, res) => {
+  try {
+    const Promoters = await PromotersModel.find().sort({ _id: -1 }).lean();
+    res.status(200).json({ success: true, Promoters });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
 }
 const getPromotersEarnings = async (req, res) => {
   try {
@@ -104,7 +111,7 @@ const getAllPromotersAllData = async (req, res) => {
         }
       },
       {
-        $sort: { transaction_date: -1 } 
+        $sort: { transaction_date: -1 }
       }
     ]);
 
@@ -119,17 +126,17 @@ const getAllPromotersAllData = async (req, res) => {
 };
 
 
-const getPromotersTransactions = async(req,res)=>{
-    try {
-        const Transactions = await PromoterTransactionModel.find().sort({ _id: -1 }).lean();
-        res.status(200).json({ success: true, Transactions });
-      } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
-      }
+const getPromotersTransactions = async (req, res) => {
+  try {
+    const Transactions = await PromoterTransactionModel.find().sort({ _id: -1 }).lean();
+    res.status(200).json({ success: true, Transactions });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
 }
 const updatePromoterStatus = async (req, res) => {
-  const { id } = req.params; 
-  const { status } = req.body; 
+  const { id } = req.params;
+  const { status } = req.body;
 
   try {
     const updatedPromoter = await PromotersModel.findByIdAndUpdate(
@@ -420,6 +427,25 @@ const addPromoter = async (req, res) => {
 
     await newPromoter.save();
 
+    const createdByAdmin = String(req.user?.user_role || "").toLowerCase() === "admin";
+    await createAdminNotification({
+      type: "promoter_registered",
+      category: "promoters",
+      title: createdByAdmin ? "New Promoter Added" : "New Promoter Registered",
+      message: `${newPromoter.promoter_name} (${newPromoter.promoter_id}) registered as a promoter.`,
+      target_reg_no: newPromoter.promoter_id,
+      target_name: newPromoter.promoter_name,
+      actor_role: createdByAdmin ? "Admin" : "Promoter",
+      actor_id: createdByAdmin ? (req.user?.username || "Admin") : newPromoter.promoter_id,
+      action_route: "/admin/promoters",
+      metadata: {
+        promoterId: newPromoter.promoter_id,
+        email: newPromoter.email,
+        mobile: newPromoter.mobile,
+      },
+      dedupe_key: `promoter_registered:${newPromoter.promoter_id}`,
+    });
+
     res.status(201).json({
       success: true,
       message: "Promoter added successfully",
@@ -459,7 +485,7 @@ const getPromoterSentInterests = async (req, res) => {
     const senderIds = [...new Set(interests.map(i => i.sender))];
     const recipientIds = [...new Set(interests.map(i => i.recipient))];
     const allProfileIds = [...new Set([...senderIds, ...recipientIds])];
-    
+
     const profiles = await UserModel.find({
       $or: [
         { registration_no: { $in: allProfileIds } },
@@ -524,7 +550,7 @@ const getPromoterReceivedInterests = async (req, res) => {
     const senderIds = [...new Set(interests.map(i => i.sender))];
     const recipientIds = [...new Set(interests.map(i => i.recipient))];
     const allProfileIds = [...new Set([...senderIds, ...recipientIds])];
-    
+
     const profiles = await UserModel.find({
       $or: [
         { registration_no: { $in: allProfileIds } },
@@ -571,15 +597,17 @@ const getPromoterUserImageVerification = async (req, res) => {
     const { page, pageSize } = getPaginationParams(req);
     const casteFilter = getCasteFilter(req);
     const status = (req.body?.status || req.query?.status || "").toLowerCase().trim();
+    const search = String(req.body?.search || req.query?.search || "").trim();
 
     // Match referred by promoter (supports promoter_id or username or regex)
     let resolvedPromoterIds = [promoter_id];
+    const escapedParamId = escapeRegex(promoter_id);
     try {
       const promoterDoc = await PromotersModel.findOne({
         $or: [
-          { promoter_id: { $regex: new RegExp(`^${promoter_id}$`, "i") } },
-          { username: { $regex: new RegExp(`^${promoter_id}$`, "i") } },
-          { email: { $regex: new RegExp(`^${promoter_id}$`, "i") } }
+          { promoter_id: { $regex: new RegExp(`^${escapedParamId}$`, "i") } },
+          { username: { $regex: new RegExp(`^${escapedParamId}$`, "i") } },
+          { email: { $regex: new RegExp(`^${escapedParamId}$`, "i") } }
         ]
       });
       if (promoterDoc) {
@@ -591,29 +619,45 @@ const getPromoterUserImageVerification = async (req, res) => {
     }
 
     const uniquePromoterIds = Array.from(new Set(resolvedPromoterIds.filter(Boolean)));
-    const referedByPattern = uniquePromoterIds.map(id => `^${id}$`).join("|");
+    const referedByPattern = uniquePromoterIds.map((id) => `^${escapeRegex(id)}$`).join("|");
 
-    const matchFilter = {
-      refered_by: { $regex: new RegExp(referedByPattern, "i") },
-    };
+    const andConditions = [
+      { refered_by: { $regex: new RegExp(referedByPattern, "i") } },
+      NON_EMPTY_IMAGE_FILTER,
+    ];
 
     if (status === "active") {
-      matchFilter.image_verification = { $in: ["active", "Active"] };
-    } else if (status === "all") {
-      // Show all users referred by promoter
-    } else {
-      // Default: pending
-      matchFilter.$or = [
-        { image_verification: { $in: ["pending", "Pending"] } },
-        { image_verification: { $exists: false } },
-        { image_verification: null },
-        { image_verification: "" }
-      ];
+      andConditions.push({ image_verification: { $in: ["active", "Active"] } });
+    } else if (status !== "all") {
+      andConditions.push({
+        $or: [
+          { image_verification: { $in: ["pending", "Pending"] } },
+          { image_verification: { $exists: false } },
+          { image_verification: null },
+          { image_verification: "" }
+        ]
+      });
     }
 
     if (casteFilter) {
-      matchFilter.caste = casteFilter;
+      andConditions.push({ caste: casteFilter });
     }
+
+    if (search) {
+      const searchRegex = new RegExp(escapeRegex(search), "i");
+      andConditions.push({
+        $or: [
+          { registration_no: searchRegex },
+          { ref_no: searchRegex },
+          { first_name: searchRegex },
+          { last_name: searchRegex },
+          { email_id: searchRegex },
+          { username: searchRegex },
+        ],
+      });
+    }
+
+    const matchFilter = { $and: andConditions };
 
     const totalRecords = await UserModel.countDocuments(matchFilter);
     const users = await UserModel.find(matchFilter)
@@ -666,14 +710,21 @@ const updatePromoterUserImageVerification = async (req, res) => {
     }
 
     const trimmedRegno = String(regno).trim();
+    const escapedRegno = escapeRegex(trimmedRegno);
     const filter = {
       $or: [
         { registration_no: trimmedRegno },
         { ref_no: trimmedRegno },
-        { registration_no: { $regex: new RegExp(`^${trimmedRegno}$`, "i") } },
-        { ref_no: { $regex: new RegExp(`^${trimmedRegno}$`, "i") } },
+        { registration_no: { $regex: new RegExp(`^${escapedRegno}$`, "i") } },
+        { ref_no: { $regex: new RegExp(`^${escapedRegno}$`, "i") } },
       ]
     };
+
+    const existingUser = await UserModel.findOne(filter, { image_verification: 1 }).lean();
+    if (!existingUser) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+    const previousStatus = String(existingUser.image_verification || "pending").toLowerCase().trim();
 
     const updateDoc = {
       $set: {
@@ -686,6 +737,15 @@ const updatePromoterUserImageVerification = async (req, res) => {
 
     if (!updatedUser) {
       return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    if (previousStatus !== targetStatus) {
+      await notifyImageVerificationCompleted({
+        user: updatedUser,
+        status: targetStatus,
+        actorRole: "Promoter",
+        actorId: req.user?.promoter_id || req.user?.username || "Promoter",
+      });
     }
 
     return res.status(200).json({
@@ -982,7 +1042,7 @@ const activateFreeUserByPromoter = async (req, res) => {
 
     const userReferedBy = (userDoc.refered_by || '').trim().toLowerCase();
     const userReferedName = (userDoc.refered_name || '').trim().toLowerCase();
-    
+
     // Check if this user was referred by the logged in promoter
     const isReferred =
       (userReferedBy && validPromoterCodes.has(userReferedBy)) ||
@@ -1026,7 +1086,7 @@ const activateFreeUserByPromoter = async (req, res) => {
 
     // Activate the profile directly in user_tbl
     const promoterDefaultCode = promoterDoc?.promoter_id || req.user?.promoter_id || promoterDoc?.username || req.user?.username || '';
-    
+
     const updatedUser = await UserModel.findOneAndUpdate(
       { _id: userDoc._id },
       {
@@ -1040,6 +1100,15 @@ const activateFreeUserByPromoter = async (req, res) => {
       },
       { new: true }
     );
+
+    if (updatedUser && String(userDoc.image_verification || '').toLowerCase().trim() !== 'active') {
+      await notifyImageVerificationCompleted({
+        user: updatedUser,
+        status: 'active',
+        actorRole: 'Promoter',
+        actorId: promoterDefaultCode || 'Promoter',
+      });
+    }
 
     // Send active email notification
     try {

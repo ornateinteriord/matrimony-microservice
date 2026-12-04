@@ -18,7 +18,7 @@ import {
   LockOutlined,
   ArrowBack,
   HowToRegOutlined,
-  Handshake,
+  VerifiedUserOutlined,
 } from "@mui/icons-material";
 import { toast } from "../../../utils/toast";
 import { useLoginMutation } from "../../api/Auth";
@@ -83,19 +83,48 @@ const PromoterLogin = () => {
           <ArrowBack fontSize="small" /> Back to Sangam Sathi
         </Link>
 
-        {/* Card */}
-        <div className="promoter-auth-card">
-          {/* Header */}
-          <div className="promoter-auth-header">
-            <div className="brand-badge">
-              <Handshake className="badge-icon" />
-              <span>Partner Network</span>
+        <div className="promoter-login-split">
+          <div className="promoter-heritage-panel">
+            <div>
+              <Box
+                component="img"
+                src="/sangam-logo.png"
+                alt="Sangam Sathi"
+                sx={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: "12px",
+                  objectFit: "cover",
+                  border: "1.5px solid rgba(212, 175, 55, 0.65)",
+                  mb: 2.5,
+                }}
+              />
+              <div className="heritage-eyebrow">Sangam Sathi Partner Network</div>
+              <h2 className="heritage-title">Trusted Matchmaking Partners</h2>
+              <p className="heritage-copy">
+                Onboard prospective families, assist member registrations, and verify community profiles from one unified desk.
+              </p>
             </div>
-            <h1 className="auth-title">Promoter Login</h1>
-            <p className="auth-subtitle">
-              Sign in to manage referrals, monitor commissions, and grow your matrimonial network.
-            </p>
+            <div className="heritage-points">
+              <span>• Generate single-use assisted member login links</span>
+              <span>• Track all pending and active member referrals</span>
+              <span>• Review and approve referred profile photos</span>
+            </div>
           </div>
+
+          {/* Card */}
+          <div className="promoter-auth-card">
+            {/* Header */}
+            <div className="promoter-auth-header">
+              <div className="brand-badge">
+                <VerifiedUserOutlined fontSize="small" />
+                <span>Partner Network</span>
+              </div>
+              <h1 className="auth-title">Promoter Sign In</h1>
+              <p className="auth-subtitle">
+                Sign in to manage referrals, verify member photos, and grow your community network.
+              </p>
+            </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="promoter-auth-form" noValidate>
@@ -196,6 +225,7 @@ const PromoterLogin = () => {
                 Create New Promoter Account
               </Link>
             </p>
+          </div>
           </div>
         </div>
 

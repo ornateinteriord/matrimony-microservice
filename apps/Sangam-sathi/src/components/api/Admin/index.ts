@@ -1,7 +1,7 @@
 // hooks/useUserProfileQuery.js
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { get, post, put } from "../authHooks";
+import { get, post, put, del } from "../authHooks";
 import { toast } from "../../../utils/toast";
 
 
@@ -55,11 +55,10 @@ export const getRenewalProfiles = () => {
 
 export const getAllUserImageVerification = () => {
    return useMutation<any, any, any>({
-    mutationFn: async ({ page, pageSize }) => {
-      const response = await post("/api/admin/image-verification", {
-        page,
-        pageSize,
-      });
+    mutationFn: async ({ page, pageSize, search }) => {
+      const payload: Record<string, any> = { page, pageSize };
+      if (search && String(search).trim()) payload.search = String(search).trim();
+      const response = await post("/api/admin/image-verification", payload);
       if (response?.success) {
         return response;
 
@@ -72,14 +71,15 @@ export const getAllUserImageVerification = () => {
 
 export const getAllUserProfiles = () => {
    return useMutation<any, any, any>({
-    mutationFn: async ({ page, pageSize }) => {
-      const response = await post("/api/admin/all-user-details", {
-        page,
-        pageSize,
-      });
+    mutationFn: async ({ page, pageSize, status, userType, fromDate, toDate }) => {
+      const payload: Record<string, any> = { page, pageSize };
+      if (status && status !== "all" && status !== "status") payload.status = status;
+      if (userType && userType !== "all") payload.userType = userType;
+      if (fromDate) payload.fromDate = fromDate;
+      if (toDate) payload.toDate = toDate;
+      const response = await post("/api/admin/all-user-details", payload);
       if (response?.success) {
         return response;
-      
       } else {
         throw new Error(response?.message || "Failed to fetch users");
       }
@@ -411,6 +411,126 @@ export const useAddNews = () => {
     onError: (err) => {
       const errorMessage = err.response?.data?.message;
       toast.error(errorMessage);
+    },
+  });
+};
+
+export interface AdminNotificationItem {
+  _id: string;
+  type: string;
+  category: "users" | "payments" | "verification" | "promoters" | string;
+  title: string;
+  message: string;
+  target_reg_no?: string;
+  target_name?: string;
+  actor_role?: string;
+  actor_id?: string;
+  action_route?: string;
+  metadata?: Record<string, any>;
+  is_read: boolean;
+  read_at?: string;
+  createdAt?: string;
+}
+
+export interface AdminNotificationsParams {
+  page?: number;
+  pageSize?: number;
+  category?: string;
+  type?: string;
+  status?: "unread" | "read" | "all";
+  search?: string;
+}
+
+export const useAdminNotifications = (params: AdminNotificationsParams = {}, enabled = true) => {
+  return useQuery({
+    queryKey: ["admin-notifications", params],
+    queryFn: async () => {
+      const cleanParams: Record<string, any> = {};
+      if (params.page !== undefined) cleanParams.page = params.page;
+      if (params.pageSize !== undefined) cleanParams.pageSize = params.pageSize;
+      if (params.category && params.category !== "all") cleanParams.category = params.category;
+      if (params.type && params.type !== "all") cleanParams.type = params.type;
+      if (params.status && params.status !== "all") cleanParams.status = params.status;
+      if (params.search?.trim()) cleanParams.search = params.search.trim();
+      const response = await get("/api/admin/notifications", cleanParams);
+      if (response?.success) {
+        return response;
+      }
+      return {
+        success: true,
+        notifications: [],
+        unreadCount: 0,
+        totalRecords: 0,
+        currentPage: params.page ?? 0,
+        pageSize: params.pageSize ?? 20,
+      };
+    },
+    enabled,
+  });
+};
+
+export const useAdminUnreadNotificationCount = (enabled = true) => {
+  return useQuery({
+    queryKey: ["admin-notifications-unread-count"],
+    queryFn: async () => {
+      const response = await get("/api/admin/notifications/unread-count");
+      return Number(response?.unreadCount ?? 0);
+    },
+    enabled,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
+  });
+};
+
+export const useMarkNotificationRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, any, string>({
+    mutationFn: async (id: string) => {
+      return await put(`/api/admin/notifications/${id}/read`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["user-counts"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to mark alert as read");
+    },
+  });
+};
+
+export const useMarkAllNotificationsRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, any, { category?: string; ids?: string[] } | void>({
+    mutationFn: async (payload) => {
+      return await put("/api/admin/notifications/mark-all-read", payload || {});
+    },
+    onSuccess: (res: any) => {
+      toast.success(res?.message || "Notifications marked as read");
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["user-counts"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to mark all as read");
+    },
+  });
+};
+
+export const useDeleteNotification = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, any, string>({
+    mutationFn: async (id: string) => {
+      return await del(`/api/admin/notifications/${id}`);
+    },
+    onSuccess: () => {
+      toast.success("Alert removed");
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["user-counts"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to remove alert");
     },
   });
 };

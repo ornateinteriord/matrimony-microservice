@@ -24,7 +24,7 @@ import "./Resetpassword.scss";
 import { LoadingTextSpinner } from "../../../utils/common";
 import { useGetSearchProfiles } from "../../api/User";
 
-const ResetPassword = () => {
+const ResetPassword = ({ embedded = false }: { embedded?: boolean }) => {
   // State management
   const [search, setSearch] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
@@ -136,17 +136,21 @@ const ResetPassword = () => {
   );
 
   return (
-    <div className="reset-password-user" style={{ padding: "20px" }}>
-      
+    <div className="reset-password-user" style={{ padding: embedded ? 0 : "16px" }}>
+      {!embedded && (
         <Typography
           variant="h4"
-          fontWeight={500}
-          color="#34495e"
-          fontFamily={"Outfit sans-serif"}
-          sx={{textAlign:{xs:"center",sm:"left"},mb:"10px"}}
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
         >
           Reset Password
         </Typography>
+      )}
 
       <Box 
         sx={{ 
@@ -188,8 +192,8 @@ const ResetPassword = () => {
         disablePagination={!!search}
       />
 
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
-        <DialogTitle sx={{ color: "#34495e", fontWeight: 400 }}>
+      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ color: "#0B192C", fontFamily: "'Outfit', sans-serif", fontWeight: 700 }}>
           Change Password for {selectedUser?.username}
         </DialogTitle>
         <DialogContent>
@@ -212,22 +216,23 @@ const ResetPassword = () => {
             disabled={isResetting}
           />
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button
             onClick={handleCloseDialog}
             disabled={isResetting}
-            sx={{ 
-              color: "#fff",
-              backgroundColor: "#f44336",
-              "&:hover": { backgroundColor: "#d32f2f" },
-              fontWeight: 400,
+            variant="outlined"
+            sx={{
+              color: "#1A1625",
+              borderColor: "#EAE2D6",
+              fontWeight: 600,
             }}
           >
             Cancel
           </Button>
           <Button
             onClick={handlePasswordReset}
-            sx={{ color: "#fff",backgroundColor:"#4caf50","&:hover": {backgroundColor:"#388e3c",},fontWeight: 400, }}
+            variant="contained"
+            sx={{ color: "#fff", backgroundColor: "#0B192C", "&:hover": { backgroundColor: "#1A365D" }, fontWeight: 700 }}
             disabled={isResetting || !newPassword || !confirmPassword || newPassword !== confirmPassword}
           >
             {isResetting ? "Submitting..." : "Submit"}

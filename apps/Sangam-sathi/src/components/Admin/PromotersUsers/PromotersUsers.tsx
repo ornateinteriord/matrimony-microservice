@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   Box,
   TextField,
@@ -20,7 +20,7 @@ import { getPromoterUsersList, getPromoterUsersStats } from "../../api/Admin";
 import { LoadingTextSpinner } from "../../../utils/common";
 import PromoterUsersListDialog from "./PromoterUsersListDialog";
 
-const PromotersUsers = () => {
+const PromotersUsers = ({ embedded = false }: { embedded?: boolean }) => {
   const [promoterId, setPromoterId] = useState(null);
   const [search, setSearch] = useState("");
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
@@ -60,33 +60,38 @@ const PromotersUsers = () => {
   });
 
   return (
-    <Box p={3} marginTop={8}>
-      <Typography
-        variant="h4"
-        gutterBottom
-        color="#34495e"
-        fontWeight={600}
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" } }}
-      >
-        Promoter Users
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          gutterBottom
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+          }}
+        >
+          Promoter Users
+        </Typography>
+      )}
 
       <Box
         display="flex"
-        flexDirection={{ xs: "column", sm: "row" }} // Stack vertically on small screens, row on larger
+        flexDirection={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
-        alignItems={{ xs: "stretch", sm: "center" }} // Stretch on small, center on larger
-        gap={2} // Add gap between items when stacked
-        mb={2}
+        alignItems={{ xs: "stretch", sm: "center" }}
+        gap={2}
+        mb={1}
       >
-
         <TextField
+          size="small"
           label="Search"
+          placeholder="Search promoter code or name..."
           variant="outlined"
           value={search}
           onChange={handleSearchChange}
-          sx={{ width: { xs: "100%", sm: "auto", md: "auto" } }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start" style={{ marginRight: "8px" }}>
@@ -97,28 +102,20 @@ const PromotersUsers = () => {
         />
       </Box>
 
-      <Paper>
-        <DataTable
-          columns={getPromoterTableColumns(handleDetailsClick)}
-          data={filteredRows}
-          customStyles={customStyles}
-          pagination
-          paginationPerPage={20}
-          paginationRowsPerPageOptions={[20, 40, 50, 100]}
-          paginationComponentOptions={{
-            rowsPerPageText: "Rows per page:",
-            rangeSeparatorText: "of",
-          }}
-          progressPending={isFetching}
-          progressComponent={<LoadingTextSpinner />}
-          noDataComponent={
-            <Typography padding={3} textAlign="center">
-              No promoters found
-            </Typography>
-          }
-          persistTableHead
-        />
-      </Paper>
+      <PaginationDataTable
+        columns={getPromoterTableColumns(handleDetailsClick)}
+        data={filteredRows}
+        customStyles={customStyles}
+        paginationServer={false}
+        rowsPerPageOptions={[10, 20, 40, 50]}
+        isLoading={isFetching}
+        progressComponent={<LoadingTextSpinner />}
+        noDataComponent={
+          <Typography padding={3} textAlign="center">
+            No promoters found
+          </Typography>
+        }
+      />
       <PromoterUsersListDialog 
         open={detailsDialogOpen} 
         onClose={()=>setDetailsDialogOpen(false)} 

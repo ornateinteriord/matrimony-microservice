@@ -50,6 +50,13 @@ const LoginPage: React.FC = () => {
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showForgotNewPassword, setShowForgotNewPassword] = useState(false);
+  const [showForgotConfirmPassword, setShowForgotConfirmPassword] = useState(false);
+  const [forgotError, setForgotError] = useState("");
 
   const [magicError, setMagicError] = useState<string | null>(null);
   const hasTriggeredMagic = useRef(false);
@@ -122,18 +129,84 @@ const LoginPage: React.FC = () => {
     });
   };
 
+  const handleOpenForgotPassword = () => {
+    setForgotPasswordOpen(true);
+    setOtpSent(false);
+    setOtp("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setForgotError("");
+    setShowForgotNewPassword(false);
+    setShowForgotConfirmPassword(false);
+    setForgotEmail((prev) => prev || formData.username.trim());
+  };
+
+  const handleCloseForgotPassword = () => {
+    setForgotPasswordOpen(false);
+    setOtpSent(false);
+    setForgotEmail("");
+    setOtp("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setForgotError("");
+  };
+
   const handleForgotPasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotEmail.trim()) {
-      toast.error("Please enter your registered username or email");
+    const trimmedUsername = forgotEmail.trim();
+    if (!trimmedUsername) {
+      setForgotError("Please enter your registered username or email.");
       return;
     }
+
+    if (!otpSent) {
+      setForgotError("");
+      resetPassword(
+        { username: trimmedUsername, projectName: "Sangamsathi" },
+        {
+          onSuccess: (response: any) => {
+            if (response?.success !== false) {
+              setOtpSent(true);
+              setForgotError("");
+            }
+          },
+          onError: (err: any) => {
+            setForgotError(err?.response?.data?.message || err?.message || "Failed to send OTP.");
+          },
+        }
+      );
+      return;
+    }
+
+    if (!otp.trim() || !newPassword || !confirmPassword) {
+      setForgotError("Please enter the OTP, new password, and confirmation password.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setForgotError("Password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setForgotError("Passwords do not match.");
+      return;
+    }
+
+    setForgotError("");
     resetPassword(
-      { username: forgotEmail.trim() },
       {
-        onSuccess: () => {
-          setForgotPasswordOpen(false);
-          setForgotEmail("");
+        username: trimmedUsername,
+        otp: otp.trim(),
+        newPassword,
+        projectName: "Sangamsathi",
+      },
+      {
+        onSuccess: (response: any) => {
+          if (response?.success !== false) {
+            handleCloseForgotPassword();
+          }
+        },
+        onError: (err: any) => {
+          setForgotError(err?.response?.data?.message || err?.message || "Failed to reset password.");
         },
       }
     );
@@ -227,7 +300,7 @@ const LoginPage: React.FC = () => {
                 <Box>
                   <Typography
                     sx={{
-                      fontFamily: "'Playfair Display', Georgia, serif",
+                      fontFamily: "'Outfit', sans-serif",
                       fontSize: "1.35rem",
                       fontWeight: 700,
                       color: "#FFFFFF",
@@ -253,7 +326,7 @@ const LoginPage: React.FC = () => {
               <Typography
                 variant="h3"
                 sx={{
-                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontFamily: "'Outfit', sans-serif",
                   fontWeight: 700,
                   fontSize: "2rem",
                   lineHeight: 1.2,
@@ -324,7 +397,7 @@ const LoginPage: React.FC = () => {
                 />
                 <Typography
                   sx={{
-                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontFamily: "'Outfit', sans-serif",
                     fontWeight: 700,
                     fontSize: "1.2rem",
                     color: SANGAM_TOKENS.midnightInk,
@@ -337,7 +410,7 @@ const LoginPage: React.FC = () => {
               <Typography
                 component="h1"
                 sx={{
-                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontFamily: "'Outfit', sans-serif",
                   fontWeight: 700,
                   fontSize: { xs: "1.65rem", sm: "1.95rem" },
                   color: SANGAM_TOKENS.inkPrimary,
@@ -368,7 +441,7 @@ const LoginPage: React.FC = () => {
                 <CircularProgress size={38} sx={{ color: SANGAM_TOKENS.midnightInk, mb: 2 }} />
                 <Typography
                   sx={{
-                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontFamily: "'Outfit', sans-serif",
                     fontWeight: 700,
                     fontSize: "1.2rem",
                     color: SANGAM_TOKENS.inkPrimary,
@@ -523,7 +596,7 @@ const LoginPage: React.FC = () => {
                   <Button
                     type="button"
                     variant="text"
-                    onClick={() => setForgotPasswordOpen(true)}
+                    onClick={handleOpenForgotPassword}
                     sx={{
                       color: SANGAM_TOKENS.sindoorRose,
                       fontSize: "0.86rem",
@@ -591,10 +664,10 @@ const LoginPage: React.FC = () => {
         </Paper>
       </Container>
 
-      {/* Forgot Password Dialog */}
+      {/* Forgot Password Dialog (2-Step OTP Flow) */}
       <Dialog
         open={forgotPasswordOpen}
-        onClose={() => setForgotPasswordOpen(false)}
+        onClose={handleCloseForgotPassword}
         maxWidth="xs"
         fullWidth
         PaperProps={{
@@ -608,30 +681,130 @@ const LoginPage: React.FC = () => {
       >
         <DialogTitle
           sx={{
-            fontFamily: "'Playfair Display', Georgia, serif",
+            fontFamily: "'Outfit', sans-serif",
             color: SANGAM_TOKENS.midnightInk,
             fontWeight: 700,
           }}
         >
-          Reset Password
+          {otpSent ? "Enter OTP & New Password" : "Reset Password"}
         </DialogTitle>
         <form onSubmit={handleForgotPasswordSubmit}>
-          <DialogContent sx={{ pt: 1 }}>
-            <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2 }}>
-              Enter your registered username or email to receive password reset instructions.
+          <DialogContent sx={{ pt: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+            <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+              {otpSent
+                ? `Enter the 6-digit OTP sent to ${forgotEmail.trim()} and choose a new password.`
+                : "Enter your registered email or username to receive a password reset OTP."}
             </Typography>
             <TextField
-              autoFocus
+              autoFocus={!otpSent}
               fullWidth
-              placeholder="Username or Email"
+              label="Registered Email or Username"
+              placeholder="e.g. name@example.com"
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
-              disabled={isResetPending}
+              disabled={isResetPending || otpSent}
+              required
             />
+            {otpSent && (
+              <>
+                <TextField
+                  autoFocus
+                  fullWidth
+                  label="OTP Code"
+                  placeholder="Enter OTP from your email"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  disabled={isResetPending}
+                  required
+                />
+                <TextField
+                  fullWidth
+                  label="New Password"
+                  type={showForgotNewPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  disabled={isResetPending}
+                  required
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowForgotNewPassword((prev) => !prev)}
+                          edge="end"
+                          aria-label={showForgotNewPassword ? "Hide new password" : "Show new password"}
+                        >
+                          {showForgotNewPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <TextField
+                  fullWidth
+                  label="Confirm Password"
+                  type={showForgotConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isResetPending}
+                  required
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowForgotConfirmPassword((prev) => !prev)}
+                          edge="end"
+                          aria-label={showForgotConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        >
+                          {showForgotConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+                  <Button
+                    type="button"
+                    size="small"
+                    disabled={isResetPending}
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtp("");
+                      setForgotError("");
+                    }}
+                    sx={{ textTransform: "none", fontWeight: 600, color: SANGAM_TOKENS.inkMuted, px: 0 }}
+                  >
+                    Change Email
+                  </Button>
+                  <Button
+                    type="button"
+                    size="small"
+                    disabled={isResetPending}
+                    onClick={() =>
+                      resetPassword(
+                        { username: forgotEmail.trim(), projectName: "Sangamsathi" },
+                        {
+                          onError: (err: any) =>
+                            setForgotError(err?.response?.data?.message || err?.message || "Failed to resend OTP."),
+                        }
+                      )
+                    }
+                    sx={{ textTransform: "none", fontWeight: 700, color: SANGAM_TOKENS.sindoorRose, px: 0 }}
+                  >
+                    Resend OTP
+                  </Button>
+                </Box>
+              </>
+            )}
+            {forgotError && (
+              <Alert severity="error" sx={{ borderRadius: "10px" }}>
+                {forgotError}
+              </Alert>
+            )}
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button
-              onClick={() => setForgotPasswordOpen(false)}
+              type="button"
+              onClick={handleCloseForgotPassword}
               variant="outlined"
               sx={{ borderColor: SANGAM_TOKENS.sandBorder, color: SANGAM_TOKENS.inkPrimary }}
             >
@@ -647,7 +820,13 @@ const LoginPage: React.FC = () => {
                 fontWeight: 700,
               }}
             >
-              {isResetPending ? <CircularProgress size={20} sx={{ color: "#FFFFFF" }} /> : "Send Reset Link"}
+              {isResetPending ? (
+                <CircularProgress size={20} sx={{ color: "#FFFFFF" }} />
+              ) : otpSent ? (
+                "Reset Password"
+              ) : (
+                "Send OTP"
+              )}
             </Button>
           </DialogActions>
         </form>

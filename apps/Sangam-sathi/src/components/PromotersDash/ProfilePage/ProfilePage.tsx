@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   Box,
   Typography,
-  Tabs,
-  Tab,
   TextField,
   Divider,
   useTheme,
   useMediaQuery,
   Button,
   CircularProgress,
-  Chip
+  Chip,
+  Paper,
 } from '@mui/material';
-import { 
-  AccountBalance, 
+import {
   Person,
   Save,
   Edit,
@@ -24,11 +22,11 @@ import {
 import { toast } from "../../../utils/toast";
 import { useGetPromoterDashboard, useUpdatePromoterProfile } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
+import { SANGAM_TOKENS } from '../../../theme/theme';
 
 function ProfilePage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const [value, setValue] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
 
   const decodedToken = TokenService.decodeToken();
@@ -71,10 +69,6 @@ function ProfilePage() {
       });
     }
   }, [promoter, decodedToken]);
-
-  const handleChange = (event, newValue) => {
-    setValue(newValue);
-  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -131,146 +125,132 @@ function ProfilePage() {
   };
 
   return (
-    <Box sx={{ 
-      p: isMobile ? 0 : "0px 20px", 
-      width: '100%'
-    }}>
-      {/* Header */}
-      <Typography 
-        variant="h4" 
-        component="h1" 
-        gutterBottom 
-        sx={{ 
-          textAlign: 'center', 
-          mb: 2,
-          fontWeight: 700,
-          color: theme.palette.primary.main
+    <Box sx={{ width: '100%', maxWidth: 960, mx: 'auto' }}>
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2, sm: 3 },
+          borderRadius: '14px',
+          backgroundColor: SANGAM_TOKENS.card,
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          borderTop: `3px solid ${SANGAM_TOKENS.champagneGold}`,
         }}
       >
-        My Profile
-      </Typography>
+        <Typography
+          variant="h4"
+          component="h1"
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            fontWeight: 700,
+            color: SANGAM_TOKENS.midnightInk,
+            fontSize: { xs: '1.4rem', sm: '1.7rem' },
+            mb: 2,
+          }}
+        >
+          My Partner Profile
+        </Typography>
 
-      {/* Action Buttons & Promoter Badge */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <Chip
-            icon={<BadgeOutlined />}
-            label={`Promoter Code: ${promoter?.promoter_id || promoterId || "N/A"}`}
-            color="primary"
-            variant="filled"
-            sx={{ fontWeight: 'bold', fontSize: '0.95rem', py: 0.5 }}
-          />
-          <Chip
-            icon={<CheckCircle />}
-            label={promoter?.status ? promoter.status.toUpperCase() : "ACTIVE"}
-            color="success"
-            variant="outlined"
-            sx={{ fontWeight: 'bold', fontSize: '0.85rem' }}
-          />
-          {isLoading && <CircularProgress size={20} sx={{ ml: 1 }} />}
-        </Box>
+        {/* Action Buttons & Promoter Badge */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+            <Chip
+              icon={<BadgeOutlined />}
+              label={`Promoter Code: ${promoter?.promoter_id || promoterId || "N/A"}`}
+              sx={{
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                backgroundColor: SANGAM_TOKENS.champagneSoft,
+                color: SANGAM_TOKENS.champagneText,
+                border: `1px solid ${SANGAM_TOKENS.champagneGold}`,
+              }}
+            />
+            <Chip
+              icon={<CheckCircle sx={{ color: `${SANGAM_TOKENS.tulsiJade} !important` }} />}
+              label={promoter?.status ? promoter.status.toUpperCase() : "ACTIVE"}
+              sx={{
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                backgroundColor: SANGAM_TOKENS.tulsiTint,
+                color: SANGAM_TOKENS.tulsiJade,
+              }}
+            />
+            {isLoading && <CircularProgress size={20} sx={{ ml: 1 }} />}
+          </Box>
 
-        <Box sx={{ display: 'flex', gap: 1.5 }}>
-          {isEditing ? (
-            <>
-              <Button
-                variant="outlined"
-                color="inherit"
-                startIcon={<Close />}
-                onClick={handleCancel}
-                disabled={isUpdating}
-                sx={{ fontWeight: 'bold', textTransform: 'capitalize' }}
-              >
-                Cancel
-              </Button>
+          <Box sx={{ display: 'flex', gap: 1.25 }}>
+            {isEditing ? (
+              <>
+                <Button
+                  variant="outlined"
+                  startIcon={<Close />}
+                  onClick={handleCancel}
+                  disabled={isUpdating}
+                  sx={{
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    borderRadius: '10px',
+                    borderColor: SANGAM_TOKENS.sandBorder,
+                    color: SANGAM_TOKENS.inkPrimary,
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="contained"
+                  disabled={isUpdating}
+                  startIcon={isUpdating ? <CircularProgress size={20} color="inherit" /> : <Save />}
+                  onClick={handleSave}
+                  sx={{
+                    fontWeight: 700,
+                    px: 2.5,
+                    borderRadius: '10px',
+                    textTransform: 'none',
+                    backgroundColor: SANGAM_TOKENS.midnightInk,
+                    '&:hover': {
+                      backgroundColor: SANGAM_TOKENS.midnightLight,
+                    },
+                  }}
+                >
+                  {isUpdating ? "Saving..." : "Save Profile"}
+                </Button>
+              </>
+            ) : (
               <Button
                 variant="contained"
-                color="primary"
-                disabled={isUpdating}
-                startIcon={isUpdating ? <CircularProgress size={20} color="inherit" /> : <Save />}
-                onClick={handleSave}
+                startIcon={<Edit />}
+                onClick={handleEdit}
                 sx={{
-                  fontWeight: 'bold',
-                  p: '10px 24px',
-                  textTransform: 'capitalize',
-                  boxShadow: 2,
+                  fontWeight: 700,
+                  px: 2.5,
+                  borderRadius: '10px',
+                  textTransform: 'none',
+                  backgroundColor: SANGAM_TOKENS.midnightInk,
                   '&:hover': {
-                    backgroundColor: theme.palette.primary.dark,
+                    backgroundColor: SANGAM_TOKENS.midnightLight,
                   },
                 }}
               >
-                {isUpdating ? "Saving..." : "Save Profile"}
+                Edit Profile
               </Button>
-            </>
-          ) : (
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<Edit />}
-              onClick={handleEdit}
-              sx={{
-                fontWeight: 'bold',
-                p: '10px 24px',
-                textTransform: 'capitalize',
-                boxShadow: 2,
-                '&:hover': {
-                  backgroundColor: theme.palette.primary.dark,
-                }
-              }}
-            >
-              Edit Profile
-            </Button>
-          )}
+            )}
+          </Box>
         </Box>
-      </Box>
 
-      {/* Tabs */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-        <Tabs 
-          value={value} 
-          onChange={handleChange}
-          variant={isMobile ? 'scrollable' : 'standard'}
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          sx={{
-            width: '100%',
-            borderBottom: 1,
-            borderColor: 'divider',
-            '& .MuiTabs-indicator': {
-              backgroundColor: theme.palette.primary.main
-            }
-          }}
-        >
-          <Tab 
-            label="About & Contact" 
-            icon={<Person />} 
-            iconPosition="start" 
-            sx={{ fontWeight: 600, fontSize: '0.95rem' }}
-          />
-          <Tab 
-            label="Bank Details" 
-            icon={<AccountBalance />} 
-            iconPosition="start" 
-            sx={{ fontWeight: 600, fontSize: '0.95rem' }}
-          />
-        </Tabs>
-      </Box>
+        <Divider sx={{ borderColor: SANGAM_TOKENS.sandBorder, mb: 3 }} />
 
-      {/* About Section */}
-      {value === 0 && (
+        {/* Personal & Agency Information */}
         <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 3 }}>
           {/* Basic Information */}
-          <Box sx={{ 
-            p: isMobile ? 0 : 2, 
-            borderRadius: 2, 
-            flex: 1,
-          }}>
-            <Typography variant="h6" component="h2" gutterBottom sx={{ fontWeight: 700, color: '#333' }}>
-              Basic Information
-            </Typography>
-            <Divider sx={{ mb: 3 }} />
+          <Box sx={{ flex: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+              <Person sx={{ color: SANGAM_TOKENS.champagneText, fontSize: 20 }} />
+              <Typography variant="h6" component="h2" sx={{ fontWeight: 700, color: SANGAM_TOKENS.midnightInk }}>
+                Basic Information
+              </Typography>
+            </Box>
+            <Divider sx={{ mb: 2.5, borderColor: SANGAM_TOKENS.sandBorder }} />
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
               <TextField
                 fullWidth
                 name="fullName"
@@ -306,18 +286,14 @@ function ProfilePage() {
             </Box>
           </Box>
 
-          {/* Address Information */}
-          <Box sx={{ 
-            p: isMobile ? 0 : 2, 
-            borderRadius: 2, 
-            flex: 1,
-          }}>
-            <Typography variant="h6" component="h2" gutterBottom sx={{ fontWeight: 700, color: '#333' }}>
+          {/* Agency & Location */}
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h6" component="h2" sx={{ fontWeight: 700, color: SANGAM_TOKENS.midnightInk, mb: 1.5 }}>
               Agency & Location
             </Typography>
-            <Divider sx={{ mb: 3 }} />
+            <Divider sx={{ mb: 2.5, borderColor: SANGAM_TOKENS.sandBorder }} />
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
               <TextField
                 fullWidth
                 name="address"
@@ -378,70 +354,7 @@ function ProfilePage() {
             </Box>
           </Box>
         </Box>
-      )}
-
-      {/* Bank Details Section */}
-      {value === 1 && (
-        <Box sx={{ 
-          p: isMobile ? 0 : 2, 
-          borderRadius: 2,
-          maxWidth: 700,
-        }}>
-          <Typography variant="h6" component="h2" gutterBottom sx={{ fontWeight: 700, color: '#333' }}>
-            Bank Account for Payouts
-          </Typography>
-          <Divider sx={{ mb: 3 }} />
-
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-            <TextField
-              fullWidth
-              name="accountName"
-              label="Account Holder Name"
-              value={formData.accountName}
-              onChange={handleInputChange}
-              variant="outlined"
-              disabled={!isEditing}
-              InputLabelProps={{ shrink: true }}
-            />
-
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              <TextField
-                fullWidth
-                name="accountNumber"
-                label="Bank Account Number"
-                value={formData.accountNumber}
-                onChange={handleInputChange}
-                variant="outlined"
-                disabled={!isEditing}
-                placeholder="Enter account number"
-                InputLabelProps={{ shrink: true }}
-              />
-              <TextField
-                fullWidth
-                name="accountType"
-                label="Account Type"
-                value={formData.accountType}
-                onChange={handleInputChange}
-                variant="outlined"
-                disabled={!isEditing}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Box>
-
-            <TextField
-              fullWidth
-              name="ifscCode"
-              label="Bank IFSC Code"
-              value={formData.ifscCode}
-              onChange={handleInputChange}
-              variant="outlined"
-              disabled={!isEditing}
-              placeholder="e.g. SBIN0001234"
-              InputLabelProps={{ shrink: true }}
-            />
-          </Box>
-        </Box>
-      )}
+      </Paper>
     </Box>
   );
 }

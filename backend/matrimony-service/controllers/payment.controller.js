@@ -8,6 +8,7 @@ const IncompletePayment = require('../models/IncompletePayment');
 const PromotersModel = require('../models/promoters/Promoters');
 const PromoterTransactionModel = require('../models/promoters/PromotersTransaction');
 const { handleControllerError } = require('../utils/errorHandler');
+const { createAdminNotification, formatDisplayName } = require('../utils/notificationHelper');
 
 
 // Get environment variables
@@ -1535,6 +1536,27 @@ const processSuccessfulPayment = async ({ orderId, paymentId, orderAmount, payme
     }
 
     console.log(`User ${userProfile.registration_no} upgraded to ${userType} (status remains inactive for admin verification)`);
+
+    await createAdminNotification({
+      type: 'cashfree_payment_received',
+      category: 'payments',
+      title: 'Cashfree Payment Received',
+      message: `${formatDisplayName(profileUpdateResult || userProfile) || userProfile.registration_no} (${userProfile.registration_no}) paid ₹${orderAmount} via Cashfree for ${paidUserType}.`,
+      target_reg_no: userProfile.registration_no,
+      target_name: formatDisplayName(profileUpdateResult || userProfile) || undefined,
+      actor_role: 'Cashfree',
+      actor_id: paymentId || orderId,
+      action_route: '/admin/onlinetransaction',
+      metadata: {
+        orderId,
+        paymentId,
+        amount: Number(orderAmount) || 0,
+        originalAmount: Number(originalAmount) || 0,
+        plan: paidUserType,
+        promocode: promocode || null,
+      },
+      dedupe_key: `cashfree_payment_received:${orderId}`,
+    });
 
     // Send payment success email to user
     try {

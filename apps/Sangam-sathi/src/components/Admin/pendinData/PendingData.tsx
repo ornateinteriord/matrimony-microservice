@@ -16,7 +16,7 @@ import {
 } from "../../../utils/DataTableColumnsProvider";
 import { LoadingTextSpinner } from "../../../utils/common";
 
-const PendingData = () => {
+const PendingData = ({ embedded = false }: { embedded?: boolean }) => {
   const [paginationModel, setPaginationModel] = useState({ 
     page: 0, 
     pageSize: 50 
@@ -76,24 +76,30 @@ const PendingData = () => {
   });
 
   return (
-    <Box p={5} marginTop={6}>
-      <Typography
-        variant="h4"
-        color="#34495e"
-        fontWeight={600}
-        fontFamily="Outfit sans-serif"
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "10px" }}
-      >
-        Pending Data
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Pending Assistance
+        </Typography>
+      )}
 
       <Box display="flex" alignItems="center" gap={2}>
         <TextField
+          size="small"
           label="Search"
           placeholder="Search user"
           value={search}
           onChange={handleSearch}
-          sx={{ width: { xs: "100%", sm: "auto", md: "auto" } }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
