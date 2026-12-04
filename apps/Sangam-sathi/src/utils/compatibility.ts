@@ -1,4 +1,5 @@
 import type { DiscoveryFilters } from "../store";
+import { entitiesMatch } from "./entityNormalizer";
 
 export interface CompatibilityResult {
   score: number;
@@ -191,15 +192,20 @@ export const computeCompatibility = (
   const candCaste = normalizeText(candidate.caste);
   const viewerCaste = normalizeText(viewer.caste);
   if (!isWildcardPref(castePref) && candCaste) {
-    if (candCaste === castePref || candCaste.includes(castePref) || castePref.includes(candCaste)) {
+    if (
+      candCaste === castePref ||
+      candCaste.includes(castePref) ||
+      castePref.includes(candCaste) ||
+      entitiesMatch(candCaste, castePref, "caste")
+    ) {
       score += 20;
       reasons.push("Matches caste preference");
     } else {
       score += 8;
     }
-  } else if (viewerCaste && candCaste && viewerCaste === candCaste) {
+  } else if (viewerCaste && candCaste && entitiesMatch(viewerCaste, candCaste, "caste")) {
     score += 20;
-    if (candidate.subcaste && viewer.subcaste && normalizeText(candidate.subcaste) === normalizeText(viewer.subcaste)) {
+    if (candidate.subcaste && viewer.subcaste && entitiesMatch(candidate.subcaste, viewer.subcaste, "caste")) {
       reasons.push(`Same subcaste: ${candidate.subcaste}`);
     }
   } else if (candCaste) {
@@ -232,7 +238,12 @@ export const computeCompatibility = (
   const eduPref = normalizeText(viewer.education_preference);
   const candEdu = normalizeText(candidate.educational_qualification);
   if (!isWildcardPref(eduPref) && candEdu) {
-    if (candEdu === eduPref || candEdu.includes(eduPref) || eduPref.includes(candEdu)) {
+    if (
+      candEdu === eduPref ||
+      candEdu.includes(eduPref) ||
+      eduPref.includes(candEdu) ||
+      entitiesMatch(candEdu, eduPref, "education")
+    ) {
       score += 15;
       reasons.push("Matches education pref");
     } else {
@@ -247,10 +258,10 @@ export const computeCompatibility = (
   const viewerCity = normalizeText(viewer.city);
   const candCountry = normalizeText(candidate.occupation_country || candidate.country);
   const countryPref = normalizeText(viewer.occupation_country_preference);
-  if (viewerCity && candCity && viewerCity === candCity) {
+  if (viewerCity && candCity && entitiesMatch(viewerCity, candCity, "city")) {
     score += 10;
     reasons.push(`Based in ${candidate.city}`);
-  } else if (!isWildcardPref(countryPref) && candCountry && candCountry === countryPref) {
+  } else if (!isWildcardPref(countryPref) && candCountry && entitiesMatch(candCountry, countryPref, "country")) {
     score += 9;
     reasons.push(`Works in ${candidate.occupation_country || candidate.country}`);
   } else if (normalizeText(viewer.state) && normalizeText(viewer.state) === normalizeText(candidate.state)) {
@@ -264,7 +275,7 @@ export const computeCompatibility = (
   const maritalPref = normalizeText(viewer.maritalstatus_preference);
   const candMarital = normalizeText(candidate.marital_status);
   if (!isWildcardPref(maritalPref) && candMarital) {
-    score += candMarital === maritalPref ? 10 : 3;
+    score += entitiesMatch(candMarital, maritalPref, "marital") ? 10 : 3;
   } else if (candMarital) {
     score += 8;
   }
@@ -343,19 +354,103 @@ export const matchesDiscoveryFilters = (
     const targetCity = normalizeText(cityFilter);
     const candCity = normalizeText(candidate.city);
     const candState = normalizeText(candidate.state);
-    if (!candCity.includes(targetCity) && !candState.includes(targetCity)) return false;
+    const candWorkCity = normalizeText(candidate.work_city);
+    const candCountry = normalizeText(candidate.occupation_country || candidate.work_country || candidate.country);
+    if (
+      !candCity.includes(targetCity) &&
+      !candState.includes(targetCity) &&
+      !candWorkCity.includes(targetCity) &&
+      !entitiesMatch(candCity, cityFilter, "city") &&
+      !entitiesMatch(candWorkCity, cityFilter, "city") &&
+      !entitiesMatch(candCountry, cityFilter, "country")
+    ) {
+      return false;
+    }
+  }
+
+  const nativeFilter = String(f.nativeLocation || "").trim();
+  if (nativeFilter) {
+    const targetNat = normalizeText(nativeFilter);
+    const candCity = normalizeText(candidate.city);
+    const candState = normalizeText(candidate.state);
+    const candCountry = normalizeText(candidate.country);
+    if (
+      !candCity.includes(targetNat) &&
+      !candState.includes(targetNat) &&
+      !candCountry.includes(targetNat) &&
+      !entitiesMatch(candCity, nativeFilter, "city") &&
+      !entitiesMatch(candCountry, nativeFilter, "country")
+    ) {
+      return false;
+    }
+  }
+
+  const workFilter = String(f.workLocation || "").trim();
+  if (workFilter) {
+    const targetWork = normalizeText(workFilter);
+    const wCity = normalizeText(candidate.work_city || candidate.city);
+    const wState = normalizeText(candidate.work_state || candidate.state);
+    const wCountry = normalizeText(candidate.work_country || candidate.occupation_country || candidate.country);
+    if (
+      !wCity.includes(targetWork) &&
+      !wState.includes(targetWork) &&
+      !wCountry.includes(targetWork) &&
+      !entitiesMatch(wCity, workFilter, "city") &&
+      !entitiesMatch(wCountry, workFilter, "country")
+    ) {
+      return false;
+    }
+  }
+
+  const workCountryFilter = String(f.workCountry || "").trim();
+  if (workCountryFilter && !workCountryFilter.toLowerCase().includes("any")) {
+    const targetWCountry = normalizeText(workCountryFilter);
+    const candWCountry = normalizeText(
+      candidate.work_country || candidate.occupation_country || candidate.country
+    );
+    if (
+      !candWCountry.includes(targetWCountry) &&
+      !entitiesMatch(candWCountry, workCountryFilter, "country")
+    ) {
+      return false;
+    }
+  }
+
+  const casteFilterVal = String(f.caste || "").trim();
+  if (casteFilterVal && !casteFilterVal.toLowerCase().includes("any")) {
+    const targetCaste = normalizeText(casteFilterVal);
+    const candCaste = normalizeText(candidate.caste);
+    const candSubcaste = normalizeText(candidate.subcaste);
+    if (
+      !candCaste.includes(targetCaste) &&
+      !candSubcaste.includes(targetCaste) &&
+      !entitiesMatch(candCaste, casteFilterVal, "caste") &&
+      !entitiesMatch(candSubcaste, casteFilterVal, "caste")
+    ) {
+      return false;
+    }
   }
 
   const educationFilter = String(f.education || "").trim();
   if (educationFilter) {
     const targetEdu = normalizeText(educationFilter);
-    if (!normalizeText(candidate.educational_qualification).includes(targetEdu)) return false;
+    if (
+      !normalizeText(candidate.educational_qualification).includes(targetEdu) &&
+      !entitiesMatch(candidate.educational_qualification, educationFilter, "education")
+    ) {
+      return false;
+    }
   }
 
   const maritalFilter = String(f.maritalStatus || "").trim();
   if (maritalFilter) {
     const targetMarital = normalizeText(maritalFilter);
-    if (!normalizeText(candidate.marital_status).includes(targetMarital)) return false;
+    if (
+      !normalizeText(candidate.marital_status).includes(targetMarital) &&
+      !entitiesMatch(candidate.marital_status, maritalFilter, "marital")
+    ) {
+      return false;
+    }
   }
 
   const dietFilter = String(f.diet || "").trim();

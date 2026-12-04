@@ -720,7 +720,7 @@ const updatePromoterUserImageVerification = async (req, res) => {
       ]
     };
 
-    const existingUser = await UserModel.findOne(filter, { image_verification: 1 }).lean();
+    const existingUser = await UserModel.findOne(filter, { image_verification: 1, secure_image: 1 }).lean();
     if (!existingUser) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
@@ -731,6 +731,12 @@ const updatePromoterUserImageVerification = async (req, res) => {
         image_verification: targetStatus,
       }
     };
+    if (
+      targetStatus === "active" &&
+      (!existingUser.secure_image || String(existingUser.secure_image).toLowerCase() === "disable")
+    ) {
+      updateDoc.$set.secure_image = "enable";
+    }
 
     // Update directly in unified user_tbl
     const updatedUser = await UserModel.findOneAndUpdate(filter, updateDoc, { new: true });
@@ -1095,6 +1101,9 @@ const activateFreeUserByPromoter = async (req, res) => {
           type_of_user: 'FreeUser',
           user_role: 'FreeUser',
           image_verification: 'active',
+          ...((!userDoc.secure_image || String(userDoc.secure_image).toLowerCase() === 'disable')
+            ? { secure_image: 'enable' }
+            : {}),
           refered_by: userDoc.refered_by || promoterDefaultCode,
         },
       },

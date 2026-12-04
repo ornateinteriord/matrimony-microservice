@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -14,12 +14,14 @@ import {
   BookmarkBorder,
   Close as CloseIcon,
   FavoriteRounded,
-  LocationOnOutlined,
+  HomeOutlined,
   Verified as VerifiedIcon,
   WorkOutline,
 } from "@mui/icons-material";
 import { isSilverOrPremiumUser } from "../../utils/common";
 import { computeCompatibility } from "../../utils/compatibility";
+import { canonicalizeEntityDisplay } from "../../utils/entityNormalizer";
+import { getImageDisplayState } from "../../utils/imageUrl";
 import { SANGAM_TOKENS } from "../../theme/theme";
 
 interface UserCardProps {
@@ -73,9 +75,35 @@ const UserCard: React.FC<UserCardProps> = ({
     "Member";
 
   const photoUrl = profile?.image || profile?.images?.[0] || "";
-  const locationText =
-    [profile?.city, profile?.state, profile?.country].filter(Boolean).join(", ") ||
-    "Location not specified";
+  const [imgLoadError, setImgLoadError] = useState(false);
+
+  useEffect(() => {
+    setImgLoadError(false);
+  }, [photoUrl]);
+
+  const photoState = getImageDisplayState(photoUrl, imgLoadError);
+  const nativeCountryShort = canonicalizeEntityDisplay(profile?.country, "country");
+  const nativeAddressText =
+    [profile?.city, profile?.state, nativeCountryShort].filter(Boolean).join(", ") ||
+    "Native address not specified";
+  const jobTitleText =
+    profile?.occupation && profile.occupation !== "Select Occupation"
+      ? profile.occupation
+      : "Profession not specified";
+  const workCountryShort = canonicalizeEntityDisplay(
+    profile?.work_country || profile?.occupation_country,
+    "country"
+  );
+  const workAddressText = [
+    profile?.work_city,
+    profile?.work_state,
+    workCountryShort,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const workDisplayText = workAddressText
+    ? `${jobTitleText} • ${workAddressText}`
+    : jobTitleText;
 
   const secondaryPills = [
     compat.heightLabel !== "Height N/A" ? compat.heightLabel : null,
@@ -124,16 +152,29 @@ const UserCard: React.FC<UserCardProps> = ({
           cursor: "pointer",
         }}
       >
-        {photoUrl ? (
+        {photoState === "valid" ? (
           <img
             src={photoUrl}
             alt={fullName}
             loading="lazy"
+            onError={() => setImgLoadError(true)}
             style={{
               width: "100%",
               height: "100%",
               objectFit: "cover",
               objectPosition: "center top",
+              display: "block",
+            }}
+          />
+        ) : photoState === "unavailable" ? (
+          <img
+            src="/image-unavailable.png"
+            alt="Photo unavailable"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center",
               display: "block",
             }}
           />
@@ -350,7 +391,7 @@ const UserCard: React.FC<UserCardProps> = ({
             <WorkOutline sx={{ fontSize: 15, color: SANGAM_TOKENS.inkMuted, flexShrink: 0 }} />
             <Typography
               variant="body2"
-              title={profile?.occupation || "Not specified"}
+              title={workDisplayText}
               sx={{
                 color: SANGAM_TOKENS.inkPrimary,
                 fontSize: "0.82rem",
@@ -361,17 +402,15 @@ const UserCard: React.FC<UserCardProps> = ({
                 minWidth: 0,
               }}
             >
-              {profile?.occupation && profile.occupation !== "Select Occupation"
-                ? profile.occupation
-                : "Profession not specified"}
+              {workDisplayText}
             </Typography>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.85, minWidth: 0 }}>
-            <LocationOnOutlined sx={{ fontSize: 15, color: SANGAM_TOKENS.inkMuted, flexShrink: 0 }} />
+            <HomeOutlined sx={{ fontSize: 15, color: SANGAM_TOKENS.inkMuted, flexShrink: 0 }} />
             <Typography
               variant="body2"
-              title={locationText}
+              title={nativeAddressText}
               sx={{
                 color: SANGAM_TOKENS.inkMuted,
                 fontSize: "0.78rem",
@@ -382,7 +421,7 @@ const UserCard: React.FC<UserCardProps> = ({
                 minWidth: 0,
               }}
             >
-              {locationText}
+              {nativeAddressText}
             </Typography>
           </Box>
         </Box>

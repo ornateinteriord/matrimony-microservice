@@ -148,11 +148,47 @@ export const fetchMyMatchesPage = async ({
 export const fetchAllUsersProfilesPage = async ({
   page = 0,
   pageSize = 12,
+  gender,
+  city,
+  nativeLocation,
+  workLocation,
+  workCountry,
+  country,
+  caste,
+  education,
+  maritalStatus,
+  diet,
+  verifiedOnly,
 }: {
   page?: number;
   pageSize?: number;
+  gender?: string;
+  city?: string;
+  nativeLocation?: string;
+  workLocation?: string;
+  workCountry?: string;
+  country?: string;
+  caste?: string;
+  education?: string;
+  maritalStatus?: string;
+  diet?: string;
+  verifiedOnly?: boolean;
 }) => {
-  const response = await post("/api/user/all-users-profiles", { page, pageSize });
+  const response = await post("/api/user/all-users-profiles", {
+    page,
+    pageSize,
+    ...(gender && gender !== "all" ? { gender } : {}),
+    ...(city ? { city } : {}),
+    ...(nativeLocation ? { nativeLocation } : {}),
+    ...(workLocation ? { workLocation } : {}),
+    ...(workCountry ? { workCountry } : {}),
+    ...(country ? { country } : {}),
+    ...(caste ? { caste } : {}),
+    ...(education ? { education } : {}),
+    ...(maritalStatus ? { maritalStatus } : {}),
+    ...(diet ? { diet } : {}),
+    ...(verifiedOnly ? { verifiedOnly: true } : {}),
+  });
   if (response?.success) {
     return response;
   }
@@ -162,8 +198,8 @@ export const fetchAllUsersProfilesPage = async ({
 // Get all user profiles
 export const useGetAllUsersProfiles = () => {
   return useMutation<any, any, any>({
-    mutationFn: async ({ page, pageSize }: any) => {
-      return await fetchAllUsersProfilesPage({ page, pageSize });
+    mutationFn: async (params: any) => {
+      return await fetchAllUsersProfilesPage(params || {});
     },
   });
 };

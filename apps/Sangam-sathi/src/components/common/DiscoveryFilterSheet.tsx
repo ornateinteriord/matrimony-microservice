@@ -22,6 +22,7 @@ import useStore, { countActiveDiscoveryFilters, DEFAULT_DISCOVERY_FILTERS } from
 import { useBackDismiss } from "../../hooks/usePlatformShell";
 import { SANGAM_TOKENS } from "../../theme/theme";
 import rawJsonData from "../Userprofile/profile/eduction/jsondata/data.json";
+import { STANDARD_COUNTRY_OPTIONS } from "../../utils/entityNormalizer";
 
 const jsonLookup: any = (rawJsonData as any[]).reduce(
   (acc: any, curr: any) => ({ ...acc, ...curr }),
@@ -228,16 +229,54 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
           />
         </Box>
 
-        {/* City / State + Education + Marital */}
+        {/* Native & Work Locations */}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
           <TextField
-            label="City or State"
+            label="Native Place (City / State / Country)"
             size="small"
-            placeholder="e.g. Bengaluru, Karnataka"
-            value={discoveryFilters.city}
-            onChange={(e) => setDiscoveryFilters({ city: e.target.value })}
+            placeholder="e.g. Hubballi, Karnataka, India"
+            value={discoveryFilters.nativeLocation}
+            onChange={(e) => setDiscoveryFilters({ nativeLocation: e.target.value })}
             fullWidth
           />
+          <TextField
+            label="Work Place (City / State)"
+            size="small"
+            placeholder="e.g. Bengaluru, Hyderabad"
+            value={discoveryFilters.workLocation}
+            onChange={(e) => setDiscoveryFilters({ workLocation: e.target.value })}
+            fullWidth
+          />
+        </Box>
+
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
+          <TextField
+            select
+            label="Work Country"
+            size="small"
+            value={discoveryFilters.workCountry}
+            onChange={(e) => setDiscoveryFilters({ workCountry: e.target.value })}
+            fullWidth
+          >
+            <MenuItem value="">Any Country</MenuItem>
+            {STANDARD_COUNTRY_OPTIONS.filter((c) => c !== "Any").map((countryOpt) => (
+              <MenuItem key={countryOpt} value={countryOpt}>
+                {countryOpt}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Caste / Subcaste"
+            size="small"
+            placeholder="e.g. Smartha, Madhwa, Iyengar"
+            value={discoveryFilters.caste}
+            onChange={(e) => setDiscoveryFilters({ caste: e.target.value })}
+            fullWidth
+          />
+        </Box>
+
+        {/* Education + Marital */}
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
           <TextField
             select
             label="Education"
@@ -253,23 +292,22 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
               </MenuItem>
             ))}
           </TextField>
+          <TextField
+            select
+            label="Marital Status"
+            size="small"
+            value={discoveryFilters.maritalStatus}
+            onChange={(e) => setDiscoveryFilters({ maritalStatus: e.target.value })}
+            fullWidth
+          >
+            <MenuItem value="">Any Status</MenuItem>
+            {maritalOptions.map((m) => (
+              <MenuItem key={m} value={m}>
+                {m}
+              </MenuItem>
+            ))}
+          </TextField>
         </Box>
-
-        <TextField
-          select
-          label="Marital Status"
-          size="small"
-          value={discoveryFilters.maritalStatus}
-          onChange={(e) => setDiscoveryFilters({ maritalStatus: e.target.value })}
-          fullWidth
-        >
-          <MenuItem value="">Any Status</MenuItem>
-          {maritalOptions.map((m) => (
-            <MenuItem key={m} value={m}>
-              {m}
-            </MenuItem>
-          ))}
-        </TextField>
 
         {/* Diet Chips */}
         <Box>
@@ -340,6 +378,8 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
       anchor="bottom"
       open={open}
       onClose={onClose}
+      ModalProps={{ disableScrollLock: true }}
+      sx={{ zIndex: (theme) => theme.zIndex.modal }}
       PaperProps={{
         sx: {
           borderTopLeftRadius: "20px",

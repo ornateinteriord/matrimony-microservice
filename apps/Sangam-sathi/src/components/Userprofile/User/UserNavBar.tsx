@@ -210,8 +210,13 @@ const UserNavBar = () => {
           right: 0,
           width: "100%",
           m: 0,
+          flexShrink: 0,
+          boxSizing: "border-box",
           borderRadius: 0,
-          zIndex: (theme) => theme.zIndex.drawer + 1,
+          zIndex: (theme) => ({
+            xs: theme.zIndex.appBar,
+            md: theme.zIndex.drawer + 1,
+          }),
           backgroundColor: SANGAM_TOKENS.midnightInk,
           boxShadow: "0 2px 10px rgba(11, 25, 44, 0.12)",
           borderBottom: "1px solid rgba(212, 175, 55, 0.22)",
@@ -223,6 +228,9 @@ const UserNavBar = () => {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            flexShrink: 0,
+            boxSizing: "border-box",
+            height: { xs: "56px", md: "62px" },
             minHeight: { xs: "56px !important", md: "62px !important" },
             px: { xs: 1.75, md: 3 },
             gap: 1,
@@ -268,7 +276,7 @@ const UserNavBar = () => {
             </Link>
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.75, md: 1.5 } }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.75, md: 1.5 }, flexShrink: 0 }}>
             {membership.isFree && (
               <Chip
                 icon={

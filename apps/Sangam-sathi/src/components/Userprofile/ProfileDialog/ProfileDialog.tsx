@@ -341,6 +341,8 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
           anchor="bottom"
           open={Boolean(openDialog)}
           onClose={() => setOpenDialog(false)}
+          ModalProps={{ disableScrollLock: true }}
+          sx={{ zIndex: (theme) => theme.zIndex.modal }}
           PaperProps={{
             sx: {
               borderTopLeftRadius: "20px",
