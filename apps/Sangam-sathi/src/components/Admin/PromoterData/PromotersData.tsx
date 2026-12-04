@@ -33,14 +33,14 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { toast } from "../../../utils/toast";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 import { customStyles, getPromotersDataColumns } from "../../../utils/DataTableColumnsProvider";
 
 import { usePromoters, useUpdatePromoterStatus, useAddPromoter } from "../../api/Admin";
 import { LoadingTextSpinner } from "../../../utils/common";
 
 
-const PromotersData = () => {
+const PromotersData = ({ embedded = false }: { embedded?: boolean }) => {
   const { data = [], isLoading, isError, error } = usePromoters();
   const updateStatusMutation = useUpdatePromoterStatus(); 
   const addPromoterMutation = useAddPromoter();
@@ -163,41 +163,49 @@ const PromotersData = () => {
     );
 
   return (
-    <Box sx={{ padding: 4, paddingTop: "85px" }}>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb="20px" flexWrap="wrap" gap={2}>
-        <Typography
-          variant="h4"
-          color="#34495e"
-          fontWeight={600}
-          fontFamily={"Outfit, sans-serif"}
-          sx={{ textAlign: { xs: "center", sm: "left" } }}
-        >
-          Promoters
-        </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      <Box
+        display="flex"
+        justifyContent={embedded ? "flex-end" : "space-between"}
+        alignItems="center"
+        mb={2}
+        flexWrap="wrap"
+        gap={2}
+      >
+        {!embedded && (
+          <Typography
+            variant="h4"
+            fontWeight={700}
+            sx={{
+              fontFamily: "'Outfit', sans-serif",
+              color: "#0B192C",
+              textAlign: { xs: "center", sm: "left" },
+            }}
+          >
+            Promoters
+          </Typography>
+        )}
         <Button
           variant="contained"
-          startIcon={<FaUserPlus style={{ fontSize: "1.05rem" }} />}
+          startIcon={<FaUserPlus style={{ fontSize: "1rem" }} />}
           sx={{
-            background: "linear-gradient(135deg, #0B192C 0%, #1A365D 100%)",
+            backgroundColor: "#0B192C",
             color: "#ffffff",
             textTransform: "none",
-            fontWeight: 600,
-            fontSize: "0.95rem",
-            fontFamily: "Outfit, sans-serif",
-            px: 3.5,
-            py: 1.2,
-            borderRadius: "12px",
-            boxShadow: "0 6px 20px rgba(225, 29, 72, 0.3)",
-            transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+            fontWeight: 700,
+            fontSize: "0.92rem",
+            fontFamily: "'Outfit', sans-serif",
+            px: 3,
+            py: 1.1,
+            borderRadius: "10px",
+            boxShadow: "0 4px 12px rgba(11, 25, 44, 0.16)",
             "&:hover": {
-              background: "linear-gradient(135deg, #1A365D 0%, #1A365D 100%)",
-              boxShadow: "0 8px 25px rgba(225, 29, 72, 0.45)",
-              transform: "translateY(-2px)",
+              backgroundColor: "#1A365D",
             },
           }}
           onClick={() => setOpenModal(true)}
         >
-          Add New
+          Add New Promoter
         </Button>
       </Box>
 
@@ -205,16 +213,17 @@ const PromotersData = () => {
         display="flex"
         flexDirection={{ xs: "column", sm: "row" }}
         gap={2}
-        alignItems="center"
-        mb={2}
+        alignItems={{ xs: "stretch", sm: "center" }}
+        mb={1}
       >
         <TextField
-          placeholder="Search"
+          size="small"
+          placeholder="Search promoters..."
           label="Search"
           variant="outlined"
           value={search}
           onChange={handleSearch}
-          sx={{ width: { xs: "100%", sm: "auto" } }}
+          sx={{ width: { xs: "100%", sm: 300 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -232,27 +241,19 @@ const PromotersData = () => {
         </RadioGroup>
       </Box>
 
-      <DataTable
+      <PaginationDataTable
         columns={getPromotersDataColumns(handleStatusToggle)}
         data={filteredData}
-        pagination
-        paginationPerPage={6}
-        paginationRowsPerPageOptions={[6, 10, 15, 20]}
-        paginationComponentOptions={{
-          rowsPerPageText: "Rows per page:",
-          rangeSeparatorText: "of",
-        }}
+        paginationServer={false}
+        rowsPerPageOptions={[6, 10, 15, 20]}
         customStyles={customStyles}
-        progressPending={isLoading || (updateStatusMutation as any).isPending}
+        isLoading={isLoading || (updateStatusMutation as any).isPending}
         progressComponent={<LoadingTextSpinner />}
         noDataComponent={
           <Typography padding={3} textAlign="center">
             No records found
           </Typography>
-          
         }
-        persistTableHead
-          highlightOnHover
       />
 
       <Dialog
@@ -263,7 +264,7 @@ const PromotersData = () => {
         TransitionProps={{ timeout: 350 }}
         sx={{
           "& .MuiDialog-paper": {
-            borderRadius: "20px",
+            borderRadius: "16px",
             boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
             border: "1px solid rgba(226, 232, 240, 0.8)",
             maxHeight: "90vh",
@@ -495,7 +496,7 @@ const PromotersData = () => {
                 gap: 1,
               }}
             >
-              <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#8b5cf6" }} />
+              <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#D4AF37" }} />
               Bank Information (Optional)
             </Typography>
 

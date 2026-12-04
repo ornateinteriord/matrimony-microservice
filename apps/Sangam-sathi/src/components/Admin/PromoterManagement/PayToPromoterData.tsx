@@ -6,14 +6,14 @@ import {
   InputAdornment,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 import { toast } from "../../../utils/toast";
 import { usePromotersTransactions } from "../../api/Admin";
 import { customStyles, getPromotersTransactionsColumns } from "../../../utils/DataTableColumnsProvider";
 import { LoadingTextSpinner } from "../../../utils/common";
 
 
-const PayToPromoterData = () => {
+const PayToPromoterData = ({ embedded = false }: { embedded?: boolean }) => {
   const { data = [], isLoading, isError, error } = usePromotersTransactions(); 
   const [search, setSearch] = useState("");
 
@@ -42,25 +42,31 @@ const PayToPromoterData = () => {
   };
 
   return (
-    <Box sx={{ padding: 4, paddingTop: "85px" }}>
-      <Typography
-        variant="h4"
-        gutterBottom
-        color="#34495e"
-        fontWeight={600}
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "20px" }}
-      >
-        Pay to Promoters
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          gutterBottom
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Pay to Promoters
+        </Typography>
+      )}
 
       <TextField
+        size="small"
         placeholder="Search user"
         label="Search"
         variant="outlined"
         value={search}
         onChange={handleSearch}
-        sx={{ width: { xs: "100%", sm: "auto" }, mb: "20px" }}
+        sx={{ width: { xs: "100%", sm: 320 }, mb: 1 }}
         InputProps={{
           startAdornment: (
             <InputAdornment position="start">
@@ -70,21 +76,14 @@ const PayToPromoterData = () => {
         }}
       />
 
-      <DataTable
+      <PaginationDataTable
         columns={getPromotersTransactionsColumns()}
         data={filteredData}
-        pagination
-        paginationPerPage={6}
-        paginationRowsPerPageOptions={[6, 10, 15, 20]}
-        paginationComponentOptions={{
-          rowsPerPageText: "Rows per page:",
-          rangeSeparatorText: "of",
-        }}
+        paginationServer={false}
+        rowsPerPageOptions={[6, 10, 15, 20]}
         customStyles={customStyles}
-        progressPending={isLoading}
+        isLoading={isLoading}
         progressComponent={<LoadingTextSpinner />}
-         persistTableHead
-          highlightOnHover
         noDataComponent={
           <Typography padding={3} textAlign="center">
             No records found

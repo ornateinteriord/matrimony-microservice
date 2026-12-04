@@ -21,10 +21,9 @@ import {
   EmailOutlined,
   BadgeOutlined,
   BusinessOutlined,
-  AccountBalanceOutlined,
   CasinoOutlined,
   LoginOutlined,
-  Handshake,
+  VerifiedUserOutlined,
 } from "@mui/icons-material";
 import { toast } from "../../../utils/toast";
 import { usePromoterRegister } from "../../api/Promoter";
@@ -163,12 +162,12 @@ const PromoterRegister = () => {
           {/* Header */}
           <div className="promoter-auth-header">
             <div className="brand-badge">
-              <Handshake className="badge-icon" />
+              <VerifiedUserOutlined fontSize="small" />
               <span>Become a Partner</span>
             </div>
             <h1 className="auth-title">Promoter Registration</h1>
             <p className="auth-subtitle">
-              Join the Sangam Sathi partner network, refer prospective brides and grooms, and earn verified referral commissions.
+              Join the Sangam Sathi partner network, refer prospective brides and grooms, and manage verified member profiles.
             </p>
           </div>
 
@@ -227,11 +226,12 @@ const PromoterRegister = () => {
                             sx={{
                               textTransform: "none",
                               fontSize: "0.75rem",
-                              fontWeight: 600,
-                              background: "rgba(212, 175, 55, 0.15)",
-                              color: "#D4AF37",
-                              borderRadius: "20px",
-                              "&:hover": { background: "rgba(212, 175, 55, 0.25)" },
+                              fontWeight: 700,
+                              backgroundColor: "#FDF3DC",
+                              color: "#7C5A08",
+                              border: "1px solid #D4AF37",
+                              borderRadius: "8px",
+                              "&:hover": { backgroundColor: "#F9E7BE" },
                             }}
                           >
                             Auto
@@ -381,72 +381,28 @@ const PromoterRegister = () => {
             </div>
 
             <div className="form-section-title">
-              Bank / Agency Info <span className="optional-tag">(Optional, for payouts)</span>
+              Partner / Agency Details <span style={{ fontWeight: 500, color: "#5E576B" }}>(Optional)</span>
             </div>
 
-            <div className="form-grid-3">
-              <div className="form-group">
-                <label htmlFor="company_name">Agency / Company Name</label>
-                <TextField
-                  id="company_name"
-                  name="company_name"
-                  placeholder="Self or Agency name"
-                  fullWidth
-                  variant="outlined"
-                  value={formData.company_name}
-                  onChange={handleChange}
-                  disabled={isPending}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <BusinessOutlined className="input-icon" />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="account_number">Bank Account Number</label>
-                <TextField
-                  id="account_number"
-                  name="account_number"
-                  placeholder="Account number"
-                  fullWidth
-                  variant="outlined"
-                  value={formData.account_number}
-                  onChange={handleChange}
-                  disabled={isPending}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <AccountBalanceOutlined className="input-icon" />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="bank_ifsc">Bank IFSC Code</label>
-                <TextField
-                  id="bank_ifsc"
-                  name="bank_ifsc"
-                  placeholder="e.g. SBIN0001234"
-                  fullWidth
-                  variant="outlined"
-                  value={formData.bank_ifsc}
-                  onChange={handleChange}
-                  disabled={isPending}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <AccountBalanceOutlined className="input-icon" />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </div>
+            <div className="form-group">
+              <label htmlFor="company_name">Agency / Partner Name</label>
+              <TextField
+                id="company_name"
+                name="company_name"
+                placeholder="Self or Agency name"
+                fullWidth
+                variant="outlined"
+                value={formData.company_name}
+                onChange={handleChange}
+                disabled={isPending}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <BusinessOutlined className="input-icon" />
+                    </InputAdornment>
+                  ),
+                }}
+              />
             </div>
 
             <Button
@@ -482,7 +438,7 @@ const PromoterRegister = () => {
 
         {/* Safe Help Info */}
         <div className="promoter-help-footer">
-          <span>By registering, you agree to Sangam Sathi Promoter Guidelines & Commission Policy.</span>
+          <span>By registering, you agree to Sangam Sathi Partner Guidelines &amp; Privacy Policy.</span>
         </div>
       </div>
     </div>

@@ -12,6 +12,13 @@ const {
 const { getAllNews, addNews } = require('../controllers/news/NewsController');
 const { getUserCounts } = require('../controllers/adminController/DashboardStats');
 const { AssistancePending, assistanceSuccess } = require('../controllers/adminController/Assistance');
+const {
+  getNotifications,
+  getUnreadCount,
+  markNotificationRead,
+  markAllNotificationsRead,
+  deleteNotification,
+} = require('../controllers/adminController/NotificationController');
 
 
 
@@ -39,7 +46,12 @@ router.post("/image-verification",authenticateToken,checkRole("Admin"), getAllUs
 router.post("/upgrade-user-type/:registration_no",authenticateToken,checkRole("Admin"),upgradeUser);
 router.get("/promoter-user-stats", authenticateToken, checkRole("Admin"), getPromoterUserStats)
 router.get("/promoter-users/:promoter_id", authenticateToken, checkRole("Admin"), getUsersByPromoter)
-router.get("/renewal-profiles", authenticateToken, checkRole("Admin"), getProfilesRenewal)
+router.get("/renewal-profiles",authenticateToken,checkRole("Admin"),getProfilesRenewal)
+router.get("/notifications/unread-count", authenticateToken, checkRole("Admin"), getUnreadCount);
+router.put("/notifications/mark-all-read", authenticateToken, checkRole("Admin"), markAllNotificationsRead);
+router.get("/notifications", authenticateToken, checkRole("Admin"), getNotifications);
+router.put("/notifications/:id/read", authenticateToken, checkRole("Admin"), markNotificationRead);
+router.delete("/notifications/:id", authenticateToken, checkRole("Admin"), deleteNotification);
 
 
 module.exports = router;

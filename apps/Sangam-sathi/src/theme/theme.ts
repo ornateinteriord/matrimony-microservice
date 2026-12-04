@@ -63,36 +63,36 @@ export const sangamTheme = createTheme({
     fontFamily:
       "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     h1: {
-      fontFamily: "'Playfair Display', Georgia, serif",
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 700,
       letterSpacing: '-0.02em',
       color: SANGAM_TOKENS.inkPrimary,
     },
     h2: {
-      fontFamily: "'Playfair Display', Georgia, serif",
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 700,
       letterSpacing: '-0.02em',
       color: SANGAM_TOKENS.inkPrimary,
     },
     h3: {
-      fontFamily: "'Playfair Display', Georgia, serif",
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 700,
       letterSpacing: '-0.015em',
       color: SANGAM_TOKENS.inkPrimary,
     },
     h4: {
-      fontFamily: "'Playfair Display', Georgia, serif",
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 700,
       letterSpacing: '-0.015em',
       color: SANGAM_TOKENS.inkPrimary,
     },
     h5: {
-      fontFamily: "'Playfair Display', Georgia, serif",
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 600,
       color: SANGAM_TOKENS.inkPrimary,
     },
     h6: {
-      fontFamily: "'Playfair Display', Georgia, serif",
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 600,
       color: SANGAM_TOKENS.inkPrimary,
     },
@@ -119,12 +119,18 @@ export const sangamTheme = createTheme({
           borderRadius: 10,
           textTransform: 'none',
           fontWeight: 600,
-          minHeight: 42,
+          minHeight: 40,
           boxShadow: 'none',
           '&:focus-visible': {
             outline: `2px solid ${SANGAM_TOKENS.midnightInk}`,
             outlineOffset: 2,
           },
+        },
+        sizeSmall: {
+          minHeight: 30,
+          padding: '4px 10px',
+          fontSize: '0.78rem',
+          borderRadius: 7,
         },
         containedPrimary: {
           backgroundColor: SANGAM_TOKENS.midnightInk,

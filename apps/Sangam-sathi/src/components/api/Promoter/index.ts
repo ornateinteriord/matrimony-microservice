@@ -68,7 +68,8 @@ export const useGetPromoterSearchProfiles = (input?: any) => {
   return useQuery({
     queryKey: ["promoterSearchProfiles", input],
     queryFn: async () => {
-      const response = await get(`/api/promoter/search?input=${input}`);
+      const encoded = encodeURIComponent((input ?? "").toString().trim());
+      const response = await get(`/api/promoter/search?input=${encoded}`);
       if (response?.success) {
         return response.users || response.content || [];
       } else {

@@ -6,7 +6,7 @@ import {
   InputAdornment,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 
 import {
   customStyles,
@@ -16,7 +16,7 @@ import { usePromotersEarnings } from "../../api/Admin";
 import { LoadingTextSpinner } from "../../../utils/common";
 import TransactionDetailsDialog from "./TransactionDetailsDialog";
 
-const PromotersEarningsData = () => {
+const PromotersEarningsData = ({ embedded = false }: { embedded?: boolean }) => {
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedPromoter, setSelectedPromoter] = useState(null);
@@ -53,24 +53,30 @@ const PromotersEarningsData = () => {
   };
 
   return (
-    <Box sx={{ padding: 4, paddingTop: "80px" }}>
-      <Typography
-        variant="h4"
-        fontWeight={600}
-        color="#34495e"
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "20px" }}
-      >
-        Promoters Earning
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Promoters Earning
+        </Typography>
+      )}
 
       <TextField
+        size="small"
         label="Search"
         variant="outlined"
         placeholder="Search by promoter code, email, mobile"
         value={search}
         onChange={handleSearchChange}
-        sx={{ width: { xs: "100%", sm: "auto", md: "auto" }, mb: "20px" }}
+        sx={{ width: { xs: "100%", sm: 340 }, mb: 1 }}
         InputProps={{
           startAdornment: (
             <InputAdornment position="start">
@@ -80,26 +86,19 @@ const PromotersEarningsData = () => {
         }}
       />
 
-      <DataTable
+      <PaginationDataTable
         columns={getPromotersEarningsColumns(handleDetailsClick)}
         data={filteredRows}
-        pagination
-        paginationPerPage={6}
-        paginationRowsPerPageOptions={[6, 10, 15, 20]}
-        paginationComponentOptions={{
-          rowsPerPageText: "Rows per page:",
-          rangeSeparatorText: "of",
-        }}
+        paginationServer={false}
+        rowsPerPageOptions={[6, 10, 15, 20]}
         noDataComponent={
           <Typography padding={3} textAlign="center">
             {isError ? error.message : "No records found"}
           </Typography>
         }
         customStyles={customStyles}
-        progressPending={isLoading}
+        isLoading={isLoading}
         progressComponent={<LoadingTextSpinner />}
-        persistTableHead
-        highlightOnHover
       />
 
       <TransactionDetailsDialog

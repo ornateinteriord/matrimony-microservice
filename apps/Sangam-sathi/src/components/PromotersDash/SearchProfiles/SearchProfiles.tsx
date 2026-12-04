@@ -61,44 +61,63 @@ const SearchProfiles = () => {
   };
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 } }}>
-      <Typography variant="h5" sx={{ fontSize: { xs: '21px', sm: '25px' }, color: '#34495e', mt: { xs: 0 }, mb: { xs: 1, md: 2 } }} fontWeight="500">
-        Search Profiles
+    <Box sx={{ p: 0 }}>
+      <Typography
+        variant="h4"
+        sx={{
+          fontFamily: "'Outfit', sans-serif",
+          fontSize: { xs: "1.4rem", sm: "1.7rem" },
+          color: "#0B192C",
+          fontWeight: 700,
+          mb: 2,
+        }}
+      >
+        Search Member Profiles
       </Typography>
       <Box
         sx={{
           display: "flex",
-          justifyContent: "space-around",
+          justifyContent: "flex-start",
           flexDirection: { xs: "column", sm: "row" },
-          alignItems: "center",
-          gap: 2,
+          alignItems: { xs: "stretch", sm: "center" },
+          gap: 1.5,
           mb: 3,
         }}
       >
-        <Box display="flex" gap={1} width={{ xs: "100%", sm: "70%" }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            gap: 1.25,
+            width: { xs: "100%", md: "75%" },
+          }}
+        >
           <TextField
-            size="medium"
+            size="small"
             fullWidth
             variant="outlined"
             placeholder="Search by name, email, or registration number"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={handleKeyDown}
+            sx={{ backgroundColor: "#FFFFFF" }}
           />
           <Button
             variant="contained"
-            color="primary"
             onClick={handleSearch}
             disabled={isFetching || !searchTerm.trim()}
-            sx={{ 
-              whiteSpace: "nowrap", 
-              textTransform: "capitalize", 
-              width: "150px", 
-              fontSize: "18px",
-              position: 'relative'
+            sx={{
+              whiteSpace: "nowrap",
+              textTransform: "none",
+              minHeight: 42,
+              px: 3,
+              fontWeight: 700,
+              borderRadius: "10px",
+              backgroundColor: "#0B192C",
+              "&:hover": { backgroundColor: "#1A365D" },
             }}
           >
-            <FaSearch style={{ marginRight: 6 }} />
+            <FaSearch style={{ marginRight: 8 }} />
             Search
           </Button>
         </Box>
@@ -111,10 +130,12 @@ const SearchProfiles = () => {
           <Box
             sx={{
               display: "grid",
-              placeItems: "center",
-              mr: 2,
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-              gap: { xs: 2, sm: 3 },
+              justifyItems: "stretch",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(auto-fill, minmax(270px, 1fr))",
+              },
+              gap: { xs: 2, sm: 2.5 },
             }}
           >
             {paginatedUsers?.length > 0 && paginatedUsers.map((user) => {

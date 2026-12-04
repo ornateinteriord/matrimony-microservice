@@ -2,26 +2,29 @@ import React from "react";
 import { Button, Typography, Chip, Tooltip, Box } from "@mui/material";
 import { getRelativeTime } from "./common/date";
 import { ViewImagesComponent } from "../components/Admin/imageVarify/ImageVerificationdata";
+import { SANGAM_TOKENS } from "../theme/theme";
 
 
 export const customStyles = {
   headCells: {
     style: {
-      fontFamily: "Outfit sans-serif",
-      fontSize: "14px",
-      fontWeight: "600",
-      color: "#1e293b",
-      backgroundColor: "#f8fafc",
+      fontFamily: "'Outfit', sans-serif",
+      fontSize: "12.5px",
+      fontWeight: "700",
+      textTransform: "uppercase" as const,
+      letterSpacing: "0.05em",
+      color: SANGAM_TOKENS.midnightInk,
+      backgroundColor: SANGAM_TOKENS.sandSoft,
       paddingLeft: "16px",
       paddingRight: "16px",
-      borderBottom: "1px solid #e2e8f0",
+      borderBottom: `1px solid ${SANGAM_TOKENS.sandBorder}`,
     },
   },
   cells: {
     style: {
-      fontFamily: "Outfit sans-serif",
-      fontSize: "14px",
-      color: "#334155",
+      fontFamily: "'Outfit', sans-serif",
+      fontSize: "13.5px",
+      color: SANGAM_TOKENS.inkPrimary,
       paddingLeft: "16px",
       paddingRight: "16px",
     },
@@ -29,9 +32,18 @@ export const customStyles = {
   rows: {
     style: {
       minHeight: "56px",
+      borderBottomColor: SANGAM_TOKENS.sandBorder,
       "&:hover": {
-        backgroundColor: "#f8fafc",
+        backgroundColor: SANGAM_TOKENS.parchment,
       },
+    },
+  },
+  pagination: {
+    style: {
+      fontFamily: "'Outfit', sans-serif",
+      color: SANGAM_TOKENS.inkMuted,
+      borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+      backgroundColor: SANGAM_TOKENS.card,
     },
   },
 };
@@ -72,7 +84,17 @@ export const getPromoterTableColumns = (handleDetailsClick) => [
         }}
         variant="contained"
         size="small"
-        sx={{ textTransform: 'capitalize' }}
+        sx={{
+          textTransform: 'none',
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          fontSize: '0.76rem',
+          fontWeight: 600,
+          borderRadius: '6px',
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          '&:hover': { backgroundColor: SANGAM_TOKENS.midnightLight },
+        }}
       >
         Details
       </Button>
@@ -263,12 +285,12 @@ export const getImageVerificationColumns = (upgradeUserMutation, handleStatusUpd
           size="small"
           variant="outlined"
           sx={{
-            fontWeight: 500,
+            fontWeight: 600,
             fontSize: "12px",
-            fontFamily: "Outfit sans-serif",
-            borderColor: isPremium ? "#8b5cf6" : isSilver ? "#0284c7" : "#cbd5e1",
-            color: isPremium ? "#7c3aed" : isSilver ? "#0369a1" : "#475569",
-            backgroundColor: isPremium ? "#f5f3ff" : isSilver ? "#f0f9ff" : "#f8fafc",
+            fontFamily: "'Outfit', sans-serif",
+            borderColor: isPremium ? SANGAM_TOKENS.champagneGold : isSilver ? SANGAM_TOKENS.midnightInk : SANGAM_TOKENS.sandBorder,
+            color: isPremium ? SANGAM_TOKENS.champagneText : isSilver ? SANGAM_TOKENS.midnightInk : SANGAM_TOKENS.inkMuted,
+            backgroundColor: isPremium ? SANGAM_TOKENS.champagneSoft : isSilver ? SANGAM_TOKENS.sandSoft : SANGAM_TOKENS.parchment,
           }}
         />
       );
@@ -450,14 +472,17 @@ export const getRenewalsColumns = (handleRenew) => [
         onClick={() => handleRenew(row)}
         disabled={!row.can_renew || !row.renewal_eligible}
         sx={{
-          backgroundColor: "#0e870eff",
-          minWidth: '80px',
+          backgroundColor: SANGAM_TOKENS.tulsiJade,
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          borderRadius: '6px',
           textTransform: 'none',
-          fontWeight: 'bold',
-          boxShadow: 1,
+          fontSize: '0.76rem',
+          fontWeight: 600,
+          boxShadow: 'none',
           '&:hover': {
-            boxShadow: 2,
-            backgroundColor: "#006400"
+            backgroundColor: '#0b543a'
           }
         }}
       >
@@ -499,13 +524,21 @@ export const getResetPasswordColumns = (handleOpenDialog) => [
   },
   {
     name: "Actions",
+    minWidth: "150px",
     cell: (row) => (
       <Button
         variant="contained"
-        color="primary"
+        size="small"
         sx={{
-          textTransform: "capitalize",
-          background: "#34495e",
+          textTransform: "none",
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          fontSize: "0.76rem",
+          fontWeight: 600,
+          borderRadius: "6px",
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
         }}
         onClick={() => handleOpenDialog(row)}
       >
@@ -550,7 +583,8 @@ export const getPromotersUserDataColumns = (handleAction?: any) => [
         color="primary"
         sx={{
           textTransform: "capitalize",
-          background: "#34495e",
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
         }}
         onClick={() => handleAction(row)}
       >
@@ -597,78 +631,255 @@ export const getPromotersDataColumns = (handleStatusChange) => [
   },
   {
     name: "Change Status",
-    cell: (row) => (
-      <Button
-        variant="outlined"
-        color={row.status === "active" ? "error" : "success"}
-        onClick={() => handleStatusChange(row)}
-      >
-        {row.status === "active" ? "Inactive" : "Active"}
-      </Button>
-    ),
+    minWidth: "130px",
+    cell: (row) => {
+      const active = row.status === "active";
+      return (
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => handleStatusChange(row)}
+          sx={{
+            textTransform: "none",
+            height: 30,
+            minHeight: 30,
+            px: 1.5,
+            fontSize: "0.76rem",
+            fontWeight: 600,
+            borderRadius: "6px",
+            backgroundColor: active ? SANGAM_TOKENS.sindoorTint : SANGAM_TOKENS.tulsiTint,
+            color: active ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+            borderColor: active ? "#EAB4BF" : "#B7E1D1",
+            "&:hover": {
+              backgroundColor: active ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+              color: "#FFFFFF",
+              borderColor: active ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+            },
+          }}
+        >
+          {active ? "Deactivate" : "Activate"}
+        </Button>
+      );
+    },
   },
 ];
 
-export const getUserTableColumns = (formatUserRole) => [
-  {
-    name: "Sl.No",
-    selector: (row, index) => index + 1,
-    sortable: true,
-    width: "80px"
-  },
-  {
-    name: "Username",
-    selector: row => row?.username || row?.email_id,
-    sortable: true,
-  },
-  {
-    name: "Reference No",
-    selector: row => row.registration_no,
-    sortable: true,
-  },
-  {
-    name: "Promoter ID",
-    selector: row => row.refered_by || "-",
-    sortable: true,
-  },
-  {
-    name: "Membership",
-    cell: row => {
-      const role = row?.user_role || row?.type_of_user;
-      return (
-        <Typography
-          sx={{
-            color: role === 'PremiumUser' ? '#FFD700' :
-              role === 'SilverUser' ? '#C0C0C0' :
-                role === 'FreeUser' ? '#4CAF50' :
-                  role === 'Assistance' ? '#3498db' : '#333',
-          }}
-        >
-          {formatUserRole(role)}
-        </Typography>
-      )
+export interface UserTableInlineActions {
+  onUpgrade?: (row: any) => void;
+  onResetPassword?: (row: any) => void;
+  onToggleStatus?: (regno: string, status: string) => void;
+  updatingRegno?: string | null;
+}
+
+export const getUserTableColumns = (
+  formatUserRole: (role?: string) => string,
+  inlineActions?: UserTableInlineActions
+) => {
+  const cols: any[] = [
+    {
+      name: "#",
+      selector: (row: any, index: number) => index + 1,
+      sortable: true,
+      width: "60px",
     },
-    sortable: true,
-  },
-  {
-    name: "Status",
-    cell: row => (
-      <Typography
-        sx={{
-          color: row.status === 'active' ? '#4CAF50' : '#F44336'
-        }}
-      >
-        {row.status?.charAt(0).toUpperCase() + row.status?.slice(1)}
-      </Typography>
-    ),
-    sortable: true,
-  },
-  {
-    name: "Last Login",
-    selector: row => row.last_loggedin ? getRelativeTime(row.last_loggedin) : 'Never',
-    sortable: true,
-  },
-];
+    {
+      name: "Username",
+      selector: (row: any) => row?.username || row?.email_id,
+      sortable: true,
+      minWidth: "185px",
+    },
+    {
+      name: "Reference No",
+      selector: (row: any) => row.registration_no,
+      sortable: true,
+      minWidth: "140px",
+    },
+    {
+      name: "Promoter ID",
+      selector: (row: any) => row.refered_by || "-",
+      sortable: true,
+      minWidth: "115px",
+    },
+    {
+      name: "Membership",
+      cell: (row: any) => {
+        const role = row?.user_role || row?.type_of_user;
+        const isPremium = role === "PremiumUser";
+        const isSilver = role === "SilverUser";
+        const isFree = role === "FreeUser";
+        return (
+          <Chip
+            size="small"
+            label={formatUserRole(role)}
+            sx={{
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              backgroundColor: isPremium
+                ? SANGAM_TOKENS.champagneSoft
+                : isSilver
+                  ? SANGAM_TOKENS.sandSoft
+                  : isFree
+                    ? SANGAM_TOKENS.tulsiTint
+                    : SANGAM_TOKENS.parchment,
+              color: isPremium
+                ? SANGAM_TOKENS.champagneText
+                : isSilver
+                  ? SANGAM_TOKENS.midnightInk
+                  : isFree
+                    ? SANGAM_TOKENS.tulsiJade
+                    : SANGAM_TOKENS.inkMuted,
+              border: `1px solid ${isPremium ? SANGAM_TOKENS.champagneGold : SANGAM_TOKENS.sandBorder}`,
+            }}
+          />
+        );
+      },
+      sortable: true,
+      minWidth: "130px",
+    },
+    {
+      name: "Status",
+      cell: (row: any) => {
+        const active = (row.status || "").toLowerCase() === "active";
+        return (
+          <Chip
+            size="small"
+            label={row.status ? row.status.charAt(0).toUpperCase() + row.status.slice(1) : "Pending"}
+            sx={{
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              backgroundColor: active ? SANGAM_TOKENS.tulsiTint : SANGAM_TOKENS.sindoorTint,
+              color: active ? SANGAM_TOKENS.tulsiJade : SANGAM_TOKENS.sindoorRose,
+            }}
+          />
+        );
+      },
+      sortable: true,
+      minWidth: "110px",
+    },
+    {
+      name: "Last Login",
+      selector: (row: any) => (row.last_loggedin ? getRelativeTime(row.last_loggedin) : "Never"),
+      sortable: true,
+      minWidth: "120px",
+    },
+  ];
+
+  if (inlineActions) {
+    cols.push({
+      name: "Actions",
+      minWidth: "265px",
+      grow: 1.5,
+      ignoreRowClick: true,
+      allowOverflow: true,
+      cell: (row: any) => {
+        const regno = row.registration_no || row.ref_no;
+        const isActive = (row.status || "").toLowerCase() === "active";
+        const isBusy = inlineActions.updatingRegno === regno;
+        return (
+          <Box
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              flexWrap: { xs: "wrap", lg: "nowrap" },
+              gap: "6px",
+              py: 0.75,
+            }}
+          >
+            {inlineActions.onUpgrade && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => inlineActions.onUpgrade?.(row)}
+                sx={{
+                  height: 30,
+                  minHeight: 30,
+                  minWidth: "auto",
+                  px: 1.25,
+                  py: 0,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  borderColor: SANGAM_TOKENS.champagneGold,
+                  backgroundColor: SANGAM_TOKENS.champagneSoft,
+                  color: SANGAM_TOKENS.champagneText,
+                  "&:hover": {
+                    backgroundColor: SANGAM_TOKENS.champagneGold,
+                    color: SANGAM_TOKENS.midnightInk,
+                    borderColor: SANGAM_TOKENS.champagneGold,
+                  },
+                }}
+              >
+                Upgrade
+              </Button>
+            )}
+            {inlineActions.onResetPassword && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => inlineActions.onResetPassword?.(row)}
+                sx={{
+                  height: 30,
+                  minHeight: 30,
+                  minWidth: "auto",
+                  px: 1.25,
+                  py: 0,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  borderColor: "#D6CEC2",
+                  backgroundColor: "#FFFFFF",
+                  color: SANGAM_TOKENS.midnightInk,
+                  "&:hover": {
+                    backgroundColor: SANGAM_TOKENS.sandSoft,
+                    borderColor: SANGAM_TOKENS.midnightInk,
+                  },
+                }}
+              >
+                Reset PW
+              </Button>
+            )}
+            {inlineActions.onToggleStatus && (
+              <Button
+                size="small"
+                variant="outlined"
+                disabled={isBusy}
+                onClick={() => inlineActions.onToggleStatus?.(regno, row.status)}
+                sx={{
+                  height: 30,
+                  minHeight: 30,
+                  minWidth: "auto",
+                  px: 1.25,
+                  py: 0,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  borderColor: isActive ? "#EAB4BF" : "#B7E1D1",
+                  backgroundColor: isActive ? SANGAM_TOKENS.sindoorTint : SANGAM_TOKENS.tulsiTint,
+                  color: isActive ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+                  "&:hover": {
+                    backgroundColor: isActive ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+                    color: "#FFFFFF",
+                    borderColor: isActive ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+                  },
+                }}
+              >
+                {isBusy ? "..." : isActive ? "Deactivate" : "Activate"}
+              </Button>
+            )}
+          </Box>
+        );
+      },
+    });
+  }
+
+  return cols;
+};
 
 export const getPromotersEarningsColumns = (handleDetailsClick) => [
   {
@@ -844,6 +1055,17 @@ export const getUserUpgradeColumns = (handleUpgrade?: any, setUpgradeDialogOpen?
         variant="contained"
         size="small"
         onClick={() => handleUpgrade(row)}
+        sx={{
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          borderRadius: "6px",
+          fontSize: "0.76rem",
+          fontWeight: 600,
+          textTransform: "none",
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+        }}
       >
         Upgrade
       </Button>
@@ -1032,7 +1254,7 @@ export const getOnlineTransactionColumns = (onUpdateClick) => [
         size="small"
         color="primary"
         onClick={() => onUpdateClick && onUpdateClick(row)}
-        sx={{ textTransform: "none", fontSize: "0.85rem", backgroundColor: "#34495e", "&:hover": { backgroundColor: "#2c3e50" } }}
+        sx={{ textTransform: "none", fontSize: "0.85rem", backgroundColor: SANGAM_TOKENS.midnightInk, borderRadius: "8px", "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight } }}
       >
         Update
       </Button>

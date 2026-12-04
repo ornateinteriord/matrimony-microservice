@@ -10,20 +10,10 @@ import ProtectedRoute from './components/roterProtector/RouterProtector';
 import Register from './components/register/Register';
 import MembershipPlan from './components/membershipplan/MembershipPlan';
 import PromotersDashboard from './components/PromotersDash/PromotersDashboard';
-import AdminProfileDialog from './components/Adminprofile/AdminProfile';
 
 import ProfilePage from './components/PromotersDash/ProfilePage/ProfilePage';
 import ReferInvitePage from './components/PromotersDash/RefferInvite/RefferInvitePage';
-
-import Pending from './components/PromotersDash/myReferals/Pending';
-import Success from './components/PromotersDash/myReferals/Success';
 import DashboardContent from './components/PromotersDash/dashboardContent/DashboardContent';
-import sidebarData from './components/PromotersDash/sidebar/data';
-import Expired from './components/PromotersDash/myReferals/Expired';
-import InActive from './components/PromotersDash/myReferals/InActive';
-import TeamUsers from './components/PromotersDash/myReferals/TeamUsers';
-import AssistancePending from './components/PromotersDash/myReferals/AssistancePending';
-import AssistanceSuccess from './components/PromotersDash/myReferals/AssistanceSuccess';
 import ActivationPending from './components/activationPending/activationPending';
 import ScrollToTop from './components/common/scrollToTop';
 import NotFoundPage from './components/notFound/NotFoundPage';
@@ -48,27 +38,13 @@ const Members = lazy(() => import('./components/members/Member'));
 const AboutUs = lazy(() => import('./components/Aboutus/AboutUs'));
 const ContactUs = lazy(() => import('./components/contactus/ContactUs'));
 const AdminDashboard = lazy(() => import('./components/Admin/AdminDashboard'));
-const UserTable = lazy(() => import('./components/Admin/UserManagement/UserTable'));
-const UserData = lazy(() => import('./components/Admin/userData/UserData'));
 const Dashboard = lazy(() => import('./components/Admin/dashboard/Dashboard'));
-const RenewalsData = lazy(() => import('./components/Admin/renewalsdata/RenewalsData'));
-const ResetPassword = lazy(() => import('./components/Admin/resetpassword/ResetPassword'));
-const ImageVerificationData = lazy(() => import('./components/Admin/imageVarify/ImageVerificationdata'));
-const PendingData = lazy(() => import('./components/Admin/pendinData/PendingData'));
-const SuccessData = lazy(() => import('./components/Admin/successData/SuccessData'));
-const PromotersUsersData = lazy(() => import('./components/Admin/PromotersUserData/PromotersUserData'));
-const PayToPromoterData = lazy(() => import('./components/Admin/PromoterManagement/PayToPromoterData'));
-const PromotersEarningsData = lazy(() => import('./components/Admin/PromotersEarnings/PromotersEarningsData'));
-const PromotersData = lazy(() => import('./components/Admin/PromoterData/PromotersData'));
-const PromotersUsers = lazy(() => import('./components/Admin/PromotersUsers/PromotersUsers'));
-const OnlineTransactionData = lazy(() => import('./components/Admin/Receipts/OnlineTransactiondata'));
-const AssistanceOnlineTransactionData = lazy(() => import('./components/Admin/Receipts/AssistanceOnlineTransactionData'));
-const ReceiptVoucher = lazy(() => import('./components/Admin/Receipts/ReceiptVocher'));
-const UserReports = lazy(() => import('./components/Admin/Reports/UserReports'));
-const RenewalsReportsData = lazy(() => import('./components/Admin/Reports/RenewalsReportsData'));
-const ReceiptsReportsData = lazy(() => import('./components/Admin/Reports/ReceiptsReportsData'));
+const AdminUsersHub = lazy(() => import('./components/Admin/hubs/AdminUsersHub'));
+const AdminAssistanceHub = lazy(() => import('./components/Admin/hubs/AdminAssistanceHub'));
+const AdminPromotersHub = lazy(() => import('./components/Admin/hubs/AdminPromotersHub'));
+const AdminReceiptsHub = lazy(() => import('./components/Admin/hubs/AdminReceiptsHub'));
+const AdminNotificationsHub = lazy(() => import('./components/Admin/hubs/AdminNotificationsHub'));
 const UserNavBar = lazy(() => import('./components/Userprofile/User/UserNavBar'));
-const NotificationData = lazy(() => import('./components/Admin/notificationDta/NotificationData'));
 const Servieces = lazy(() => import('./components/servieces/Servieces'));
 const MyMatches = lazy(() => import('./components/Userprofile/myMatches/MyMatches'));
 const MyInterest = lazy(() => import('./components/Userprofile/myIntrest/MyIntrest'));
@@ -77,8 +53,6 @@ const Search = lazy(() => import('./components/Userprofile/search/Search'));
 const UserDashboard = lazy(() => import('./components/Userprofile/userdDashboard/UserDashboard'));
 const Profile = lazy(() => import('./components/Userprofile/profile/Profile'));
 const CompleteProfile = lazy(() => import('./components/Userprofile/CompleteProfile/CompleteProfile'));
-const SentInterests = lazy(() => import('./components/PromotersDash/UserInterests/SentInterests'));
-const ReceivedInterests = lazy(() => import('./components/PromotersDash/UserInterests/ReceivedInterests'));
 const SearchProfiles = lazy(() => import('./components/PromotersDash/SearchProfiles/SearchProfiles'));
 const MyReferrals = lazy(() => import('./components/PromotersDash/myReferals/MyReferrals'));
 const PromoterImageVerification = lazy(() => import('./components/PromotersDash/ImageVerification/PromoterImageVerification'));
@@ -142,51 +116,54 @@ const App = () => {
                     <Route path="/refund-policy" element={<RefundPolicy />} />
                     <Route path="/data-disclosure" element={<DataCollectionDisclosure />} />
 
-                    {/* Admin Routes */}
+                    {/* Admin Routes (6 Consolidated Hubs + Backwards-Compatible Aliases) */}
                     <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
                       <Route path="/admin" element={<AdminDashboard />}>
+                        <Route index element={<Navigate to="/admin/dashboard" replace />} />
                         <Route path="dashboard" element={<Dashboard />} />
-                        <Route path="user-table" element={<UserTable />} />
-                        <Route path="userData" element={<UserData />} />
-                        <Route path="renewals" element={<RenewalsData />} />
-                        <Route path="resetpass" element={<ResetPassword />} />
-                        <Route path="pendingdata" element={<PendingData />} />
-                        <Route path="successdata" element={<SuccessData />} />
-                        <Route path="promotersdata" element={<PromotersUsersData />} />
-                        <Route path="paytopromoters" element={<PayToPromoterData />} />
-                        <Route path="promoterearn" element={<PromotersEarningsData />} />
-                        <Route path="imageverify" element={<ImageVerificationData />} />
-                        <Route path="promoters" element={<PromotersData />} />
-                        <Route path="promotersusers" element={<PromotersUsers />} />
-                        <Route path="onlinetransaction" element={<OnlineTransactionData />} />
-                        <Route path="assistance" element={<AssistanceOnlineTransactionData />} />
-                        <Route path="receiptsvocher" element={<ReceiptVoucher />} />
-                        <Route path="userreports" element={<UserReports />} />
-                        <Route path="renewalreports" element={<RenewalsReportsData />} />
-                        <Route path="receiptsreports" element={<ReceiptsReportsData />} />
-                        <Route path="notification" element={<NotificationData />} />
+                        <Route path="user-table" element={<AdminUsersHub />} />
+                        <Route path="userData" element={<Navigate to="/admin/user-table?tab=upgrade" replace />} />
+                        <Route path="renewals" element={<Navigate to="/admin/user-table?tab=renewals" replace />} />
+                        <Route path="resetpass" element={<Navigate to="/admin/user-table?tab=reset-password" replace />} />
+                        <Route path="imageverify" element={<Navigate to="/admin/user-table?tab=image-verify" replace />} />
+                        <Route path="pendingdata" element={<AdminAssistanceHub />} />
+                        <Route path="successdata" element={<Navigate to="/admin/pendingdata?tab=completed" replace />} />
+                        <Route path="promotersdata" element={<Navigate to="/admin/promoters?tab=promoter-users" replace />} />
+                        <Route path="promoters" element={<AdminPromotersHub />} />
+                        <Route path="promotersusers" element={<Navigate to="/admin/promoters?tab=promoter-users" replace />} />
+                        <Route path="paytopromoters" element={<Navigate to="/admin/promoters?tab=payouts" replace />} />
+                        <Route path="promoterearn" element={<Navigate to="/admin/promoters?tab=earnings" replace />} />
+                        <Route path="onlinetransaction" element={<AdminReceiptsHub />} />
+                        <Route path="assistance" element={<Navigate to="/admin/onlinetransaction?tab=assistance" replace />} />
+                        <Route path="userreports" element={<Navigate to="/admin/onlinetransaction?tab=user-reports" replace />} />
+                        <Route path="receiptsvocher" element={<Navigate to="/admin/onlinetransaction?tab=online" replace />} />
+                        <Route path="renewalreports" element={<Navigate to="/admin/onlinetransaction?tab=online" replace />} />
+                        <Route path="receiptsreports" element={<Navigate to="/admin/onlinetransaction?tab=online" replace />} />
+                        <Route path="notification" element={<AdminNotificationsHub />} />
                       </Route>
                     </Route>
 
-                    {/* Promoter Routes */}
+                    {/* Promoter Routes (Reorganized Console + Hidden Feature Safe Redirects) */}
                     <Route path="/promoter/*" element={<Navigate to="/PromotAdmin" replace />} />
                     <Route path="/promoter" element={<Navigate to="/PromotAdmin" replace />} />
                     <Route element={<ProtectedRoute allowedRoles={["promoter"]} />}>
                       <Route path="/PromotAdmin" element={<PromotersDashboard />}>
-                        <Route index element={<DashboardContent sidebarData={sidebarData} />} />
-                        <Route path="admin-profile" element={<AdminProfileDialog open={true} onClose={() => {}} />} />
+                        <Route index element={<DashboardContent />} />
+                        <Route path="admin-profile" element={<Navigate to="/PromotAdmin/profilepage" replace />} />
                         <Route path="profilepage" element={<ProfilePage />} />
                         <Route path="refer" element={<ReferInvitePage />} />
                         <Route path="my-referrals" element={<MyReferrals />} />
-                        <Route path="pending" element={<Pending />} />
-                        <Route path="success" element={<Success />} />
-                        <Route path="expired" element={<Expired />} />
-                        <Route path="inactive" element={<InActive />} />
-                        <Route path="team-users" element={<TeamUsers />} />
-                        <Route path="assistance-pending" element={<AssistancePending />} />
-                        <Route path="assistance-success" element={<AssistanceSuccess />} />
-                        <Route path="interests/sent" element={<SentInterests />} />
-                        <Route path="interests/received" element={<ReceivedInterests />} />
+                        <Route path="pending" element={<Navigate to="/PromotAdmin/my-referrals?tab=pending" replace />} />
+                        <Route path="success" element={<Navigate to="/PromotAdmin/my-referrals?tab=active" replace />} />
+                        <Route path="active" element={<Navigate to="/PromotAdmin/my-referrals?tab=active" replace />} />
+                        <Route path="expired" element={<Navigate to="/PromotAdmin/my-referrals?tab=expired" replace />} />
+                        <Route path="inactive" element={<Navigate to="/PromotAdmin/my-referrals?tab=inactive" replace />} />
+                        <Route path="team-users" element={<Navigate to="/PromotAdmin/my-referrals?tab=all" replace />} />
+                        <Route path="referred-users" element={<Navigate to="/PromotAdmin/my-referrals?tab=all" replace />} />
+                        <Route path="assistance-pending" element={<Navigate to="/PromotAdmin" replace />} />
+                        <Route path="assistance-success" element={<Navigate to="/PromotAdmin" replace />} />
+                        <Route path="interests/sent" element={<Navigate to="/PromotAdmin" replace />} />
+                        <Route path="interests/received" element={<Navigate to="/PromotAdmin" replace />} />
                         <Route path="search-profiles" element={<SearchProfiles />} />
                         <Route path="image-verification" element={<PromoterImageVerification />} />
                       </Route>

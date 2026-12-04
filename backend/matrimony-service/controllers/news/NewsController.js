@@ -11,32 +11,38 @@ const getAllNews = async (req, res) => {
 };
 const addNews = async (req, res) => {
   try {
-    const { news_details, from_date, to_date, news_type, status } = req.body;
-    const formattedFromDate = FormatDate(from_date);
-    const formattedToDate = FormatDate(to_date);
-
-    // Rest of your existing code...
-    const latestNews = await NewsModel.aggregate([
-      { $sort: { news_id: -1 } },
-      { $limit: 1 },
-    ]);
-
-    let newNewsId = "NEWS001";
-    if (latestNews.length > 0) {
-      const latestIdNumber = parseInt(
-        latestNews[0].news_id.replace("NEWS", ""),
-        10
-      );
-      newNewsId = `NEWS${String(latestIdNumber + 1).padStart(3, "0")}`;
+    const { news_details, from_date, to_date, news_type, status } = req.body || {};
+    if (!news_details || !String(news_details).trim()) {
+      return res.status(400).json({ success: false, message: "News details are required" });
     }
+
+    const formattedFromDate = from_date ? FormatDate(from_date) : "";
+    const formattedToDate = to_date ? FormatDate(to_date) : "";
+
+    const existingNews = await NewsModel.find(
+      { news_id: { $regex: /^NEWS\d+$/i } },
+      { news_id: 1, _id: 0 }
+    ).lean();
+
+    let maxNumber = 0;
+    for (const item of existingNews) {
+      const match = String(item?.news_id || "").match(/NEWS(\d+)/i);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (!Number.isNaN(num) && num > maxNumber) {
+          maxNumber = num;
+        }
+      }
+    }
+    const newNewsId = `NEWS${String(maxNumber + 1).padStart(3, "0")}`;
 
     const newNews = new NewsModel({
       news_id: newNewsId,
-      news_details,
+      news_details: String(news_details).trim(),
       from_date: formattedFromDate,
       to_date: formattedToDate,
-      news_type,
-      status,
+      news_type: news_type || "General",
+      status: status || "active",
     });
 
     await newNews.save();

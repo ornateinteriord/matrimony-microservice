@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Box, TextField, Typography, InputAdornment } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import DataTable from "react-data-table-component";
+import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   customStyles,
   getOnlineTransactionColumns,
@@ -11,7 +11,7 @@ import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 import UpdateOnlineTransactionDialog from "./UpdateOnlineTransactionDialog";
 
-const OnlineTransactionData = () => {
+const OnlineTransactionData = ({ embedded = false }: { embedded?: boolean }) => {
   const [search, setSearch] = useState("");
   const [selectedTxn, setSelectedTxn] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -54,29 +54,36 @@ const OnlineTransactionData = () => {
   });
 
   return (
-    <Box p={2} marginTop={8}>
-      <Typography
-        variant="h4"
-        gutterBottom
-        color="#34495e"
-        fontWeight={600}
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "20px" }}
-      >
-        Online Transactions
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          gutterBottom
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#0B192C",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Online Transactions
+        </Typography>
+      )}
       <Box
         display="flex"
         justifyContent="space-between"
         alignItems="center"
-        mb={2}
+        mb={1}
       >
         <TextField
+          size="small"
           label="Search"
+          placeholder="Search registration no or plan"
           variant="outlined"
           onChange={handleSearch}
           value={search}
-          sx={{ width: { xs: "100%", sm: "auto", md: "auto" }, mb: "20px" }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start" style={{ marginRight: "8px" }}>
@@ -87,26 +94,19 @@ const OnlineTransactionData = () => {
         />
       </Box>
 
-      <DataTable
+      <PaginationDataTable
         columns={getOnlineTransactionColumns(handleOpenUpdate)}
         data={filteredRows}
-        pagination
-        paginationPerPage={6}
-        paginationRowsPerPageOptions={[6, 10, 15, 20]}
-        paginationComponentOptions={{
-          rowsPerPageText: "Rows per page:",
-          rangeSeparatorText: "of",
-        }}
+        paginationServer={false}
+        rowsPerPageOptions={[6, 10, 15, 20]}
         noDataComponent={
           <Typography padding={3} textAlign="center">
             No records found
           </Typography>
         }
         customStyles={customStyles}
-        progressPending={isLoading}
+        isLoading={isLoading}
         progressComponent={<LoadingTextSpinner />}
-        persistTableHead
-        highlightOnHover
       />
 
       <UpdateOnlineTransactionDialog
