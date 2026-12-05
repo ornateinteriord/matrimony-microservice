@@ -1,91 +1,138 @@
 .servicebody {
-  background-color: var(--gk-ivory);
-  min-height: 80vh;
-  padding: 112px 24px 72px;
+  margin-top: 80px;
   text-align: center;
+  padding: 2rem 1rem;
+  max-width: 1600px;
+  margin-left: auto;
+  margin-right: auto;
+
+h2 {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  margin-bottom: 1.5rem;
+  margin-top: 1rem;
+  color: #2c3e50;
+  font-family: "Outfit", sans-serif;
+  padding: 0 1rem;
 }
 
-.service-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-.service-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
-  margin-top: 32px;
-}
-
-.service-card {
-  background: var(--gk-white);
-  border: 1px solid var(--gk-border-gold);
-  border-top: 4px solid var(--gk-burgundy);
-  border-radius: 18px;
-  padding: 28px 24px;
-  box-shadow: var(--gk-shadow-sm);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--gk-shadow-md);
+  .service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    font-family: "Outfit sans-serif";
+    padding: 0 1rem;
   }
 
-  .icon-wrapper {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: var(--gk-burgundy);
-    border: 1.5px solid var(--gk-gold);
+  .service-card {
+    background: #800000;
+    color: #fff;
+    padding: 1.5rem;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+    position: relative;
+    min-height: 280px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin-bottom: 18px;
+
+    &:hover {
+      transform: translateY(-5px);
+    }
+
+    .icon-wrapper {
+      margin-bottom: 1rem;
+    }
+
+    h3 {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      margin-bottom: 0.5rem;
+      font-family: "Outfit sans-serif";
+      padding: 0 0.5rem;
+      text-align: center;
+      width: 100%;
+    }
+
+    p {
+      font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+      line-height: 1.4;
+      font-family: "Outfit sans-serif";
+      margin-bottom: 1rem;
+      padding: 0 0.5rem;
+      text-align: center;
+      width: 100%;
+    }
+
+    .arrow-icon {
+      font-size: 24px;
+      color: #fff;
+      margin-top: 1rem;
+      align-self: center;
+      position: static; // Remove absolute positioning
+      display: block !important; // Always show on all screens
+    }
   }
 
-  h3 {
-    font-family: var(--font-heading);
-    font-size: 1.22rem;
-    font-weight: 700;
-    color: var(--gk-charcoal);
-    margin-bottom: 10px;
+  .happydiv {
+    margin-top: 2rem;
+    padding: 0 1rem;
+
+    #happy {
+      font-size: 20px;
+      font-weight: 400;
+      margin-bottom: 0.5rem;
+      color: #800000;
+      font-family: "Outfit sans-serif";
+    }
+
+    p {
+      font-size: 20px;
+      font-family: "Outfit sans-serif";
+      color: #800000;
+    }
   }
 
-  p {
-    color: var(--gk-muted);
-    font-size: 0.92rem;
-    line-height: 1.65;
+  // Responsive adjustments
+  @media (max-width: 768px) {
+    padding: 1rem;
+
+    .service-grid {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .service-card {
+      min-height: auto;
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      
+      h3, p {
+        padding: 0;
+        text-align: center;
+        width: 100%;
+      }
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .service-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .service-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+@media (max-width: 480px) {
+  h2 {
+    font-size: 1.3rem;
   }
 }
-
-.happydiv {
-  margin-top: 42px;
-  padding: 26px 24px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #542030 0%, #722F43 100%);
-  border: 1px solid var(--gk-gold);
-  color: #FAF6F0;
-
-  #happy {
-    font-family: var(--font-heading);
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--gk-gold-soft);
-    margin-bottom: 6px;
-  }
-
-  p {
-    color: rgba(250, 246, 240, 0.88);
-    font-size: 0.96rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .servicebody {
-    padding: 88px 16px 56px;
-  }
 }

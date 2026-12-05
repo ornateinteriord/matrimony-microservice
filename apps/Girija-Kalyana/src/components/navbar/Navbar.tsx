@@ -14,6 +14,7 @@ import {
   HomeOutlined,
   HandshakeOutlined,
   InfoOutlined,
+  PolicyOutlined,
   ContactMailOutlined,
   LoginRounded,
   LogoutRounded,
@@ -25,7 +26,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { SANGAM_TOKENS } from "../../theme/theme";
 import useAuth from "../hook/UseAuth";
 import TokenService from "../token/tokenService";
-import BrandLogo from "../UI/BrandLogo";
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -117,8 +117,6 @@ const Navbar = () => {
 
           {/* Desktop Menu */}
           <Box
-            component="nav"
-            aria-label="Primary Navigation"
             sx={{
               display: { xs: "none", md: "flex" },
               flexGrow: 1,
@@ -258,11 +256,11 @@ const Navbar = () => {
             )}
           </Box>
         </div>
-      </header>
+      </div>
 
       {/* Mobile Menu Drawer */}
       <Drawer
-        anchor="right"
+        anchor="left"
         open={mobileMenuOpen}
         onClose={toggleMobileMenu}
         sx={{
@@ -342,9 +340,7 @@ const Navbar = () => {
               onClick={toggleMobileMenu}
               aria-label="Close navigation menu"
               sx={{
-                width: 44,
-                height: 44,
-                color: "#D6B77B",
+                color: "#D4AF37",
                 backgroundColor: "rgba(255, 255, 255, 0.08)",
                 borderRadius: "10px",
                 "&:hover": {
@@ -361,11 +357,11 @@ const Navbar = () => {
             {menuItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
-                <ListItem key={item.text} disablePadding sx={{ my: 0.4 }}>
+                <ListItem key={item.text} disablePadding sx={{ my: 0.5 }}>
                   <Button
-                    {...(item.action
-                      ? { onClick: item.action }
-                      : { component: Link, to: item.path, onClick: toggleMobileMenu })}
+                    component={Link}
+                    to={item.path}
+                    onClick={toggleMobileMenu}
                     fullWidth
                     startIcon={
                       <Box
@@ -392,6 +388,9 @@ const Navbar = () => {
                       color: isActive ? "#FFFFFF" : "rgba(248, 250, 252, 0.88)",
                       fontWeight: isActive ? 700 : 500,
                       fontSize: "0.95rem",
+                      textTransform: "none",
+                      letterSpacing: "0.2px",
+                      transition: "all 0.2s ease",
                       "&:hover": {
                         backgroundColor: "rgba(255, 255, 255, 0.08)",
                         color: "#FFFFFF",

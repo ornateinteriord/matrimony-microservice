@@ -35,8 +35,8 @@ const HeroSlider = () => {
     { src: wall2, alt: "Girija Kalyana Match Showcase 3" },
   ];
 
-  const sliderSettings = {
-    dots: false,
+  const settings = {
+    dots: true,
     infinite: true,
     speed: prefersReducedMotion ? 150 : 750,
     slidesToShow: 1,

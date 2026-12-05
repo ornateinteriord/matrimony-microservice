@@ -41,54 +41,6 @@ export const BottomNav: React.FC<{ destinations?: BottomNavDestination[] }> = ({
   );
   const activeValue = activeDest ? activeDest.value : "";
 
-  const getActiveTab = () => {
-    const p = location.pathname.toLowerCase();
-    if (showAuthenticatedNav) {
-      if (p.includes("userdashboard") || p === "/") return 0;
-      if (p.includes("viewall") || p.includes("search") || p.includes("directory")) return 1;
-      if (p.includes("mymatches")) return 2;
-      if (p.includes("myintrest") || p.includes("myinterest")) return 3;
-      if (p.includes("profile")) return 4;
-      return 0;
-    }
-    if (p === "/" || p === "") return 0;
-    if (p.includes("service")) return 1;
-    if (p.includes("membership")) return 2;
-    if (p.includes("register")) return 3;
-    return 0;
-  };
-
-  const activeTab = getActiveTab();
-
-  const navStyles = {
-    height: 62,
-    backgroundColor: "transparent",
-    "& .MuiBottomNavigationAction-root": {
-      minWidth: 44,
-      minHeight: 48,
-      padding: "6px 2px",
-      color: "#77716E",
-      transition: "color 0.2s ease, transform 0.2s ease",
-      "& .MuiBottomNavigationAction-label": {
-        fontSize: "0.68rem",
-        fontWeight: 600,
-        marginTop: "2px",
-        whiteSpace: "nowrap",
-      },
-      "&.Mui-selected": {
-        color: "#722F43",
-        "& .MuiBottomNavigationAction-label": {
-          fontSize: "0.7rem",
-          fontWeight: 700,
-        },
-        "& .MuiSvgIcon-root": {
-          color: "#722F43",
-          transform: "scale(1.1)",
-        },
-      },
-    },
-  };
-
   return (
     <Paper
       elevation={0}

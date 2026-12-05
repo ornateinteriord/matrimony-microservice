@@ -270,9 +270,6 @@ const IncompletePayments = () => {
               page={page}
               onChange={handlePageChange}
               color="primary"
-              siblingCount={0}
-              boundaryCount={1}
-              size="small"
             />
           </Box>
         </>
