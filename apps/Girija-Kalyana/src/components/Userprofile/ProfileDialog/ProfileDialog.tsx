@@ -122,7 +122,7 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
         <DialogContent
           sx={{
             p: { xs: 1.5, sm: 3 },
-            background: "#f8fafc",
+            background: "#FAF6F0",
             overflowY: "auto",
             position: "relative",
           }}
@@ -136,12 +136,15 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
               top: 14,
               right: 14,
               zIndex: 20,
-              background: "rgba(255,255,255,0.9)",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
+              width: 40,
+              height: 40,
+              background: "rgba(255,255,255,0.94)",
+              border: "1px solid rgba(196, 154, 85, 0.4)",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
               "&:hover": { background: "#ffffff" },
             }}
           >
-            <CloseIcon sx={{ fontSize: 20, color: "#700F2B" }} />
+            <CloseIcon sx={{ fontSize: 20, color: "#722F43" }} />
           </IconButton>
 
           <ProfileView

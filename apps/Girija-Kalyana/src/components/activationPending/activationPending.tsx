@@ -1,14 +1,26 @@
 import { useEffect, useState } from "react";
-import { Box, Typography, Button, Paper, Avatar, Fade, Stack, useMediaQuery, useTheme, Link } from "@mui/material";
+import {
+  Box,
+  Typography,
+  Button,
+  Paper,
+  Avatar,
+  Fade,
+  Stack,
+  useMediaQuery,
+  useTheme,
+  Link,
+} from "@mui/material";
 import { useNavigate, useLocation } from "react-router-dom";
-import { CheckCircleOutline, HourglassEmpty, MailOutline, Upgrade } from "@mui/icons-material";
+import { CheckCircleOutline, HourglassEmpty, MailOutline } from "@mui/icons-material";
 import TokenService from "../token/tokenService";
+import OrnamentalDivider from "../UI/OrnamentalDivider";
 
 const ActivationPending = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [isRegistrationSuccess, setIsRegistrationSuccess] = useState(false);
 
   useEffect(() => {
@@ -23,7 +35,6 @@ const ActivationPending = () => {
   }, []);
 
   useEffect(() => {
-    // Check if this is coming from a successful registration
     const searchParams = new URLSearchParams(location.search);
     const registrationSuccess = searchParams.get("registration_success");
     if (registrationSuccess === "true") {
@@ -46,20 +57,22 @@ const ActivationPending = () => {
         alignItems: "center",
         justifyContent: "center",
         minHeight: "100vh",
-        background: "linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)",
+        backgroundColor: "#FAF6F0",
         padding: isMobile ? 2 : 3,
       }}
     >
       <Fade in={true} timeout={500}>
         <Paper
-          elevation={6}
+          elevation={0}
           sx={{
-            p: isMobile ? 2 : 3,
-            borderRadius: 3,
-            maxWidth: 450,
+            p: isMobile ? 3 : 4,
+            borderRadius: "20px",
+            border: "1px solid rgba(196, 154, 85, 0.45)",
+            boxShadow: "0 16px 40px rgba(84, 32, 48, 0.1)",
+            maxWidth: 480,
             width: "100%",
             textAlign: "center",
-            background: "white",
+            background: "#FFFFFF",
             position: "relative",
             overflow: "hidden",
             "&:before": {
@@ -69,195 +82,118 @@ const ActivationPending = () => {
               left: 0,
               right: 0,
               height: 4,
-              background: "linear-gradient(90deg, #3f51b5, #2196f3)",
+              background: "linear-gradient(90deg, #722F43, #C49A55, #722F43)",
             },
           }}
         >
           <Avatar
             sx={{
-              width: isMobile ? 50 : 60,
-              height: isMobile ? 50 : 60,
-              bgcolor: "#3f51b5",
+              width: 60,
+              height: 60,
+              bgcolor: "#722F43",
+              border: "2px solid #C49A55",
+              color: "#FAF6F0",
               mb: 2,
               mx: "auto",
             }}
           >
-            <HourglassEmpty fontSize={isMobile ? "small" : "medium"} />
+            <HourglassEmpty />
           </Avatar>
 
           <Typography
-            variant={isMobile ? "h6" : "h5"}
+            variant="h5"
             gutterBottom
             sx={{
+              fontFamily: "'Playfair Display', Georgia, serif",
               fontWeight: 700,
-              color: "#3f51b5",
-              fontSize: isMobile ? '1.25rem' : '1.5rem'
+              color: "#722F43",
+              fontSize: isMobile ? "1.35rem" : "1.6rem",
             }}
           >
-            {isRegistrationSuccess ? "Registration Successful!" : "Welcome to GirijaKalyana!"}
+            {isRegistrationSuccess ? "Registration Successful!" : "Welcome to Girija Kalyana"}
           </Typography>
+
+          <OrnamentalDivider width={170} sx={{ my: 0.75 }} />
 
           <Typography
             variant="subtitle1"
             gutterBottom
             sx={{
-              color: "#555",
-              mb: 2,
-              fontSize: isMobile ? '0.875rem' : '1rem'
+              color: "#77716E",
+              mb: 2.5,
+              fontSize: isMobile ? "0.9rem" : "1rem",
             }}
           >
-            {isRegistrationSuccess 
-              ? "Your payment is being processed" 
-              : "Your account is under verification"}
+            {isRegistrationSuccess
+              ? "Your payment request has been received"
+              : "Your profile is currently under admin verification"}
           </Typography>
 
-          {isRegistrationSuccess ? (
-            <>
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  mb: 2,
-                  p: isMobile ? 1 : 1.5,
-                  bgcolor: "#f5f7fa",
-                  borderRadius: 1.5,
-                  textAlign: "left",
-                }}
-              >
-                <CheckCircleOutline
-                  color="primary"
-                  sx={{
-                    mr: 1.5,
-                    mt: 0.5,
-                    fontSize: isMobile ? "0.875rem" : "1rem"
-                  }}
-                />
-                <Typography variant="body2" sx={{ fontSize: isMobile ? '0.8125rem' : '0.875rem' }}>
-                  Thank you for registering! Your registration and payment request have been submitted.
-                </Typography>
-              </Box>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "flex-start",
+              mb: 1.5,
+              p: 1.75,
+              bgcolor: "#FAF6F0",
+              border: "1px solid #E8D8D0",
+              borderRadius: "12px",
+              textAlign: "left",
+            }}
+          >
+            <CheckCircleOutline sx={{ color: "#722F43", mr: 1.5, mt: 0.25, fontSize: 20 }} />
+            <Typography variant="body2" sx={{ color: "#292323", fontSize: "0.86rem", lineHeight: 1.55 }}>
+              {isRegistrationSuccess
+                ? "Thank you for registering! Your profile and payment submission have been recorded."
+                : "Thank you for registering! Our verification team is reviewing your application."}
+            </Typography>
+          </Box>
 
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  mb: 3,
-                  p: isMobile ? 1 : 1.5,
-                  bgcolor: "#f5f7fa",
-                  borderRadius: 1.5,
-                  textAlign: "left",
-                }}
-              >
-                <MailOutline
-                  color="primary"
-                  sx={{
-                    mr: 1.5,
-                    mt: 0.5,
-                    fontSize: isMobile ? "0.875rem" : "1rem"
-                  }}
-                />
-                <Typography variant="body2" sx={{ fontSize: isMobile ? '0.8125rem' : '0.875rem' }}>
-                  Once payment is confirmed, your account will be activated by admin (1-2 business days).
-                </Typography>
-              </Box>
-            </>
-          ) : (
-            <>
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  mb: 2,
-                  p: isMobile ? 1 : 1.5,
-                  bgcolor: "#f5f7fa",
-                  borderRadius: 1.5,
-                  textAlign: "left",
-                }}
-              >
-                <CheckCircleOutline
-                  color="primary"
-                  sx={{
-                    mr: 1.5,
-                    mt: 0.5,
-                    fontSize: isMobile ? "0.875rem" : "1rem"
-                  }}
-                />
-                <Typography variant="body2" sx={{ fontSize: isMobile ? '0.8125rem' : '0.875rem' }}>
-                  Thank you for registering! We're reviewing your application.
-                </Typography>
-              </Box>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "flex-start",
+              mb: 3,
+              p: 1.75,
+              bgcolor: "#FAF6F0",
+              border: "1px solid #E8D8D0",
+              borderRadius: "12px",
+              textAlign: "left",
+            }}
+          >
+            <MailOutline sx={{ color: "#C49A55", mr: 1.5, mt: 0.25, fontSize: 20 }} />
+            <Typography variant="body2" sx={{ color: "#292323", fontSize: "0.86rem", lineHeight: 1.55 }}>
+              {isRegistrationSuccess
+                ? "Once payment is verified, your account will be activated by admin (1–2 business days)."
+                : "You will receive an activation email once your account is approved (1–2 business days)."}
+            </Typography>
+          </Box>
 
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  mb: 3,
-                  p: isMobile ? 1 : 1.5,
-                  bgcolor: "#f5f7fa",
-                  borderRadius: 1.5,
-                  textAlign: "left",
-                }}
-              >
-                <MailOutline
-                  color="primary"
-                  sx={{
-                    mr: 1.5,
-                    mt: 0.5,
-                    fontSize: isMobile ? "0.875rem" : "1rem"
-                  }}
-                />
-                <Typography variant="body2" sx={{ fontSize: isMobile ? '0.8125rem' : '0.875rem' }}>
-                  You'll receive an email once your account is activated (1-2 business days).
-                </Typography>
-              </Box>
-            </>
-          )}
-
-          <Stack direction="column" spacing={2} sx={{ mt: 2 }}>
+          <Stack direction="column" spacing={2}>
             <Button
-              fullWidth={isMobile}
+              fullWidth
               variant="contained"
               onClick={handleLogout}
               sx={{
-                width: "100%",
-                maxWidth: "100%",
-                borderRadius: 2,
-                fontWeight: 600,
-                textTransform: 'none',
-                background: "linear-gradient(90deg, #3f51b5, #2196f3)",
-                "&:hover": {
-                  transform: "translateY(-2px)",
-                  boxShadow: "0 4px 12px rgba(63, 81, 181, 0.3)",
-                },
-                transition: "all 0.3s ease",
-                py: isMobile ? 1 : 1.5,
-                fontSize: isMobile ? '0.8125rem' : '0.9375rem'
+                borderRadius: "9999px",
+                fontWeight: 700,
+                minHeight: 46,
+                backgroundColor: "#722F43",
+                "&:hover": { backgroundColor: "#542030" },
               }}
             >
               Return to Home Page
             </Button>
           </Stack>
 
-          <Typography
-            variant="caption"
-            display="block"
-            sx={{
-              mt: 2,
-              color: "#777",
-              fontSize: isMobile ? '0.65rem' : '0.7rem'
-            }}
-          >
+          <Typography variant="caption" display="block" sx={{ mt: 2.5, color: "#77716E" }}>
             Need help? Contact{" "}
             <Link
               href="mailto:ornateinteriord@gmail.com?subject=Help%20Request"
               target="_blank"
               rel="noopener noreferrer"
               underline="always"
-              sx={{
-                color: "#4dabf7",
-                fontSize: isMobile ? '0.65rem' : '0.7rem',
-                cursor: 'pointer'
-              }}
+              sx={{ color: "#722F43", fontWeight: 600 }}
             >
               ornateinteriord@gmail.com
             </Link>

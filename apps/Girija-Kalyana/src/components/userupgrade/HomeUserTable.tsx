@@ -137,44 +137,44 @@ const HomeUserTable = () => {
               sx={{
                 p: 0,
                 textAlign: "center",
-                boxShadow: "0 8px 24px rgba(128, 0, 0, 0.22)",
-                borderRadius: 3,
+                boxShadow: "0 12px 32px rgba(84, 32, 48, 0.2)",
+                borderRadius: "20px",
                 position: "relative",
                 overflow: "hidden",
-                background: "linear-gradient(135deg, #800000 0%, #991B1B 45%, #B45309 100%)",
+                background: "linear-gradient(135deg, #542030 0%, #722F43 60%, #8C4055 100%)",
                 color: "#fff",
-                width: isSmallScreen ? "300px" : "500px",
+                width: "100%",
+                maxWidth: 520,
                 marginBottom: "15px",
-                border: "1px solid rgba(255, 255, 255, 0.15)",
+                border: "1px solid rgba(196, 154, 85, 0.5)",
               }}
             >
               <CardContent sx={{ p: isSmallScreen ? 2.5 : 3.5 }}>
                 <Typography
                   variant={isSmallScreen ? "h6" : "h5"}
                   fontWeight={700}
-                  sx={{ fontSize: isSmallScreen ? "1.25rem" : "1.5rem", color: "#ffffff", letterSpacing: "0.3px" }}
+                  sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: isSmallScreen ? "1.3rem" : "1.55rem", color: "#ffffff" }}
                 >
                   Upgrade Your Membership
                 </Typography>
                 <Typography
                   variant={isSmallScreen ? "subtitle1" : "h6"}
-                  sx={{ mt: 1, opacity: 0.95, color: "#FDE68A", fontSize: isSmallScreen ? "0.95rem" : "1.05rem" }}
+                  sx={{ mt: 1, color: "#D6B77B", fontSize: isSmallScreen ? "0.92rem" : "1.02rem" }}
                 >
-                  Unlock premium features & connect directly
+                  Unlock full profile contact details &amp; unlimited interests
                 </Typography>
                 <Button
                   variant="contained"
                   sx={{
                     mt: 2.5,
-                    backgroundColor: "#D4AF37",
-                    color: "#1F2937",
+                    backgroundColor: "#C49A55",
+                    color: "#292323",
                     fontWeight: 700,
-                    borderRadius: "20px",
-                    textTransform: "capitalize",
-                    fontSize: isSmallScreen ? "0.875rem" : "1rem",
-                    padding: isSmallScreen ? "6px 20px" : "8px 26px",
-                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)",
-                    "&:hover": { backgroundColor: "#E6CA65" },
+                    borderRadius: "9999px",
+                    minHeight: 44,
+                    fontSize: isSmallScreen ? "0.875rem" : "0.95rem",
+                    padding: isSmallScreen ? "8px 22px" : "10px 28px",
+                    "&:hover": { backgroundColor: "#D6B77B" },
                   }}
                   onClick={handleUpgrade}
                 >

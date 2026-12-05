@@ -262,10 +262,10 @@ const UserNavBar = () => {
         position="fixed"
         sx={{
           zIndex: (theme) => theme.zIndex.drawer + 1,
-          background: "#800000",
-          height: "60px",
-          boxShadow: "0 2px 4px rgba(0,0,0,0.12)",
-          borderBottom: "1px solid rgba(255,255,255,0.12)",
+          background: "linear-gradient(135deg, #542030 0%, #722F43 100%)",
+          height: "62px",
+          boxShadow: "0 4px 16px rgba(84, 32, 48, 0.18)",
+          borderBottom: "2px solid #C49A55",
         }}
       >
           <Toolbar
@@ -273,10 +273,11 @@ const UserNavBar = () => {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              minHeight: "62px !important",
             }}
           >
             {!isLargeScreen && (
-              <IconButton edge="start" color="inherit" onClick={toggleSidebar} sx={{ mr: 1 }}>
+              <IconButton edge="start" color="inherit" onClick={toggleSidebar} aria-label="Toggle menu" sx={{ mr: 1, width: 44, height: 44 }}>
                 <FaBars style={{ fontSize: "18px" }} />
               </IconButton>
             )}
@@ -288,9 +289,11 @@ const UserNavBar = () => {
                   noWrap
                   component="div"
                   sx={{
+                    fontFamily: "'Playfair Display', Georgia, serif",
                     fontWeight: 700,
-                    fontSize: { xs: "1.05rem", sm: "1.25rem" },
-                    letterSpacing: "0.2px",
+                    fontSize: { xs: "1.1rem", sm: "1.3rem" },
+                    letterSpacing: "0.02em",
+                    color: "#FAF6F0",
                   }}
                 >
                   Girija Kalyana
@@ -299,13 +302,12 @@ const UserNavBar = () => {
             </Box>
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
-              <IconButton onClick={handleMenuOpen} sx={{ p: 0.5, borderRadius: "8px" }}>
+              <IconButton onClick={handleMenuOpen} aria-label="Account menu" sx={{ p: 0.5, borderRadius: "10px" }}>
                 <Typography
                   sx={{
                     display: { xs: "none", md: "block" },
-                    color: "#fff",
-                    fontFamily: '"Outfit", sans-serif',
-                    fontSize: "0.95rem",
+                    color: "#FAF6F0",
+                    fontSize: "0.92rem",
                     fontWeight: 600,
                     marginRight: "8px",
                     textTransform: "capitalize",
@@ -322,11 +324,11 @@ const UserNavBar = () => {
                   sx={{
                     width: 36,
                     height: 36,
-                    backgroundColor: "#D4AF37",
-                    color: "#800000",
+                    backgroundColor: "#C49A55",
+                    color: "#292323",
                     fontWeight: 700,
                     fontSize: "0.95rem",
-                    border: "2px solid #ffffff",
+                    border: "2px solid #FAF6F0",
                   }}
                 >
                   {(userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "U")[0]}
@@ -334,8 +336,8 @@ const UserNavBar = () => {
               </IconButton>
 
               {/* Help/Settings Icon */}
-              <IconButton onClick={handleHelpMenuOpen} sx={{ ml: 0.5 }}>
-                <Settings sx={{ color: "#fff", fontSize: 22 }} />
+              <IconButton onClick={handleHelpMenuOpen} aria-label="Help and settings" sx={{ ml: 0.25, width: 42, height: 42 }}>
+                <Settings sx={{ color: "#FAF6F0", fontSize: 21 }} />
               </IconButton>
             </Box>
 
@@ -385,19 +387,18 @@ const UserNavBar = () => {
         </AppBar>
 
         <Drawer
-          variant="persistent"
+          variant={isLargeScreen ? "persistent" : "temporary"}
           open={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
           sx={{
-            width: isSidebarOpen ? drawerWidth : 0,
+            width: isLargeScreen && isSidebarOpen ? drawerWidth : 0,
             flexShrink: 0,
             [`& .MuiDrawer-paper`]: {
-              width: isSidebarOpen ? drawerWidth : 0,
+              width: drawerWidth,
               boxSizing: "border-box",
-              background: "#800000",
+              background: "linear-gradient(180deg, #542030 0%, #722F43 100%)",
               color: "#fff",
-              borderRight: "1px solid rgba(255,255,255,0.08)",
-              transition: "width 0.6s ease, opacity 0.6s ease",
-              opacity: isSidebarOpen ? 1 : 0,
+              borderRight: "1px solid rgba(196, 154, 85, 0.25)",
             },
           }}
         >
@@ -421,12 +422,12 @@ const UserNavBar = () => {
           component="main"
           sx={{
             flexGrow: 1,
+            minWidth: 0,
             minHeight: "100vh",
-            backgroundColor: "#F8FAFC",
-            paddingLeft: isSidebarOpen ? { xs: 0, sm: "16px", md: "24px" } : { xs: 0, sm: "16px" },
-            paddingRight: { xs: 0, sm: "16px", md: "24px" },
-            pb: 4,
-            transition: "padding-left 0.4s ease",
+            backgroundColor: "#FAF6F0",
+            paddingLeft: { xs: 0, sm: "12px", md: "20px" },
+            paddingRight: { xs: 0, sm: "12px", md: "20px" },
+            pb: { xs: "92px", md: 5 },
           }}
         >
           <Toolbar />

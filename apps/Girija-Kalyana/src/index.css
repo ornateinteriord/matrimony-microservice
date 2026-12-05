@@ -1,24 +1,14 @@
-/* === CSS Variables === */
-:root {
-  --brand-primary: #800000;
-  --brand-secondary: #D4AF37;
-  --brand-dark: #5B0000;
-  --brand-light: #991B1B;
-  --brand-gradient: linear-gradient(135deg, #800000 0%, #991B1B 100%);
-  --font-main: 'Outfit', sans-serif;
-}
+@import "./styles/tokens.css";
 
-/* === Reset === */
+/* === Base Reset === */
 *,
 *::before,
 *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: var(--font-main) !important;
 }
 
-/* === Base === */
 html,
 body,
 #root {
@@ -26,17 +16,44 @@ body,
   min-height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #fff;
-  color: #222;
+  background-color: var(--gk-ivory);
+  color: var(--gk-charcoal);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
-/* === Scrollbar hidden === */
-::-webkit-scrollbar {
-  display: none;
+h1, h2, h3, .gk-serif {
+  font-family: var(--font-heading);
 }
 
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+a {
+  color: inherit;
 }
+
+/* === Scrollbar Subtle Styling === */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--gk-ivory);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(114, 47, 67, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(114, 47, 67, 0.45);
+}
+
+/* Keep MUI & DataTable pagination on a single horizontal line across mobile breakpoints */
+.MuiPagination-ul {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+}
+

@@ -52,19 +52,21 @@ const MyInterest = () => {
   return (
     <Box
       sx={{
-        p: { xs: 0, sm: 3, md: 2 },
+        p: { xs: 1.5, sm: 2.5, md: 3 },
+        backgroundColor: "#FAF6F0",
         minHeight: "100vh",
       }}
     >
       <Typography
-        variant="h5"
+        variant="h4"
         sx={{
-          fontSize: { xs: "21px", sm: "25px" },
-          color: "#34495e",
-          mt: { xs: 1 },
-          mb: { xs: 1, md: 2 },
+          fontFamily: "'Playfair Display', Georgia, serif",
+          fontSize: { xs: "1.45rem", sm: "1.85rem" },
+          color: "#722F43",
+          mt: 0.5,
+          mb: 2,
+          fontWeight: 700,
         }}
-        fontWeight="500px"
       >
         Interested Profiles
       </Typography>
@@ -75,21 +77,27 @@ const MyInterest = () => {
         variant="scrollable"
         scrollButtons="auto"
         sx={{
-          mb: { xs: 1, sm: 2 },
+          mb: 2,
+          backgroundColor: "#FFFFFF",
+          borderRadius: "14px",
+          border: "1px solid #E8D8D0",
+          px: 1,
           "& .MuiTab-root": {
-            textTransform: "capitalize",
             fontWeight: 600,
-            color: "#444",
+            color: "#77716E",
+            minHeight: 46,
             "&:hover": {
-              backgroundColor: "rgba(128, 0, 0, 0.08)",
-              color: "#800000",
+              backgroundColor: "rgba(114, 47, 67, 0.06)",
+              color: "#722F43",
             },
           },
           "& .Mui-selected": {
-            color: "#800000 !important",
+            color: "#722F43 !important",
+            fontWeight: 700,
           },
           "& .MuiTabs-indicator": {
-            backgroundColor: "#800000",
+            backgroundColor: "#722F43",
+            height: 3,
           },
         }}
       >
@@ -101,11 +109,11 @@ const MyInterest = () => {
       {/* Content Section */}
       <Box
         sx={{
-          padding: 0,
-          backgroundColor: "#fff",
-          borderRadius: 2,
-          boxShadow: 1,
-          color: "black",
+          p: { xs: 1.5, sm: 2.5 },
+          backgroundColor: "#FFFFFF",
+          borderRadius: "16px",
+          border: "1px solid rgba(196, 154, 85, 0.36)",
+          color: "#292323",
         }}
       >
         {renderContents()}

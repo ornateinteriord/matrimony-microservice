@@ -14,22 +14,24 @@ export const CookiePolicy: React.FC = () => {
       />
       <Navbar />
 
-      <Box sx={{ backgroundColor: "#FFFDF9", minHeight: "80vh", py: { xs: 4, md: 6 } }}>
+      <Box sx={{ backgroundColor: "#FAF6F0", minHeight: "80vh", pt: { xs: 11, md: 13 }, pb: { xs: 6, md: 8 } }}>
         <Container maxWidth="md">
           <Paper
-            elevation={2}
+            elevation={0}
             sx={{
               p: { xs: 3, sm: 5 },
-              borderRadius: "8px",
-              border: "1px solid rgba(217, 119, 6, 0.2)",
+              borderRadius: "18px",
+              border: "1px solid rgba(196, 154, 85, 0.38)",
+              boxShadow: "0 4px 20px rgba(41, 35, 35, 0.05)",
             }}
           >
             <Typography
               variant="h3"
               component="h1"
               sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
                 fontWeight: 700,
-                color: "#881337",
+                color: "#722F43",
                 mb: 1,
                 fontSize: { xs: "2rem", sm: "2.5rem" },
               }}
@@ -37,11 +39,11 @@ export const CookiePolicy: React.FC = () => {
               Cookie Policy
             </Typography>
 
-            <Typography variant="subtitle2" sx={{ color: "#D97706", mb: 3 }}>
+            <Typography variant="subtitle2" sx={{ color: "#9B7435", mb: 3, fontWeight: 600 }}>
               Transparency in Browser Storage & Tracking Technologies | Updated: November 2026
             </Typography>
 
-            <Divider sx={{ mb: 4, borderColor: "rgba(136, 19, 55, 0.15)" }} />
+            <Divider sx={{ mb: 4, borderColor: "#E8D8D0" }} />
 
             <Box sx={{ "& h2": { color: "#881337", fontSize: "1.3rem", fontWeight: 600, mt: 3, mb: 1.5 }, "& p": { color: "#374151", lineHeight: 1.7, mb: 2 } }}>
               <h2>1. What Are Cookies?</h2>

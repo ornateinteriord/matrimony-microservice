@@ -142,13 +142,15 @@ const SearchProfiles = () => {
           )}
 
           {data.length > 0 && (
-            <Box display="flex" justifyContent="end" my={3}>
+            <Box display="flex" justifyContent={{ xs: "center", sm: "end" }} my={3}>
               <Pagination
                 count={Math.ceil(data.length / itemsPerPage)}
                 page={currentPage}
                 shape="rounded"
                 onChange={(_e, page) => setCurrentPage(page)}
                 color="primary"
+                siblingCount={0}
+                boundaryCount={1}
                 size={window.innerWidth < 600 ? "small" : "medium"}
               />
             </Box>

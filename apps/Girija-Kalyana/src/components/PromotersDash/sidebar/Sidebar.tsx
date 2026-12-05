@@ -198,9 +198,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         '& .MuiDrawer-paper': {
           width: 250,
           boxSizing: 'border-box',
-          backgroundColor: '#1E040A',
+          background: 'linear-gradient(180deg, #542030 0%, #722F43 100%)',
           color: '#FFFFFF',
-          borderRight: '1px solid rgba(212, 175, 55, 0.2)',
+          borderRight: '1px solid rgba(196, 154, 85, 0.3)',
         },
       }}
     >

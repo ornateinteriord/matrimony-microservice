@@ -1,67 +1,70 @@
-/* ===== Navbar Container ===== */
+/* ===== Royal Burgundy Header ===== */
 .navbar-main-container {
   width: 100%;
+  position: relative;
+  z-index: 1100;
 }
 
 .navbar-container {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 70px;
-  background: #800000;
-  color: #fff;
-  z-index: 1000;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-family: 'Outfit', sans-serif;
+  right: 0;
+  z-index: 1100;
+  padding: 12px 20px 0;
+  pointer-events: none;
+  transition: padding 0.25s ease;
 }
 
-.navbar {
+.navbar-container.scrolled {
+  padding: 8px 16px 0;
+}
+
+.navbar-pill {
+  pointer-events: auto;
+  max-width: 1280px;
+  margin: 0 auto;
+  height: 64px;
+  padding: 0 18px 0 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 100%;
-  margin: 0 auto;
-  padding: 0 20px;
+  gap: 12px;
+  border-radius: 9999px;
+  background: rgba(250, 246, 240, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(196, 154, 85, 0.38);
+  box-shadow: 0 8px 28px rgba(41, 35, 35, 0.1);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
-/* ===== Mobile Menu ===== */
-.menu-button {
-  display: none;
+.navbar-container.scrolled .navbar-pill {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(196, 154, 85, 0.45);
+  box-shadow: 0 10px 30px rgba(114, 47, 67, 0.12);
 }
 
-.mobile-link {
-  text-decoration: none;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 500;
-  width: 100%;
-  display: block;
-}
-
-.mobile-link:hover {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-/* ===== Responsive ===== */
 @media (max-width: 900px) {
-  .menu-button {
-    display: flex;
+  .navbar-container {
+    padding: 8px 12px 0;
   }
 
-  .navbar {
-    justify-content: space-between;
-    padding: 0 10px;
+  .navbar-pill {
+    height: 58px;
+    padding: 0 10px 0 14px;
+    border-radius: 16px;
   }
 }
 
 @media (max-width: 480px) {
-  .menu-button {
-    margin-left: -10px;
+  .navbar-container {
+    padding: 6px 8px 0;
   }
 
-  .navbar-container {
-    height: 60px;
+  .navbar-pill {
+    height: 54px;
+    padding: 0 8px 0 12px;
+    border-radius: 14px;
   }
 }

@@ -152,9 +152,9 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: "#800000",
+        background: "linear-gradient(180deg, #542030 0%, #722F43 100%)",
         color: "#ffffff",
-        borderRight: "1px solid rgba(255, 255, 255, 0.08)",
+        borderRight: "1px solid rgba(196, 154, 85, 0.25)",
       }}
     >
       {/* Brand Header - only displayed when brandTitle is provided */}
@@ -162,12 +162,12 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
         <Box
           sx={{
             p: 2.5,
-            background: "#800000",
+            background: "rgba(0, 0, 0, 0.14)",
             color: "#ffffff",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+            borderBottom: "1px solid rgba(196, 154, 85, 0.28)",
           }}
         >
           <Link
@@ -177,9 +177,10 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
             <Typography
               variant="h6"
               sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
                 fontWeight: 700,
-                letterSpacing: "0.5px",
-                color: "#ffffff",
+                letterSpacing: "0.02em",
+                color: "#FAF6F0",
               }}
             >
               {config.brandTitle}
@@ -216,11 +217,11 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                       py: 1.15,
                       px: 1.8,
                       backgroundColor: isActive
-                        ? "rgba(255, 255, 255, 0.18)"
+                        ? "rgba(196, 154, 85, 0.2)"
                         : "transparent",
-                      color: isActive ? "#ffffff" : "rgba(255, 255, 255, 0.88)",
+                      color: isActive ? "#FAF6F0" : "rgba(250, 246, 240, 0.88)",
                       borderLeft: isActive
-                        ? "4px solid #D4AF37"
+                        ? "4px solid #D6B77B"
                         : "4px solid transparent",
                       boxShadow: isActive
                         ? "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.15)"
@@ -228,8 +229,8 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                       transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
                       "&:hover": {
                         backgroundColor: isActive
-                          ? "rgba(255, 255, 255, 0.24)"
-                          : "rgba(255, 255, 255, 0.12)",
+                          ? "rgba(196, 154, 85, 0.28)"
+                          : "rgba(255, 255, 255, 0.1)",
                         color: "#ffffff",
                         transform: "translateX(3px)",
                       },
@@ -238,7 +239,7 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
                     <ListItemIcon
                       sx={{
                         minWidth: 38,
-                        color: isActive ? "#D4AF37" : "rgba(255, 255, 255, 0.82)",
+                        color: isActive ? "#D6B77B" : "rgba(250, 246, 240, 0.8)",
                         transition: "color 0.2s ease",
                       }}
                     >

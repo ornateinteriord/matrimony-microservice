@@ -1,15 +1,17 @@
-::-webkit-scrollbar {
-    display: none;
-  }
+/* Global App Container Overrides — Royal Burgundy Design System */
+html,
+body {
+  overflow-x: hidden;
+  font-family: var(--font-body);
+  background-color: var(--gk-ivory);
+  color: var(--gk-charcoal);
+}
 
-  *{
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-     font-family: 'Outfit', sans-serif !important;
-  }
-  
-  html, body {
-    overflow-x: hidden;
-     font-family: 'Outfit', sans-serif !important;
-  }
+/* Ensure touch targets & crisp focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--gk-gold);
+  outline-offset: 2px;
+}

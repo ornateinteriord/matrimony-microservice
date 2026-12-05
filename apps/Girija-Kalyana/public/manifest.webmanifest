@@ -1,0 +1,19 @@
+{
+  "name": "Girija Kalyana",
+  "short_name": "Girija Kalyana",
+  "description": "Sacred Indian Matrimony — Where meaningful relationships begin and beautiful traditions come together.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#722F43",
+  "background_color": "#FAF6F0",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

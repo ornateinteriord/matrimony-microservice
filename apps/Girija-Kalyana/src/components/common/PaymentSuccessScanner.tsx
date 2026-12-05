@@ -87,11 +87,13 @@ const PaymentSuccessScanner = ({
       <DialogTitle
         sx={{
           textAlign: "center",
-          fontWeight: "bold",
-          bgcolor: "#881337",
+          fontFamily: "'Playfair Display', Georgia, serif",
+          fontWeight: 700,
+          bgcolor: "#722F43",
+          borderBottom: "2px solid #C49A55",
           color: "white",
-          py: { xs: 1, md: 1.5 },
-          fontSize: { xs: "1rem", md: "1.2rem" },
+          py: { xs: 1.25, md: 1.75 },
+          fontSize: { xs: "1.05rem", md: "1.25rem" },
         }}
       >
         Complete Your {userType || "Premium"} Payment
@@ -99,8 +101,8 @@ const PaymentSuccessScanner = ({
           onClick={onClose}
           sx={{
             position: "absolute",
-            right: { xs: 4, md: 12 },
-            top: { xs: 4, md: 12 },
+            right: { xs: 6, md: 12 },
+            top: { xs: 6, md: 12 },
             color: "white",
             "&:hover": { bgcolor: "rgba(255,255,255,0.2)" },
           }}
@@ -108,11 +110,11 @@ const PaymentSuccessScanner = ({
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={{ p: 0, bgcolor: "#f8f9fa", overflow: "hidden" }}>
+      <DialogContent sx={{ p: 0, bgcolor: "#FAF6F0", overflow: "hidden" }}>
         <Box
           sx={{
-            bgcolor: "#fff1f2",
-            borderBottom: "1px solid #fecdd3",
+            bgcolor: "#E8D8D0",
+            borderBottom: "1px solid rgba(196, 154, 85, 0.35)",
             py: 1.5,
             px: 3,
             textAlign: "center",

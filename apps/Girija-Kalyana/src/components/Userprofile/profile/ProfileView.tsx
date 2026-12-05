@@ -74,17 +74,17 @@ const SectionCard: React.FC<{ title: string; icon: React.ReactNode; children: Re
     sx={{
       p: 2.5,
       mb: 3,
-      borderRadius: "6px",
-      border: "1px solid #e2e8f0",
-      backgroundColor: "#ffffff",
-      boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+      borderRadius: "16px",
+      border: "1px solid rgba(196, 154, 85, 0.36)",
+      backgroundColor: "#FFFFFF",
+      boxShadow: "0 2px 10px rgba(41, 35, 35, 0.04)",
       width: "100%",
       boxSizing: "border-box",
     }}
   >
     <Box sx={{ display: "flex", alignItems: "center", mb: 2, pb: 1, borderBottom: "2px solid #f1f5f9" }}>
-      <Box sx={{ color: "#700F2B", mr: 1.5, display: "flex", alignItems: "center" }}>{icon}</Box>
-      <Typography variant="h6" sx={{ fontSize: "1.05rem", fontWeight: 700, color: "#0f172a" }}>
+      <Box sx={{ color: "#722F43", mr: 1.5, display: "flex", alignItems: "center" }}>{icon}</Box>
+      <Typography variant="h6" sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "1.12rem", fontWeight: 700, color: "#292323" }}>
         {title}
       </Typography>
     </Box>
@@ -148,18 +148,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <Paper
         elevation={0}
         sx={{
-          borderRadius: "6px",
-          border: "1px solid #e2e8f0",
+          borderRadius: "18px",
+          border: "1px solid rgba(196, 154, 85, 0.4)",
           backgroundColor: "#ffffff",
           overflow: "hidden",
           mb: 3,
-          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+          boxShadow: "0 4px 18px rgba(84, 32, 48, 0.06)",
         }}
       >
         <Box
           sx={{
-            height: 80,
-            background: "#700F2B",
+            height: 92,
+            background: "linear-gradient(135deg, #542030 0%, #722F43 60%, #8C4055 100%)",
+            borderBottom: "2px solid #C49A55",
             position: "relative",
           }}
         />
@@ -247,12 +248,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   startIcon={<EditIcon />}
                   onClick={onEdit}
                   sx={{
-                    backgroundColor: "#700F2B",
-                    "&:hover": { backgroundColor: "#590a21" },
-                    textTransform: "none",
+                    backgroundColor: "#722F43",
+                    "&:hover": { backgroundColor: "#542030" },
                     fontWeight: 600,
                     px: 3,
-                    borderRadius: "4px",
+                    borderRadius: "9999px",
                   }}
                 >
                   Edit Profile
@@ -265,12 +265,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     onClick={onSendInterest}
                     disabled={isInterestLoading || interestStatus === "pending" || interestStatus === "accepted"}
                     sx={{
-                      backgroundColor: interestStatus === "accepted" ? "#16a34a" : "#700F2B",
-                      "&:hover": { backgroundColor: "#590a21" },
-                      textTransform: "none",
+                      backgroundColor: interestStatus === "accepted" ? "#15803D" : "#722F43",
+                      "&:hover": { backgroundColor: "#542030" },
                       fontWeight: 600,
                       px: 3,
-                      borderRadius: "4px",
+                      borderRadius: "9999px",
                     }}
                   >
                     {interestStatus === "accepted" ? "Connected" : interestStatus === "pending" ? "Interest Sent" : "Send Interest"}
