@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+﻿import React, { useEffect, useState, useMemo } from "react";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   Box,
@@ -31,7 +31,7 @@ import {
   useUpgradePromoterUserStatus,
 } from "../../api/Promoter";
 import { LoadingTextSpinner } from "../../../utils/common";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 
 const PromoterImageVerification: React.FC = () => {
@@ -176,7 +176,7 @@ const PromoterImageVerification: React.FC = () => {
   }, [localUsers, search]);
 
   return (
-    <Box sx={{ width: "100%", maxWidth: "100%", p: { xs: 1.5, sm: 2.5, md: 3 } }}>
+    <Box sx={{ width: "100%", maxWidth: "100%", p: 0 }}>
       {/* Header */}
       <Box
         sx={{
@@ -185,30 +185,29 @@ const PromoterImageVerification: React.FC = () => {
           justifyContent: "space-between",
           alignItems: { xs: "flex-start", sm: "center" },
           gap: 1.5,
-          mb: 3,
+          mb: 2.5,
         }}
       >
         <Box>
           <Typography
-            variant="h5"
+            variant="h4"
             sx={{
+              fontFamily: "'Outfit', sans-serif",
               fontWeight: 700,
-              color: "#0f172a",
-              fontFamily: "Outfit sans-serif",
-              letterSpacing: "-0.02em",
+              color: "#881337",
+              fontSize: { xs: "1.4rem", sm: "1.7rem" },
             }}
           >
-            My Users - Image Verification
+            Referred Photo Verification
           </Typography>
           <Typography
             variant="body2"
             sx={{
-              color: "#64748b",
-              fontFamily: "Outfit sans-serif",
-              mt: 0.5,
+              color: "#5E576B",
+              mt: 0.35,
             }}
           >
-            Verify and manage profile photo approvals for your referred users
+            Review and approve profile photos uploaded by your referred members.
           </Typography>
         </Box>
 
@@ -218,13 +217,13 @@ const PromoterImageVerification: React.FC = () => {
               onClick={handleRefresh}
               disabled={isLoading}
               sx={{
-                border: "1px solid #e2e8f0",
-                borderRadius: "8px",
+                border: "1px solid #EAE2D6",
+                borderRadius: "10px",
                 backgroundColor: "#ffffff",
-                "&:hover": { backgroundColor: "#f8fafc" },
+                "&:hover": { backgroundColor: "#FDF3DC", borderColor: "#D4AF37" },
               }}
             >
-              <RefreshIcon fontSize="small" sx={{ color: "#475569" }} />
+              <RefreshIcon fontSize="small" sx={{ color: "#881337" }} />
             </IconButton>
           </Tooltip>
         </Stack>
@@ -234,9 +233,10 @@ const PromoterImageVerification: React.FC = () => {
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, sm: 3 },
-          borderRadius: "12px",
-          border: "1px solid #e2e8f0",
+          p: { xs: 1.75, sm: 2.5 },
+          borderRadius: "14px",
+          border: "1px solid #EAE2D6",
+          borderTop: "3px solid #D4AF37",
           backgroundColor: "#ffffff",
         }}
       >
@@ -248,33 +248,37 @@ const PromoterImageVerification: React.FC = () => {
             justifyContent: "space-between",
             alignItems: { xs: "stretch", sm: "center" },
             gap: 2,
-            mb: 2.5,
-            borderBottom: "1px solid #f1f5f9",
+            mb: 1.5,
+            borderBottom: "1px solid #EAE2D6",
             pb: 1.5,
           }}
         >
           <Tabs
             value={activeTab}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
             onChange={(_, val) => {
               setActiveTab(val);
               setPaginationModel((prev) => ({ ...prev, page: 0 }));
             }}
             sx={{
               "& .MuiTabs-indicator": {
-                backgroundColor: "#0F172A",
+                backgroundColor: "#D4AF37",
                 height: 3,
                 borderRadius: "3px 3px 0 0",
               },
               "& .MuiTab-root": {
                 textTransform: "none",
                 fontWeight: 600,
-                fontSize: "14px",
-                fontFamily: "Outfit sans-serif",
-                color: "#64748b",
+                fontSize: "0.88rem",
+                fontFamily: "'Outfit', sans-serif",
+                color: "#5E576B",
                 minHeight: 44,
-                px: 2,
+                px: 1.75,
                 "&.Mui-selected": {
-                  color: "#0F172A",
+                  color: "#881337",
+                  fontWeight: 700,
                 },
               },
             }}
@@ -282,18 +286,18 @@ const PromoterImageVerification: React.FC = () => {
             <Tab
               value="pending"
               label="Pending Verification"
-              icon={<HourglassEmptyIcon fontSize="small" sx={{ color: activeTab === "pending" ? "#d97706" : undefined }} />}
+              icon={<HourglassEmptyIcon fontSize="small" sx={{ color: activeTab === "pending" ? "#7C5A08" : undefined }} />}
               iconPosition="start"
             />
             <Tab
               value="active"
-              label="Active / Verified"
-              icon={<CheckCircleIcon fontSize="small" sx={{ color: activeTab === "active" ? "#10b981" : undefined }} />}
+              label="Verified"
+              icon={<CheckCircleIcon fontSize="small" sx={{ color: activeTab === "active" ? "#0F6B4A" : undefined }} />}
               iconPosition="start"
             />
             <Tab
               value="all"
-              label="All Referred Users"
+              label="All Referred"
               icon={<PeopleAltIcon fontSize="small" />}
               iconPosition="start"
             />
@@ -308,7 +312,7 @@ const PromoterImageVerification: React.FC = () => {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon fontSize="small" sx={{ color: "#94a3b8" }} />
+                  <SearchIcon fontSize="small" sx={{ color: "#5E576B" }} />
                 </InputAdornment>
               ),
               endAdornment: search ? (
@@ -320,21 +324,10 @@ const PromoterImageVerification: React.FC = () => {
               ) : null,
             }}
             sx={{
-              minWidth: { xs: "100%", sm: 280, md: 320 },
+              minWidth: { xs: "100%", sm: 260, md: 300 },
               "& .MuiOutlinedInput-root": {
-                borderRadius: "8px",
-                backgroundColor: "#f8fafc",
-                fontSize: "14px",
-                fontFamily: "Outfit sans-serif",
-                "& fieldset": {
-                  borderColor: "#e2e8f0",
-                },
-                "&:hover fieldset": {
-                  borderColor: "#cbd5e1",
-                },
-                "&.Mui-focused fieldset": {
-                  borderColor: "#0F172A",
-                },
+                borderRadius: "10px",
+                backgroundColor: "#FFFDF9",
               },
             }}
           />

@@ -1,69 +1,82 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
-  Typography,
-  Grid,
-  Pagination,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Pagination,
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import TokenService from "../../../../token/tokenService";
-import { useGetAcceptedInterests, useRemoveAcceptedConnection } from "../../../../api/User";
+import {
+  useGetAcceptedInterests,
+  useGetMemberDetails,
+  useRemoveAcceptedConnection,
+} from "../../../../api/User";
 import ProfileDialog from "../../../ProfileDialog/ProfileDialog";
 import { LoadingTextSpinner } from "../../../../../utils/common";
 import UserCard from "../../../../common/UserCard";
+import { toast } from "../../../../../utils/toast";
+import { SANGAM_TOKENS } from "../../../../../theme/theme";
 
-const Accepted = ({refetchCounts}) => {
+const Accepted = ({ refetchCounts }: { refetchCounts?: () => void }) => {
+  const theme = useTheme();
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const registrationNo = TokenService.getRegistrationNo();
-  const { data: responseData, isPending: isLoading, mutate: fetchAcceptedProfiles } = useGetAcceptedInterests(registrationNo);
-  const { mutate: removeConnection, isPending: isRemoving } = useRemoveAcceptedConnection()
+
+  const { data: viewerProfile } = useGetMemberDetails(registrationNo);
+  const {
+    data: responseData,
+    isPending: isLoading,
+    mutate: fetchAcceptedProfiles,
+  } = useGetAcceptedInterests(registrationNo);
+  const { mutate: removeConnection, isPending: isRemoving } =
+    useRemoveAcceptedConnection();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 4;
+  const itemsPerPage = 6;
 
   const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [currentTab, setCurrentTab] = useState(0);
-  const [selectedRemoveId, setSelectedRemoveId] = useState(null);
-  const [removeConnectionConfirmOpen, setRemoveConnectionConfirmOpenOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedRemoveId, setSelectedRemoveId] = useState<any>(null);
+  const [removeConnectionConfirmOpen, setRemoveConnectionConfirmOpen] = useState(false);
 
   useEffect(() => {
     fetchAcceptedProfiles({ page: currentPage - 1, pageSize: itemsPerPage });
-  }, [currentPage]);
+  }, [currentPage, fetchAcceptedProfiles]);
 
   const totalPages = useMemo(() => {
-    return responseData ? Math.ceil(responseData.totalRecords / itemsPerPage) : 1;
+    return responseData?.totalRecords
+      ? Math.max(1, Math.ceil(responseData.totalRecords / itemsPerPage))
+      : 1;
   }, [responseData]);
 
-  const handlePageChange = (_, value) => {
-    setCurrentPage(value);
-  };
-
-  const handleOpenDialog = useCallback((user) => {
+  const handleOpenDialog = useCallback((user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   }, []);
 
   const interests = responseData?.content || [];
 
-  const handleRemoveConnectionClick = useCallback((interestId) => {
+  const handleRemoveConnectionClick = useCallback((interestId: any) => {
     setSelectedRemoveId(interestId);
-    setRemoveConnectionConfirmOpenOpen(true);
+    setRemoveConnectionConfirmOpen(true);
   }, []);
 
   const handleRemoveConnectionDialogClose = useCallback(() => {
     setSelectedRemoveId(null);
-    setRemoveConnectionConfirmOpenOpen(false);
+    setRemoveConnectionConfirmOpen(false);
   }, []);
 
   const handleConfirmRemove = useCallback(() => {
-    const connectionToRemove = responseData?.content?.find((item) => item._id === selectedRemoveId);
+    const connectionToRemove = responseData?.content?.find(
+      (item: any) => item._id === selectedRemoveId
+    );
     if (!connectionToRemove) return;
-
-    console.log('connectionToRemove----> ', connectionToRemove)
 
     removeConnection(
       {
@@ -73,35 +86,62 @@ const Accepted = ({refetchCounts}) => {
       {
         onSuccess: () => {
           setSelectedRemoveId(null);
-          setRemoveConnectionConfirmOpenOpen(false);
-          fetchAcceptedProfiles({ page: currentPage - 1, pageSize: itemsPerPage }); // refresh after cancel
-          refetchCounts()
+          setRemoveConnectionConfirmOpen(false);
+          fetchAcceptedProfiles({ page: currentPage - 1, pageSize: itemsPerPage });
+          refetchCounts?.();
         },
         onError: () => {
-          toast.error("Failed to Remove Connection.");
-          setRemoveConnectionConfirmOpenOpen(false);
+          toast.error("Failed to remove connection.");
+          setRemoveConnectionConfirmOpen(false);
         },
       }
     );
-  }, [selectedRemoveId, responseData, removeConnection, registrationNo, fetchAcceptedProfiles, currentPage]);
+  }, [
+    selectedRemoveId,
+    responseData,
+    removeConnection,
+    registrationNo,
+    fetchAcceptedProfiles,
+    currentPage,
+    refetchCounts,
+  ]);
 
   return (
-    <Box sx={{ padding: 3 }}>
+    <Box sx={{ py: 1, width: "100%" }}>
       {isLoading ? (
         <LoadingTextSpinner />
       ) : interests.length === 0 ? (
-        <Typography variant="h6" textAlign="center" mt={4}>
-          No accepted interests found
-        </Typography>
+        <Box sx={{ textAlign: "center", py: 5 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: SANGAM_TOKENS.inkPrimary }}>
+            No accepted connections yet
+          </Typography>
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.9rem", mt: 0.5 }}>
+            Accept incoming requests or express interest to build mutual connections.
+          </Typography>
+        </Box>
       ) : (
         <>
-          <Grid container spacing={2} sx={{ justifyContent: { xs: "center", sm: 'flex-start' }, mr: 2 }}>
-            {interests.map((item, index) => {
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(2, minmax(0, 1fr))",
+                lg: "repeat(3, minmax(0, 1fr))",
+                xl: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.75, sm: 2.25 },
+              width: "100%",
+            }}
+          >
+            {interests.map((item: any, index: number) => {
               const profile = item.sender || {};
               return (
                 <UserCard
-                  key={index}
+                  key={item._id || index}
                   profile={profile}
+                  viewerProfile={viewerProfile}
                   interestId={item._id}
                   onViewMore={handleOpenDialog}
                   showRemoveButton={true}
@@ -109,17 +149,20 @@ const Accepted = ({refetchCounts}) => {
                 />
               );
             })}
-          </Grid>
+          </Box>
 
           {totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "end", marginTop: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
               <Pagination
                 count={totalPages}
                 page={currentPage}
-                onChange={handlePageChange}
+                onChange={(_, value) => {
+                  setCurrentPage(value);
+                  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+                }}
                 shape="rounded"
                 color="primary"
-                size={window.innerWidth < 600 ? "small" : "medium"}
+                size={isSmallScreen ? "small" : "medium"}
               />
             </Box>
           )}
@@ -131,50 +174,27 @@ const Accepted = ({refetchCounts}) => {
           openDialog={openDialog}
           setOpenDialog={setOpenDialog}
           selectedUser={selectedUser}
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          isLoading={false}
         />
       )}
 
       <Dialog open={removeConnectionConfirmOpen} onClose={handleRemoveConnectionDialogClose}>
-        <DialogTitle sx={{ fontWeight: 600, color: "black" }}>
-          Remove Connection
-        </DialogTitle>
-
+        <DialogTitle sx={{ fontWeight: 700 }}>Remove Connection</DialogTitle>
         <DialogContent>
-          <Typography sx={{ color: "black" }}>
-            Are you sure you want to Remove this Connection?
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted }}>
+            Are you sure you want to remove this connection?
           </Typography>
         </DialogContent>
-
-        <DialogActions>
-          <Button
-            onClick={handleRemoveConnectionDialogClose}
-            variant="outlined"
-            sx={{
-              textTransform: "capitalize",
-              color: "black",
-              borderColor: "black",
-              "&:hover": {
-                backgroundColor: "#f0f0f0",
-                borderColor: "black",
-              },
-            }}
-          >
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleRemoveConnectionDialogClose} variant="outlined">
             Cancel
           </Button>
-
           <Button
             onClick={handleConfirmRemove}
-            color="error"
             variant="contained"
             disabled={isRemoving}
             sx={{
-              textTransform: "capitalize",
-              "&:hover": {
-                backgroundColor: "#d32f2f",
-              },
+              backgroundColor: SANGAM_TOKENS.sindoorRose,
+              "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
             }}
           >
             {isRemoving ? "Removing..." : "Remove"}

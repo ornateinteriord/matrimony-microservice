@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+﻿import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { debounce } from "lodash";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
@@ -11,29 +11,26 @@ import {
   DialogContent,
   DialogTitle,
   Box,
-  useMediaQuery,
-  IconButton,
+  useMediaQuery
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { getAllUserProfiles, UserResetPassword } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import {
   customStyles,
   getResetPasswordColumns,
 } from "../../../utils/DataTableColumnsProvider";
+import "./Resetpassword.scss";
 import { LoadingTextSpinner } from "../../../utils/common";
 import { useGetSearchProfiles } from "../../api/User";
 
-const ResetPassword = () => {
+const ResetPassword = ({ embedded = false }: { embedded?: boolean }) => {
   // State management
   const [search, setSearch] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
   
   // API calls
@@ -51,7 +48,7 @@ const ResetPassword = () => {
     refetch: searchUser 
   } = useGetSearchProfiles(search, true);
   
-  const { mutateAsync: resetPassword, isPending: isResetting } = UserResetPassword();
+  const { mutateAsync: resetPassword, isPending : isResetting } = UserResetPassword();
   const isMobile = useMediaQuery('(max-width:600px)');
 
   // Data handling
@@ -139,16 +136,21 @@ const ResetPassword = () => {
   );
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography
-        variant="h4"
-        fontWeight={500}
-        color="#34495e"
-        fontFamily="Outfit"
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: 2 }}
-      >
-        Reset Password
-      </Typography>
+    <div className="reset-password-user" style={{ padding: embedded ? 0 : "16px" }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#881337",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Reset Password
+        </Typography>
+      )}
 
       <Box 
         sx={{ 
@@ -190,82 +192,54 @@ const ResetPassword = () => {
         disablePagination={!!search}
       />
 
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
-        <DialogTitle sx={{ color: "#34495e", fontWeight: 400 }}>
+      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ color: "#881337", fontFamily: "'Outfit', sans-serif", fontWeight: 700 }}>
           Change Password for {selectedUser?.username}
         </DialogTitle>
         <DialogContent>
           <TextField
             label="New Password"
-            type={showNewPassword ? "text" : "password"}
+            type="password"
             fullWidth
             margin="normal"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             disabled={isResetting}
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    edge="end"
-                  >
-                    {showNewPassword ? <VisibilityOff /> : <Visibility />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            }}
           />
           <TextField
             label="Confirm Password"
-            type={showConfirmPassword ? "text" : "password"}
+            type="password"
             fullWidth
             margin="normal"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             disabled={isResetting}
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    edge="end"
-                  >
-                    {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            }}
           />
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button
             onClick={handleCloseDialog}
             disabled={isResetting}
-            sx={{ 
-              color: "#fff",
-              backgroundColor: "#f44336",
-              "&:hover": { backgroundColor: "#d32f2f" },
-              fontWeight: 400,
+            variant="outlined"
+            sx={{
+              color: "#1A1625",
+              borderColor: "#EAE2D6",
+              fontWeight: 600,
             }}
           >
             Cancel
           </Button>
           <Button
             onClick={handlePasswordReset}
-            sx={{ 
-              color: "#fff",
-              backgroundColor: "#4caf50",
-              "&:hover": { backgroundColor: "#388e3c" },
-              fontWeight: 400,
-            }}
+            variant="contained"
+            sx={{ color: "#fff", backgroundColor: "#881337", "&:hover": { backgroundColor: "#9F1239" }, fontWeight: 700 }}
             disabled={isResetting || !newPassword || !confirmPassword || newPassword !== confirmPassword}
           >
             {isResetting ? "Submitting..." : "Submit"}
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

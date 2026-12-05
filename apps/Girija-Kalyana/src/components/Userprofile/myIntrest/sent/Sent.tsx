@@ -1,32 +1,42 @@
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
-  Typography,
-  Pagination,
   Button,
   Dialog,
-  DialogTitle,
-  DialogContent,
   DialogActions,
+  DialogContent,
+  DialogTitle,
+  Pagination,
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 import TokenService from "../../../token/tokenService";
-import { useCancelSentInterest, useGetSentInterests } from "../../../api/User";
+import {
+  useCancelSentInterest,
+  useGetMemberDetails,
+  useGetSentInterests,
+} from "../../../api/User";
 import ProfileDialog from "../../ProfileDialog/ProfileDialog";
-import { isSilverOrPremiumUser, LoadingTextSpinner } from "../../../../utils/common";
+import { LoadingTextSpinner } from "../../../../utils/common";
 import UserCard from "../../../common/UserCard";
+import { SANGAM_TOKENS } from "../../../../theme/theme";
 
-const Sent = ({refetchCounts}) => {
+const Sent = ({ refetchCounts }: { refetchCounts?: () => void }) => {
+  const theme = useTheme();
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
+
   const [currentPage, setCurrentPage] = useState(1);
   const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [selectedCancelId, setSelectedCancelId] = useState(null);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedCancelId, setSelectedCancelId] = useState<any>(null);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
-  const [currentTab, setCurrentTab] = useState(0);
 
-  const itemsPerPage = 4;
+  const itemsPerPage = 6;
   const currentUserRegistrationNo = TokenService.getRegistrationNo();
 
+  const { data: viewerProfile } = useGetMemberDetails(currentUserRegistrationNo);
   const { mutate: cancelInterest, isPending: isCancelling } = useCancelSentInterest();
   const {
     data: sentInterests,
@@ -34,74 +44,105 @@ const Sent = ({refetchCounts}) => {
     mutate: fetchSentInterests,
   } = useGetSentInterests(currentUserRegistrationNo);
 
-  // Fetch page-wise data whenever currentPage changes
   useEffect(() => {
     fetchSentInterests({ page: currentPage - 1, pageSize: itemsPerPage });
-  }, [currentPage]);
+  }, [currentPage, fetchSentInterests]);
 
   const totalPages = useMemo(() => {
-    return sentInterests ? Math.ceil(sentInterests.totalRecords / itemsPerPage) : 1;
+    return sentInterests?.totalRecords
+      ? Math.max(1, Math.ceil(sentInterests.totalRecords / itemsPerPage))
+      : 1;
   }, [sentInterests]);
 
-  const handleOpenDialog = useCallback((user) => {
+  const handleOpenDialog = useCallback((user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   }, []);
 
-  const handleRequestCancelClick = useCallback((interestId) => {
+  const handleRequestCancelClick = useCallback((interestId: any) => {
     setSelectedCancelId(interestId);
     setCancelConfirmOpen(true);
   }, []);
 
   const handleConfirmCancel = useCallback(() => {
-    const interestToCancel = sentInterests?.content?.find((item) => item._id === selectedCancelId);
-    if (!interestToCancel) return;
+    const interestToCancel = sentInterests?.content?.find(
+      (item: any) => item._id === selectedCancelId
+    );
+    const targetReg =
+      interestToCancel?.recipientdata?.registration_no ||
+      interestToCancel?.recipient;
+    if (!interestToCancel || !targetReg) return;
 
     cancelInterest(
       {
         sender: currentUserRegistrationNo,
-        recipient: interestToCancel.recipientdata.registration_no,
+        recipient: targetReg,
       },
       {
         onSuccess: () => {
           setSelectedCancelId(null);
           setCancelConfirmOpen(false);
-          fetchSentInterests({ page: currentPage - 1, pageSize: itemsPerPage }); // refresh after cancel
-          refetchCounts()
+          fetchSentInterests({ page: currentPage - 1, pageSize: itemsPerPage });
+          refetchCounts?.();
         },
         onError: () => {
-          toast.error("Failed to cancel request.");
+          toast.error("Failed to withdraw interest request.");
           setCancelConfirmOpen(false);
         },
       }
     );
-  }, [selectedCancelId, sentInterests, cancelInterest, currentUserRegistrationNo, fetchSentInterests, currentPage]);
+  }, [
+    selectedCancelId,
+    sentInterests,
+    cancelInterest,
+    currentUserRegistrationNo,
+    fetchSentInterests,
+    currentPage,
+    refetchCounts,
+  ]);
 
   const handleCancelDialogClose = useCallback(() => {
     setSelectedCancelId(null);
     setCancelConfirmOpen(false);
   }, []);
 
+  const list = sentInterests?.content || [];
+
   return (
-    <Box sx={{ p: 3 }}>
-      {!isLoading && sentInterests?.content?.length === 0 ? (
-        <Typography>You haven't sent any interest requests.</Typography>
+    <Box sx={{ py: 1, width: "100%" }}>
+      {isLoading ? (
+        <LoadingTextSpinner />
+      ) : list.length === 0 ? (
+        <Box sx={{ textAlign: "center", py: 5 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: SANGAM_TOKENS.inkPrimary }}>
+            No sent interests yet
+          </Typography>
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.9rem", mt: 0.5 }}>
+            Swipe right or click Express Interest on profiles you like to see them here.
+          </Typography>
+        </Box>
       ) : (
         <>
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-              gap: 3,
-              placeItems: { xs: "center", sm: "flex-start" },
-              mr: 2,
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(2, minmax(0, 1fr))",
+                lg: "repeat(3, minmax(0, 1fr))",
+                xl: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 1.75, sm: 2.25 },
+              width: "100%",
             }}
           >
-            {sentInterests?.content?.map((interest) => (
+            {list.map((interest: any) => (
               <UserCard
                 key={interest._id}
                 interestId={interest._id}
                 profile={interest.recipientdata}
+                viewerProfile={viewerProfile}
                 onViewMore={handleOpenDialog}
                 onCancelRequest={handleRequestCancelClick}
                 showCancelButton={true}
@@ -110,14 +151,17 @@ const Sent = ({refetchCounts}) => {
           </Box>
 
           {totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "end", mt: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
               <Pagination
                 count={totalPages}
                 page={currentPage}
-                onChange={(_, page) => setCurrentPage(page)}
+                onChange={(_, page) => {
+                  setCurrentPage(page);
+                  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+                }}
                 color="primary"
                 shape="rounded"
-                 size={window.innerWidth < 600 ? "small" : "medium"}
+                size={isSmallScreen ? "small" : "medium"}
               />
             </Box>
           )}
@@ -129,61 +173,33 @@ const Sent = ({refetchCounts}) => {
           openDialog={openDialog}
           setOpenDialog={setOpenDialog}
           selectedUser={selectedUser}
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          isLoading={false}
         />
       )}
 
-    <Dialog open={cancelConfirmOpen} onClose={handleCancelDialogClose}>
-  <DialogTitle sx={{ fontWeight: 600, color: "black" }}>
-    Cancel Request
-  </DialogTitle>
-
-  <DialogContent>
-    <Typography sx={{ color: "black" }}>
-      Are you sure you want to cancel this interest request?
-    </Typography>
-  </DialogContent>
-
-  <DialogActions>
-    <Button
-      onClick={handleCancelDialogClose}
-      variant="outlined"
-      sx={{
-        textTransform: "capitalize",
-        color: "black",
-        borderColor: "black",
-        "&:hover": {
-          backgroundColor: "#f0f0f0",
-          borderColor: "black",
-        },
-      }}
-    >
-      No
-    </Button>
-
-    <Button
-      onClick={handleConfirmCancel}
-      color="error"
-      variant="contained"
-      disabled={isCancelling}
-      sx={{
-        textTransform: "capitalize",
-        "&:hover": {
-          backgroundColor: "#d32f2f",
-        },
-      }}
-    >
-      {isCancelling ? "Cancelling..." : "Cancel"}
-    </Button>
-  </DialogActions>
-</Dialog>
-
-
-      {isLoading && (
-        <LoadingTextSpinner />
-      )}
+      <Dialog open={cancelConfirmOpen} onClose={handleCancelDialogClose}>
+        <DialogTitle sx={{ fontWeight: 700 }}>Withdraw Request</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted }}>
+            Are you sure you want to withdraw this interest request?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleCancelDialogClose} variant="outlined">
+            Keep Request
+          </Button>
+          <Button
+            onClick={handleConfirmCancel}
+            variant="contained"
+            disabled={isCancelling}
+            sx={{
+              backgroundColor: SANGAM_TOKENS.sindoorRose,
+              "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
+            }}
+          >
+            {isCancelling ? "Withdrawing..." : "Withdraw"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

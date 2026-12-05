@@ -4,7 +4,7 @@ import Navbar from "../navbar/Navbar";
 import Footer from "../footer/Footer";
 import SEOHead from "../common/SEOHead";
 import { FaMapMarkerAlt, FaEnvelope, FaPhoneAlt } from "react-icons/fa";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 
 const ContactUs = () => {
   const [consentChecked, setConsentChecked] = useState(false);

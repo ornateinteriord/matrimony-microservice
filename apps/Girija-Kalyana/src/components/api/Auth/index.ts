@@ -1,42 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 import { get, post } from "../authHooks";
-import { useCheckPromocode } from "../Payment";
 
-export const useSignupMutation = ()=>{
-  const navigate = useNavigate();
-  return useMutation({
-      mutationFn: async (data) => {
-        return await post("/api/auth/signup", data);
-      },
-      onSuccess: (response) => {
-        if (response.success) {
-          // For premium users, don't automatically set token or navigate
-          // They will be redirected to payment and then to activation pending
-          if (response.user?.type_of_user === "PremiumUser" || response.user?.type_of_user === "SilverUser") {
-            // Token might not be set for premium users as they need to complete payment first
-            // Navigation will be handled by the payment flow
-            toast.success("Registration successful. Please complete payment to activate your account.");
-          } else {
-            // For free users, proceed with normal flow
-            TokenService.setToken(response.token);
-            window.dispatchEvent(new Event("storage")); 
-            toast.success(response.message);
-            navigate("/activation-pending");
-          }
-        } else {
-          console.error(response.message);
-        }
-      },
-      onError: (error) => {
-        toast.error(extractErrorMessage(error, "Signup failed. Please try again."));
-      },
-    });
-}
-
-export const extractErrorMessage = (error: any, defaultMsg = "An error occurred. Please try again.") => {
+export const extractErrorMessage = (error, defaultMsg = "An error occurred. Please try again.") => {
   const data = error?.response?.data;
   if (typeof data === "string" && data.trim()) return data;
   if (data?.message) return data.message;
@@ -58,80 +26,199 @@ export const extractErrorMessage = (error: any, defaultMsg = "An error occurred.
   return defaultMsg;
 };
 
+export const useSignupMutation = ()=>{
+  const navigate = useNavigate();
+  return useMutation<any, any, any>({
+      mutationFn: async (data: any) => {
+        return await post("/api/auth/signup", data);
+      },
+      onSuccess: (response) => {
+        if (response.success) {
+          TokenService.setToken(response.token);
+       window.dispatchEvent(new Event("storage")); 
+          toast.success(response.message);
+          navigate("/activation-pending");
+        } else {
+          console.error(response.message);
+        }
+      },
+      onError: (error) => {
+        toast.error(extractErrorMessage(error, "Signup failed. Please try again."));
+      },
+    });
+}
 export const useLoginMutation = () => {
   const navigate = useNavigate();
 
-  return useMutation({
+  return useMutation<any, any, any>({
     mutationFn: async (data: any) => {
       return await post("/api/auth/login", data);
     },
 
-    onSuccess: (response: any) => {
+    onSuccess: (response) => {
       if (response?.success && response?.token) {
+        const userStatus =
+          response?.user?.status ||
+          response?.status ||
+          TokenService.decodeToken()?.status ||
+          TokenService.decodeToken()?.user_status;
+
+        if (userStatus && userStatus.toString().toLowerCase() !== "active") {
+          TokenService.removeToken();
+          toast.error(
+            response?.message || "Member under pending approval by admin."
+          );
+          return;
+        }
+
         TokenService.setToken(response.token);
-        window.dispatchEvent(new Event("storage")); 
+        window.dispatchEvent(new Event("storage"));
 
-        const userStatus = response?.user?.status;
         const role = TokenService.getRole();
-        const roleLower = role?.toString().trim().toLowerCase();
-
         toast.success(response.message || "Logged in successfully");
+
+        const roleLower = role?.toString().trim().toLowerCase();
 
         if (roleLower === "promoter") {
           navigate("/PromotAdmin");
         } else if (roleLower === "admin") {
           navigate("/admin/dashboard");
-        } else if (userStatus === "active") {
-          navigate("/user/userDashboard");
+        } else if (
+          [
+            "freeuser",
+            "premiumuser",
+            "silveruser",
+            "assistance",
+            "user",
+            "basicuser",
+          ].includes(roleLower)
+        ) {
+          const profileCompletion =
+            response?.user?.otherInfo || TokenService.decodeToken()?.otherInfo;
+
+          if (profileCompletion === "Pending") {
+            navigate("/user/complete-profile");
+          } else {
+            navigate("/user/userDashboard");
+          }
         } else {
-          navigate("/activation-pending");
+          localStorage.clear();
+          toast.error("Invalid user role: " + (role || "Unknown"));
         }
-      } else if (response?.success === false) {
+      } else {
         toast.error(response?.message || "Login failed");
+        console.error("Login failed:", response?.message);
       }
     },
-    onError: (error: any) => {
-      toast.error(extractErrorMessage(error, "An error occurred during login"));
+
+    onError: (error) => {
+      const errorMsg = extractErrorMessage(
+        error,
+        "Login failed. Please check your credentials."
+      );
+      toast.error(errorMsg);
+      console.error("Login error:", errorMsg);
     },
   });
 };
 
-export const useResetPasswordMutation = () => {
-  const navigate = useNavigate();
-  return useMutation({
-    mutationFn: async (data) => {
-      return await post("/api/auth/reset-password", data);
-    },
-    onSuccess: (response) => {
-      if (response.success) {
-        toast.success(response.message);
-        navigate("/login");
-      } else {
-        toast.error(response.message);
+
+export const useResetpassword = () => {
+  return useMutation<any, any, any>({
+    mutationFn: async (data: any) => {
+      const response = await post("/api/auth/reset-password", data);
+      if (!response.success) {
+        throw new Error(response.message);
       }
+      return response;
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.message || "Failed to reset password");
+    onSuccess: (response: any) => {
+      toast.success(response.message);
     },
+   onError: (error: any) => {
+  const errorMessage =
+    error?.response?.data?.message || "Something went wrong";
+  toast.error(errorMessage);
+}
   });
 };
 
 export const useGetDashboardStats = () => {
   return useQuery({
-    queryKey: ["dashboard-stats"],
+    queryKey: ["dashboardstats"],
     queryFn: async () => {
-      const response = await get("/api/auth/dashboardstats");
-      return response.stats;
+      const data = await get("/api/auth/dashboardstats")
+      return data;
+    },
+  });
+};
+export const useGetRecentRegisters = () => {
+  return useQuery({
+    queryKey: ["recentregisters"],
+    queryFn: async () => {
+      const data = await get("/api/auth/recentregisters")
+      return data;
     },
   });
 };
 
-export const useGetRecentRegisters = () => {
-  return useQuery({
-    queryKey: ["recent-registers"],
-    queryFn: async () => {
-      const response = await get("/api/auth/recentregisters");
-      return response;
+export const useMagicLoginMutation = () => {
+  const navigate = useNavigate();
+
+  return useMutation<any, any, { token: string }>({
+    mutationFn: async (data: { token: string }) => {
+      return await post("/api/auth/magic-login", data);
+    },
+    onSuccess: (response) => {
+      if (response?.success && response?.token) {
+        const userStatus =
+          response?.user?.status ||
+          response?.status ||
+          TokenService.decodeToken()?.status ||
+          TokenService.decodeToken()?.user_status;
+
+        if (userStatus && userStatus.toString().toLowerCase() !== "active") {
+          TokenService.removeToken();
+          toast.error(
+            response?.message || "Member under pending approval by admin."
+          );
+          return;
+        }
+
+        TokenService.setToken(response.token);
+        window.dispatchEvent(new Event("storage"));
+
+        const role = TokenService.getRole();
+        toast.success(response.message || "Logged in successfully!");
+
+        const roleLower = role?.toString().trim().toLowerCase();
+
+        if (roleLower === "promoter") {
+          navigate("/PromotAdmin");
+        } else if (roleLower === "admin") {
+          navigate("/admin/dashboard");
+        } else if (
+          [
+            "freeuser",
+            "premiumuser",
+            "silveruser",
+            "assistance",
+            "user",
+            "basicuser",
+          ].includes(roleLower)
+        ) {
+          const profileCompletion =
+            response?.user?.otherInfo || TokenService.decodeToken()?.otherInfo;
+
+          if (profileCompletion === "Pending") {
+            navigate("/user/complete-profile");
+          } else {
+            navigate("/user/userDashboard");
+          }
+        } else {
+          navigate("/user/userDashboard");
+        }
+      }
     },
   });
 };
@@ -155,35 +242,3 @@ export const useGenerateLoginLinkMutation = () => {
     },
   });
 };
-
-export const useMagicLoginMutation = () => {
-  const navigate = useNavigate();
-
-  return useMutation<any, any, { token: string }>({
-    mutationFn: async (data: { token: string }) => {
-      return await post("/api/auth/magic-login", data);
-    },
-    onSuccess: (response) => {
-      if (response?.success && response?.token) {
-        TokenService.setToken(response.token);
-        window.dispatchEvent(new Event("storage"));
-
-        const role = TokenService.getRole();
-        toast.success(response.message || "Logged in successfully!");
-
-        const roleLower = role?.toString().trim().toLowerCase();
-
-        if (roleLower === "promoter") {
-          navigate("/PromotAdmin");
-        } else if (roleLower === "admin") {
-          navigate("/admin/dashboard");
-        } else {
-          navigate("/user/userDashboard");
-        }
-      }
-    },
-  });
-};
-
-// Export the promocode hook
-export { useCheckPromocode };

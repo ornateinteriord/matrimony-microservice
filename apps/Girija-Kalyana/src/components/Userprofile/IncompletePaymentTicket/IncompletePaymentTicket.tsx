@@ -17,7 +17,7 @@ import {
   Snackbar
 } from '@mui/material';
 import { Close, AddAPhoto } from '@mui/icons-material';
-import { toast } from 'react-toastify';
+import { toast } from '../../../utils/toast';
 
 const IncompletePaymentTicket = ({ orderId, open, onClose, onSubmit, isLoading }) => {
   const [description, setDescription] = useState('');

@@ -1,36 +1,50 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import {
-  Avatar,
   Box,
+  Button,
   Chip,
   Divider,
-  Stack,
-  Tooltip,
-  Typography,
   Pagination,
+  Paper,
+  Stack,
+  Typography,
   useMediaQuery,
-  useTheme
+  useTheme,
 } from "@mui/material";
-import { Star, LocationOn } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import {
+  ExploreOutlined,
+  FavoriteRounded,
+  HandshakeOutlined,
+} from "@mui/icons-material";
+import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 import HomeUserTable from "../../userupgrade/HomeUserTable";
-import { LoadingComponent, } from "../../../App";
-import { isSilverOrPremiumUser, LoadingTextSpinner } from "../../../utils/common";
+import {
+  useGetConnections,
+  useGetMemberDetails,
+  useInterestCountsQuery,
+  useUserInteractionSets,
+} from "../../api/User";
+import { LoadingComponent } from "../../../App";
+import { LoadingTextSpinner } from "../../../utils/common";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import UserCard from "../../common/UserCard";
-import PageBlurLoader from "../../common/PageBlurLoader";
-import { useGetConnections, useGetMemberDetails } from "../../api/User";
+import ProfileCompletionCard from "../../common/ProfileCompletionCard";
+import { resolveMembershipStatus } from "../../../utils/membership";
+import { SANGAM_TOKENS } from "../../../theme/theme";
+import type { UserLayoutContext } from "../User/UserNavBar";
 
 const UserDashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [currentTab, setCurrentTab] = useState(0);
-  const itemsPerPage = 8; 
- const theme = useTheme();
-const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const itemsPerPage = 6;
+  const theme = useTheme();
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const registerNo = TokenService.getRegistrationNo();
+  const navigate = useNavigate();
+  const outletCtx = useOutletContext<UserLayoutContext | null>();
 
   const {
     data: userProfile,
@@ -39,609 +53,325 @@ const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
     error: profileError,
   } = useGetMemberDetails(registerNo);
 
+  const { data: counts } = useInterestCountsQuery(registerNo);
+  const { data: interactionSets } = useUserInteractionSets(registerNo);
+
   const {
     mutate: fetchConnections,
-    data: connectionsData = {},
+    data: connectionsDataRaw = {},
     isPending: isLoadingConnections,
     isError: isConnectionsError,
     error: connectionsError,
   } = useGetConnections();
-
-useEffect(() => {
-  fetchConnections({ 
-    page: currentPage, 
-    pageSize: itemsPerPage, 
-    userId: registerNo 
-  });
-}, [currentPage, registerNo, fetchConnections]);
-
-// Check for pending payment verification when component mounts
-useEffect(() => {
-  const clearPaymentState = () => {
-    // Clear any existing processing flags
-    const keys = Object.keys(localStorage);
-    keys.forEach(key => {
-      if (key.startsWith('processing_')) {
-        localStorage.removeItem(key);
-      }
-    });
-  };
-  
-  const checkPendingPayment = () => {
-    // Check if user returned from payment by looking at URL parameters
-    const urlParams = new URLSearchParams(window.location.search);
-    const orderIdFromUrl = urlParams.get('order_id');
-    const paymentStatus = urlParams.get('payment_status');
-    
-    // Handle case where user returned from Cashfree with literal placeholders
-    // This happens when Cashfree doesn't properly replace the placeholders
-    if (orderIdFromUrl && (orderIdFromUrl.includes('{order_id}') || orderIdFromUrl === '{order_id}' || 
-        orderIdFromUrl.includes('KTAqpwFjFCDenUW6j_Yo1xEJv9-Y5Ng_42YTJk9YQt4N0EW7yy3nOgEpayment'))) {
-      console.log('User returned from Cashfree with malformed order_id, clearing URL and redirecting to clean dashboard');
-      // Clear URL parameters and redirect to clean dashboard
-      window.history.replaceState({}, document.title, '/user/userDashboard');
-      toast.info('Payment processing. If not redirected automatically, please refresh the page.');
-      return;
-    }
-    
-    // Handle case where user returned from Cashfree with literal placeholders in payment_status
-    if (paymentStatus && (paymentStatus.includes('{payment_status}') || paymentStatus === '{payment_status}')) {
-      console.log('User returned from Cashfree with malformed payment_status, treating as successful');
-      // Clear URL parameters and process as successful payment
-      window.history.replaceState({}, document.title, `/user/userDashboard?order_id=${orderIdFromUrl}&payment_status=SUCCESS`);
-      // Reload to trigger the proper payment verification flow
-      window.location.reload();
-      return;
-    }
-    
-    // Handle case where user returned from payment-redirect endpoint
-    if (window.location.pathname.includes('/payment-redirect') && orderIdFromUrl) {
-      console.log('User returned from payment-redirect endpoint');
-      // The backend has already processed the payment, just verify it
-      processPaymentVerification(orderIdFromUrl, 'SUCCESS');
-      return;
-    }
-    
-    // Handle case where user returned from Cashfree without completing payment
-    if (orderIdFromUrl && !paymentStatus) {
-      console.log('User returned from Cashfree without completing payment');
-      toast.info('Payment was not completed. If you wish to proceed with payment, please try again.');
-      
-      // Clear URL parameters
-      window.history.replaceState({}, document.title, window.location.pathname);
-      
-      // Clear pending order data
-      localStorage.removeItem('pendingOrderId');
-      const orderTimestampKey = `orderTimestamp_${orderIdFromUrl}`;
-      if (localStorage.getItem(orderTimestampKey)) {
-        localStorage.removeItem(orderTimestampKey);
-      }
-      
-      return;
-    }
-    
-    // Only verify payment if:
-    // 1. There's an order_id in URL with payment_status=success (indicating legitimate return)
-    // 2. OR there's a pendingOrderId in localStorage with recent timestamp
-    const pendingOrderId = localStorage.getItem('pendingOrderId');
-    const orderTimestamp = localStorage.getItem(`orderTimestamp_${pendingOrderId}`);
-    
-    // Check if pendingOrderId is recent (within last 30 minutes)
-    const isRecentOrder = orderTimestamp && 
-      (Date.now() - parseInt(orderTimestamp)) < (30 * 60 * 1000);
-    
-    // Only proceed with verification if payment was actually successful
-    if ((orderIdFromUrl && (paymentStatus === 'SUCCESS' || paymentStatus === 'success')) || (pendingOrderId && isRecentOrder)) {
-      const orderId = orderIdFromUrl || pendingOrderId;
-      processPaymentVerification(orderId, paymentStatus);
-    } else {
-      // Handle case where payment was attempted but failed
-      if (orderIdFromUrl && paymentStatus && paymentStatus !== 'SUCCESS' && paymentStatus !== 'success') {
-        console.log('User returned with failed payment status:', paymentStatus);
-        toast.info('Payment was not completed. If you wish to proceed with payment, please try again.');
-        
-        // Report as incomplete payment
-        reportIncompletePayment.mutate({
-          orderId: orderIdFromUrl,
-          description: `User returned with payment status: ${paymentStatus}`
-        });
-        
-        // Clear URL parameters
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      }
-      
-      // Clear old/stale data if no valid pending payment found
-      if (pendingOrderId && !isRecentOrder) {
-        console.log('Clearing stale order data:', pendingOrderId);
-        localStorage.removeItem('pendingOrderId');
-        localStorage.removeItem(`orderTimestamp_${pendingOrderId}`);
-      }
-      
-      // Clear URL parameters if they exist but no payment_status
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.has('order_id') && !urlParams.has('payment_status')) {
-        console.log('Clearing URL parameters without payment status');
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-    }
-  };
-  
-  // Function to process payment verification
-  const processPaymentVerification = (orderId, paymentStatus) => {
-    // Validate order ID
-    if (!orderId || orderId.includes('{') || orderId.includes('}')) {
-      console.log('Invalid order ID, redirecting to clean dashboard');
-      window.history.replaceState({}, document.title, '/user/userDashboard');
-      toast.info('Payment processing. If not redirected automatically, please refresh the page.');
-      return;
-    }
-    
-    // Check if we're already processing this order to prevent infinite calls
-    const processingKey = `processing_${orderId}`;
-    if (localStorage.getItem(processingKey)) {
-      console.log('Payment verification already in progress for:', orderId);
-      return;
-    }
-    
-    console.log('Found legitimate pending payment order:', orderId);
-    
-    // Mark as processing
-    localStorage.setItem(processingKey, 'true');
-    
-    // Verify the payment
-    verifyPayment.mutate(
-      { orderId },
-      {
-        onSuccess: (response) => {
-          console.log('Payment verification response:', response);
-          
-          // Clear processing flag
-          localStorage.removeItem(processingKey);
-          
-          if (response.success) {
-            // Clear pending order from localStorage
-            localStorage.removeItem('pendingOrderId');
-            localStorage.removeItem(`orderTimestamp_${orderId}`);
-            // Clear URL parameters
-            window.history.replaceState({}, document.title, window.location.pathname);
-            // Refresh user profile to get updated subscription status
-            setTimeout(() => {
-              window.location.reload();
-            }, 1000);
-          } else if (response.orderStatus === 'PAID' && response.paymentStatus === 'SUCCESS') {
-            // Already processed successfully
-            toast.info("Payment already processed successfully.");
-            
-            // Clear pending order from localStorage
-            localStorage.removeItem('pendingOrderId');
-            localStorage.removeItem(`orderTimestamp_${orderId}`);
-            // Clear URL parameters
-            window.history.replaceState({}, document.title, window.location.pathname);
-            // Refresh user profile to get updated subscription status
-            setTimeout(() => {
-              window.location.reload();
-            }, 1000);
-          } else if (response.orderStatus === 'PAID' && response.paymentStatus === 'NOT_ATTEMPTED') {
-            // Special case: Order is PAID but payment status is NOT_ATTEMPTED
-            // Report as incomplete payment and retry
-            toast.info("Payment verification in progress...");
-            
-            // Report as incomplete payment
-            reportIncompletePayment.mutate({
-              orderId,
-              description: "Order marked as PAID but payment status is NOT_ATTEMPTED"
-            });
-            
-            // Retry verification after 3 seconds
-            setTimeout(() => {
-              retryPayment.mutate({ orderId });
-            }, 3000);
-          } else if (response.orderStatus === 'PAID' && response.paymentStatus === 'PENDING') {
-            // Payment is processing, show message and retry after delay
-            toast.info(response.message || "Payment is being processed. Checking again in a moment...");
-            
-            // Report as incomplete payment
-            reportIncompletePayment.mutate({
-              orderId,
-              description: "Order marked as PAID but payment status is PENDING"
-            });
-            
-            // Retry verification after 5 seconds
-            setTimeout(() => {
-              retryPayment.mutate({ orderId });
-            }, 5000);
-          } else if (response.orderStatus === 'PAID') {
-            // Order is PAID but payment status is not SUCCESS - this might be a timing issue
-            toast.info(response.message || "Payment verification in progress...");
-            
-            // Report as incomplete payment
-            reportIncompletePayment.mutate({
-              orderId,
-              description: `Order marked as PAID but payment status is ${response.paymentStatus || 'unknown'}`
-            });
-            
-            // Retry verification after 3 seconds
-            setTimeout(() => {
-              retryPayment.mutate({ orderId });
-            }, 3000);
-          } else {
-            // Payment not completed or failed
-            toast.info(response.message || 'Payment was not completed. If you wish to proceed with payment, please try again.');
-            
-            // Report as incomplete payment
-            reportIncompletePayment.mutate({
-              orderId,
-              description: `Payment verification failed: ${response.message || 'Unknown error'}`
-            });
-            
-            // Clear pending order even on error to avoid infinite retries
-            localStorage.removeItem('pendingOrderId');
-            localStorage.removeItem(`orderTimestamp_${orderId}`);
-            window.history.replaceState({}, document.title, window.location.pathname);
-          }
-        },
-        onError: (error) => {
-          console.error('Payment verification failed:', error);
-          
-          // Clear processing flag
-          localStorage.removeItem(processingKey);
-          
-          // Report as incomplete payment
-          if (orderId && !orderId.includes('{') && !orderId.includes('}')) {
-            reportIncompletePayment.mutate({
-              orderId,
-              description: `Payment verification failed: ${error?.response?.data?.error || error.message}`
-            });
-          }
-          
-          // Show error message
-          toast.error('Payment verification failed. Please contact support if the issue persists.');
-          
-          // Clear pending order even on error to avoid infinite retries
-          localStorage.removeItem('pendingOrderId');
-          localStorage.removeItem(`orderTimestamp_${orderId}`);
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
-      }
-    );
-  };
-  
-  // Only clear stale processing state, don't verify payments
-  clearPaymentState();
-}, []); // Empty dependency array to run only once
-
+  const connectionsData: any = connectionsDataRaw || {};
 
   useEffect(() => {
-    if (isProfileError) toast.error(profileError.message);
-    if (isConnectionsError) toast.error(connectionsError.message);
+    if (registerNo) {
+      fetchConnections({
+        page: currentPage,
+        pageSize: itemsPerPage,
+        userId: registerNo,
+      });
+    }
+  }, [currentPage, registerNo, fetchConnections]);
+
+  useEffect(() => {
+    if (isProfileError && profileError) toast.error((profileError as any).message);
+    if (isConnectionsError && connectionsError) toast.error((connectionsError as any).message);
   }, [isProfileError, profileError, isConnectionsError, connectionsError]);
 
-  const handlePageChange = (event, value) => {
-    setCurrentPage(value);
-  };
+  useEffect(() => {
+    if (userProfile && userProfile.otherInfo === "Pending") {
+      navigate("/user/complete-profile");
+    }
+  }, [userProfile, navigate]);
 
-  const handleOpenDialog = (user) => {
+  const membership = useMemo(
+    () => resolveMembershipStatus(userProfile, TokenService.getRole()),
+    [userProfile]
+  );
+
+  const handleOpenDialog = (user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   };
 
   if (isLoadingProfile) return <LoadingComponent />;
 
+  const displayName =
+    userProfile?.full_name ||
+    userProfile?.fullname ||
+    `${userProfile?.first_name || "Member"} ${userProfile?.last_name || ""}`.trim();
+
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        padding: {
-          xs: "10px 9px",
-          sm: "10px 16px",
-          md: "10px ",
-        },
-        mt: "0",
-      }}
-    >
-      {/* Welcome & Profile Card Banner */}
-      <Box sx={{
-        width: "100%",
-        mb: 3.5,
-        mt: 1,
-        background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
-        borderRadius: "16px",
-        border: "1px solid rgba(255, 255, 255, 0.12)",
-        padding: { xs: "20px 20px", sm: "24px 28px" },
-        boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
-        position: "relative",
-        overflow: "hidden",
-      }}>
-        {/* Subtle decorative gold ambient glow */}
+    <Box sx={{ py: { xs: 1, sm: 2 }, width: "100%" }}>
+      {/* Editorial Hero Header */}
+      <Paper
+        elevation={0}
+        sx={{
+          width: "100%",
+          mb: 3,
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          borderRadius: "18px",
+          border: "1px solid rgba(212, 175, 55, 0.28)",
+          p: { xs: 2.25, sm: 3.5 },
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
         <Box
           sx={{
             position: "absolute",
-            top: -50,
-            right: -50,
-            width: 220,
-            height: 220,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0) 70%)",
-            pointerEvents: "none",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 4,
+            background: "linear-gradient(90deg, #D4AF37 0%, #B4233C 60%, #D4AF37 100%)",
           }}
         />
 
-        <Box sx={{
-          display: "flex",
-          flexDirection: { xs: "column", lg: "row" },
-          alignItems: { xs: "flex-start", lg: "center" },
-          justifyContent: "space-between",
-          gap: 2.5,
-          position: "relative",
-          zIndex: 1,
-        }}>
-          {/* User Profile & Welcome Info */}
-          <Box sx={{ display: "flex", alignItems: { xs: "flex-start", sm: "center" }, gap: { xs: 2, sm: 2.5 }, flex: 1 }}>
-            {/* User Avatar with Gold Ring */}
-            <Box sx={{ position: "relative", flexShrink: 0 }}>
-              <Avatar
-                src={userProfile?.image}
-                alt={userProfile?.full_name || userProfile?.first_name || "User"}
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            alignItems: { xs: "flex-start", md: "center" },
+            justifyContent: "space-between",
+            gap: 2.5,
+          }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              variant={isSmallScreen ? "h5" : "h4"}
+              sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontWeight: 700,
+                color: "#FFFFFF",
+                fontSize: { xs: "1.45rem", sm: "1.9rem" },
+                mb: 1,
+              }}
+            >
+              Namaste,{" "}
+              <span style={{ color: SANGAM_TOKENS.champagneGold }}>{displayName}</span>
+            </Typography>
+
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 2 }}>
+              <Chip
+                label={`ID: ${userProfile?.registration_no || "N/A"}`}
+                size="small"
+                className="ss-tabular"
                 sx={{
-                  width: { xs: 68, sm: 80 },
-                  height: { xs: 68, sm: 80 },
-                  border: "3px solid #D4AF37",
-                  boxShadow: "0 0 16px rgba(212, 175, 55, 0.45)",
-                  backgroundColor: "#5c0000",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: { xs: "1.6rem", sm: "1.9rem" },
+                  backgroundColor: SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  fontWeight: 800,
+                  fontSize: "0.74rem",
                 }}
-              >
-                {(userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "U").charAt(0).toUpperCase()}
-              </Avatar>
-              {isSilverOrPremiumUser(userProfile?.type_of_user) && (
-                <Tooltip title="Verified Premium Member">
-                  <Box
-                    sx={{
-                      position: "absolute",
-                      bottom: -2,
-                      right: -2,
-                      backgroundColor: "#D4AF37",
-                      borderRadius: "50%",
-                      width: 24,
-                      height: 24,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      border: "2px solid #800000",
-                      boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-                    }}
-                  >
-                    <Star sx={{ fontSize: 14, color: "#800000" }} />
-                  </Box>
-                </Tooltip>
+              />
+              {(userProfile?.city || userProfile?.state) && (
+                <Typography sx={{ color: "#CBD5E1", fontSize: "0.86rem" }}>
+                  {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ")}
+                </Typography>
               )}
             </Box>
 
-            {/* Welcome & Member Details */}
-            <Box sx={{ flex: 1 }}>
-              <Typography
-                variant={isSmallScreen ? "h5" : "h4"}
-                fontWeight="800"
-                color="#ffffff"
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Button
+                variant="contained"
+                startIcon={<FavoriteRounded />}
+                onClick={() => navigate("/user/MyMatches")}
                 sx={{
-                  fontSize: { xs: "1.35rem", sm: "1.75rem" },
-                  letterSpacing: "-0.3px",
-                  mb: 0.75,
+                  backgroundColor: SANGAM_TOKENS.sindoorRose,
+                  color: "#FFFFFF",
+                  fontWeight: 700,
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
                 }}
               >
-                Welcome back,{" "}
-                <span style={{ color: '#FDE68A' }}>
-                  {userProfile?.full_name || userProfile?.fullname || `${userProfile?.first_name || "User"} ${userProfile?.last_name || ""}`.trim()}
-                </span>
-              </Typography>
-
-              <Box
+                Discover Matches
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<ExploreOutlined />}
+                onClick={() => navigate("/user/viewAll")}
                 sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 1.2,
+                  borderColor: "rgba(255,255,255,0.28)",
+                  color: "#FFFFFF",
+                  borderRadius: "10px",
+                  "&:hover": {
+                    borderColor: SANGAM_TOKENS.champagneGold,
+                    backgroundColor: "rgba(255,255,255,0.08)",
+                  },
                 }}
               >
-                <Chip
-                  label={`ID: ${userProfile?.registration_no || "GK-Member"}`}
-                  size="small"
-                  sx={{
-                    height: 24,
-                    fontSize: "0.76rem",
-                    fontWeight: 700,
-                    backgroundColor: "#FDE68A",
-                    color: "#5B0000",
-                    borderRadius: "6px",
-                    letterSpacing: "0.5px",
-                    fontFamily: "monospace",
-                  }}
-                />
-
-                {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ") && (
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.5,
-                      color: "rgba(255, 255, 255, 0.85)",
-                    }}
-                  >
-                    <LocationOn sx={{ fontSize: 15, color: "#D4AF37" }} />
-                    <Typography variant="body2" sx={{ fontSize: "0.84rem" }}>
-                      {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ")}
-                    </Typography>
-                  </Box>
-                )}
-
-                {isSilverOrPremiumUser(userProfile?.type_of_user) && (
-                  <Chip
-                    label={`★ ${userProfile?.type_of_user || "Premium Member"}`}
-                    size="small"
-                    sx={{
-                      height: 24,
-                      fontSize: "0.74rem",
-                      fontWeight: 700,
-                      background: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
-                      color: "#1F2937",
-                      border: "1px solid rgba(255, 255, 255, 0.4)",
-                      borderRadius: "12px",
-                      px: 0.75,
-                    }}
-                  />
-                )}
-              </Box>
+                Browse All
+              </Button>
             </Box>
           </Box>
 
-          {/* Quick Stats Card */}
+          {/* Activity Quick Stats */}
           <Box
             sx={{
-              backgroundColor: "rgba(255, 255, 255, 0.10)",
-              backdropFilter: "blur(8px)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              borderRadius: "12px",
-              padding: "14px 22px",
+              backgroundColor: "rgba(255, 255, 255, 0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+              borderRadius: "14px",
+              px: 2.25,
+              py: 1.75,
               display: "flex",
               alignItems: "center",
-              gap: 3,
-              width: { xs: "100%", lg: "auto" },
-              justifyContent: { xs: "space-around", sm: "flex-start" },
+              justifyContent: "space-around",
+              gap: { xs: 1.5, sm: 2.5 },
+              width: { xs: "100%", md: "auto" },
             }}
           >
-            <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography
-                sx={{
-                  color: "#fecdd3",
-                  fontSize: "0.72rem",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  mb: 0.25,
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Interests Sent
+            <Box
+              onClick={() => navigate("/user/myintrest")}
+              sx={{ textAlign: "center", cursor: "pointer" }}
+            >
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
+                Incoming
               </Typography>
-              <Typography sx={{ color: "#ffffff", fontSize: "1.4rem", fontWeight: 800 }}>
-                {connectionsData?.totalRecords || 0}
+              <Typography className="ss-tabular" sx={{ color: "#FFFFFF", fontSize: "1.3rem", fontWeight: 800 }}>
+                {counts?.received ?? 0}
               </Typography>
             </Box>
-            <Divider
-              orientation="vertical"
-              flexItem
-              sx={{ borderColor: "rgba(255, 255, 255, 0.22)" }}
-            />
-            <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography
-                sx={{
-                  color: "#fecdd3",
-                  fontSize: "0.72rem",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  mb: 0.25,
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Membership Tier
+            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.14)" }} />
+            <Box sx={{ textAlign: "center" }}>
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
+                Connected
               </Typography>
-              <Typography
-                sx={{
-                  color: isSilverOrPremiumUser(userProfile?.type_of_user) ? "#FDE68A" : "#ffffff",
-                  fontSize: "1.15rem",
-                  fontWeight: 800,
-                }}
-              >
-                {isSilverOrPremiumUser(userProfile?.type_of_user) ? 'Premium' : 'Free Member'}
+              <Typography className="ss-tabular" sx={{ color: "#FFFFFF", fontSize: "1.3rem", fontWeight: 800 }}>
+                {connectionsData?.totalRecords ?? counts?.accepted ?? 0}
+              </Typography>
+            </Box>
+            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(255,255,255,0.14)" }} />
+            <Box sx={{ textAlign: "center" }}>
+              <Typography sx={{ color: "#CBD5E1", fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
+                Tier
+              </Typography>
+              <Typography sx={{ color: SANGAM_TOKENS.champagneGold, fontSize: "1rem", fontWeight: 800 }}>
+                {membership.displayTierLabel.replace(" Member", "")}
               </Typography>
             </Box>
           </Box>
         </Box>
-      </Box>
+      </Paper>
 
       <Stack spacing={3}>
-        {!isSilverOrPremiumUser(userProfile?.type_of_user) && (
-          <Box sx={{ 
-            width: "100%",
-            overflowX: isSmallScreen ? "auto" : "visible",
-          }}>
-            <HomeUserTable />
-          </Box>
+        {/* Profile Strength Progress Bar & Deep-Links */}
+        <ProfileCompletionCard userProfile={userProfile} variant="card" />
+
+        {/* Free User Explore Premium Card */}
+        {membership.isFree && (
+          <HomeUserTable
+            userProfile={userProfile}
+            receivedCount={counts?.received || 0}
+            receivedProfiles={interactionSets?.receivedProfiles || []}
+          />
         )}
 
+        {/* Active Connections Section */}
         <Box>
-          <Box 
-            gap={isSmallScreen ? 1 : 0}
-           mb={2}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 1,
+              mb: 2,
+            }}
           >
- <Typography  
- variant="h5"
-    sx={{fontSize:{ xs: "22px" },color:'#34495E',textAlign:{xs:'left',md:'left'} }} 
-  >
-    Interested Profiles
-  </Typography>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <HandshakeOutlined sx={{ color: SANGAM_TOKENS.sindoorRose }} />
+              <Typography
+                variant="h5"
+                sx={{
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontSize: { xs: "1.25rem", sm: "1.45rem" },
+                  fontWeight: 700,
+                  color: SANGAM_TOKENS.inkPrimary,
+                }}
+              >
+                Connected Profiles
+              </Typography>
+            </Box>
+            <Button
+              size="small"
+              onClick={() => navigate("/user/myintrest")}
+              sx={{ color: SANGAM_TOKENS.sindoorRose, fontWeight: 700 }}
+            >
+              Manage All Interests
+            </Button>
           </Box>
-<Box
-  sx={{
-    display: "grid",
-    justifySelf: "center",
-    alignSelf: "center",
-    mr: 2,
-    gridTemplateColumns: {
-      xs: "1fr",
-      sm: "repeat(2, 1fr)",
-      md: "repeat(3, 1fr)",
-      lg: "repeat(4, 1fr)",
-    },
-    gap: { xs: 2, sm: 3 },
-    minHeight: 300,
-  }}
->
- {isLoadingConnections ? (
-  <Box sx={{ gridColumn: "1 / -1" }}>
-    <PageBlurLoader message="Loading interested profiles..." />
-  </Box>
-  ) : connectionsData?.connections?.length > 0 ? (
-    connectionsData.connections.map((connection) => (
-      <UserCard 
-        key={connection._id}
-        profile={connection.profile} 
-        connection={connection}
-        onViewMore={handleOpenDialog}
-      />
-    ))
-  ) : (
-    <Box sx={{ gridColumn: "1 / -1" }}>
-      <Typography
-        sx={{
-          color: "#212121",
-          fontSize: "17px",
-          fontWeight: "bold",
-          textAlign: "center",
-          width: "100%",
-        }}
-      >
-        No connections yet. Send or accept interest requests to see connections here.
-      </Typography>
-    </Box>
-  )}
-</Box>
 
-          <Box display="flex" justifyContent="end" mt={3}>
-            <Pagination
-              count={Math.ceil((connectionsData?.totalRecords || 0) / itemsPerPage)}
-              page={currentPage}
-              onChange={handlePageChange}
-              color="primary"
-              shape="rounded"
-              size={isSmallScreen ? "small" : "medium"}
+          {isLoadingConnections ? (
+            <LoadingTextSpinner />
+          ) : connectionsData?.connections?.length > 0 ? (
+            <Box
               sx={{
-                visibility: connectionsData?.totalRecords > 0 ? 'visible' : 'hidden'
+                display: "grid",
+                width: "100%",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                  md: "repeat(2, minmax(0, 1fr))",
+                  lg: "repeat(3, minmax(0, 1fr))",
+                  xl: "repeat(4, minmax(0, 1fr))",
+                },
+                gap: { xs: 1.75, sm: 2.25 },
               }}
-            />
-          </Box>
+            >
+              {connectionsData.connections.map((connection: any) => (
+                <UserCard
+                  key={connection._id}
+                  profile={connection.profile}
+                  viewerProfile={userProfile}
+                  connection={connection}
+                  onViewMore={handleOpenDialog}
+                />
+              ))}
+            </Box>
+          ) : (
+            <Paper
+              elevation={0}
+              sx={{
+                p: { xs: 3, sm: 4 },
+                textAlign: "center",
+                borderRadius: "16px",
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                backgroundColor: SANGAM_TOKENS.card,
+              }}
+            >
+              <Typography sx={{ fontWeight: 700, color: SANGAM_TOKENS.inkPrimary, mb: 0.75 }}>
+                No mutual connections yet
+              </Typography>
+              <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.9rem", mb: 2 }}>
+                Start swiping through curated matches or accept incoming requests to build connections.
+              </Typography>
+              <Button
+                variant="contained"
+                onClick={() => navigate("/user/MyMatches")}
+                sx={{ backgroundColor: SANGAM_TOKENS.midnightInk }}
+              >
+                Open Match Deck
+              </Button>
+            </Paper>
+          )}
+
+          {connectionsData?.totalRecords > itemsPerPage && (
+            <Box display="flex" justifyContent="center" mt={3}>
+              <Pagination
+                count={Math.ceil((connectionsData?.totalRecords || 0) / itemsPerPage)}
+                page={currentPage}
+                onChange={(_, value) => {
+                  setCurrentPage(value);
+                  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+                }}
+                color="primary"
+                shape="rounded"
+                size={isSmallScreen ? "small" : "medium"}
+              />
+            </Box>
+          )}
         </Box>
       </Stack>
 
@@ -650,16 +380,11 @@ useEffect(() => {
           openDialog={openDialog}
           setOpenDialog={setOpenDialog}
           selectedUser={selectedUser}
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          isLoading={false}
+          onExplorePremium={outletCtx?.openExplorePremium}
         />
       )}
     </Box>
   );
 };
-
-
-
 
 export default UserDashboard;

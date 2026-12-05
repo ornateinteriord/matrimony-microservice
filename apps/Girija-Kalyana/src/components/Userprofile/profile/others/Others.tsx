@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   Box,
   Typography,
@@ -12,7 +12,7 @@ import {
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 
 const Others = () => {
   const theme = useTheme();
@@ -115,6 +115,7 @@ const Others = () => {
           fullWidth={isMobile}
           sx={{
             color: "black",
+             border:'1px solid #881337',
             backgroundColor: "#fff",
             textTransform: "capitalize",
             "&:hover": { backgroundColor: "#fff" },
@@ -129,7 +130,7 @@ const Others = () => {
           disabled={isUpdating}
           fullWidth={isMobile}
           sx={{
-            backgroundColor: "#34495e",
+            backgroundColor: "#881337",
             textTransform: "capitalize",
             "&:hover": { backgroundColor: "#2c3e50" },
             width: isMobile ? "100%" : "130px"

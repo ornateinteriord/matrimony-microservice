@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from "react";
+﻿import React, { memo, useEffect, useState } from "react";
 import {
   Box,
   Grid,
@@ -9,15 +9,19 @@ import {
   useTheme
 } from "@mui/material";
 import rawJsonData from "../eduction/jsondata/data.json";
-import toast from "react-hot-toast";
+import { toast } from "../../../../utils/toast";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
 import CustomAutocomplete from "../../../Autocomplete/CustomAutocomplete";
+import {
+  STANDARD_COUNTRY_OPTIONS,
+  canonicalizeEntityDisplay,
+} from "../../../../utils/entityNormalizer";
 
-const datas = rawJsonData.reduce((acc, curr) => ({ ...acc, ...curr }), {});
+const datas: any = (rawJsonData as any[]).reduce((acc: any, curr: any) => ({ ...acc, ...curr }), {});
 
-const ParentsPrefer = () => {
+const ParentsPrefer = ({ render }: any) => {
   const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -46,7 +50,15 @@ const ParentsPrefer = () => {
   useEffect(() => {
     if (userProfile) {
       setFormData({
-        ...userProfile
+        ...userProfile,
+        occupation_country_preference: canonicalizeEntityDisplay(
+          userProfile.occupation_country_preference,
+          "country"
+        ),
+        caste_preference: canonicalizeEntityDisplay(
+          userProfile.caste_preference,
+          "caste"
+        ),
       });
     }
   }, [userProfile]);
@@ -59,7 +71,9 @@ const ParentsPrefer = () => {
   };
 
   const handleSave = () => {
-    updateProfile(formData, {});
+    updateProfile(formData, {
+      onSuccess: () => render?.(),
+    });
   };
 
   const handleClear = () => {
@@ -80,7 +94,7 @@ const ParentsPrefer = () => {
     {
       name: "occupation_country_preference",
       label: "Occupation Country",
-      options: ["India", "USA", "China"],
+      options: STANDARD_COUNTRY_OPTIONS,
       currentValue: formData.occupation_country_preference
     },
     {
@@ -169,10 +183,12 @@ const ParentsPrefer = () => {
           onClick={handleClear}
           variant="outlined"
           sx={{
-            color: "black",
+            color: "#1A1625",
+            borderColor: "#EAE2D6",
             backgroundColor: "#fff",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#fff" },
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#FFFDF9", borderColor: "#881337" },
             width: { xs: "100%", sm: "130px" }
           }}
         >
@@ -183,9 +199,10 @@ const ParentsPrefer = () => {
           variant="contained"
           disabled={isUpdating}
           sx={{
-            backgroundColor: "#34495e",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#2c3e50" },
+            backgroundColor: "#881337",
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#9F1239" },
             width: { xs: "100%", sm: "130px" }
           }}
         >

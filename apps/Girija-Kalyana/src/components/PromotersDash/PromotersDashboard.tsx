@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
   AppBar,
   Toolbar,
@@ -6,138 +6,207 @@ import {
   ListItemIcon,
   Box,
   Avatar,
+  Chip,
   Divider,
   IconButton,
   useTheme,
   useMediaQuery,
   Menu,
   MenuItem,
-  Badge,
+  Paper,
+  BottomNavigation,
+  BottomNavigationAction,
 } from "@mui/material";
 import {
   Logout,
   Menu as MenuIcon,
   Person,
   ArrowDropDown as ArrowDropDownIcon,
-  Settings,
-  Lock,
-  Notifications,
-  Email,
+  Dashboard as DashboardIcon,
+  Share as ShareIcon,
+  Groups as GroupsIcon,
+  ImageSearch as ImageSearchIcon,
 } from "@mui/icons-material";
 import sidebarData from "./sidebar/data";
-import AdminProfileDialog from "../Adminprofile/AdminProfile";
 import Sidebar from "./sidebar/Sidebar";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import TokenService from "../token/tokenService";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
-const PromotersDashboard = () => {
+const MOBILE_NAV_ITEMS = [
+  { label: "Overview", path: "/PromotAdmin", icon: <DashboardIcon /> },
+  { label: "Refer", path: "/PromotAdmin/refer", icon: <ShareIcon /> },
+  { label: "Referrals", path: "/PromotAdmin/my-referrals", icon: <GroupsIcon /> },
+  { label: "Verify", path: "/PromotAdmin/image-verification", icon: <ImageSearchIcon /> },
+];
+
+const PromotersDashboard: React.FC = () => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const [open, setOpen] = useState(!isMobile);
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const openMenu = Boolean(anchorEl);
-  const navigation = useNavigate();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const decodedToken = TokenService.decodeToken();
-  const displayName = decodedToken?.first_name || decodedToken?.username || "Promoter";
+  const displayName =
+    decodedToken?.first_name || decodedToken?.promoter_name || decodedToken?.username || "Partner";
   const initial = displayName.charAt(0).toUpperCase();
-  const toggleDrawer = () => setOpen(!open);
-  const handleMenuOpen = (event) => setAnchorEl(event.currentTarget);
+
+  const toggleDrawer = () => setMobileOpen((prev) => !prev);
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   const handleMenuClose = () => setAnchorEl(null);
-  const handleProfileDialogOpen = () => {
-    setProfileDialogOpen(true);
-    handleMenuClose();
-  };
 
   const handleConfirmLogout = () => {
     TokenService.removeToken();
     localStorage.removeItem("promoter_token");
     window.dispatchEvent(new Event("storage"));
-    navigation("/", { replace: true });
+    navigate("/", { replace: true });
   };
 
+  const activeBottomTab = (() => {
+    const p = location.pathname;
+    if (p.startsWith("/PromotAdmin/refer")) return 1;
+    if (p.startsWith("/PromotAdmin/my-referrals")) return 2;
+    if (p.startsWith("/PromotAdmin/image-verification")) return 3;
+    if (p === "/PromotAdmin" || p === "/PromotAdmin/") return 0;
+    return false;
+  })();
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh" }}>
+    <Box
+      sx={{
+        display: "flex",
+        minHeight: "100dvh",
+        backgroundColor: SANGAM_TOKENS.parchment,
+        overflowX: "clip",
+      }}
+    >
       <AppBar
         position="fixed"
+        elevation={0}
         sx={{
-          zIndex: (theme) => theme.zIndex.drawer + 1,
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.2)",
-          borderBottom: "1.5px solid rgba(212, 175, 55, 0.35)",
+          zIndex: (t) => t.zIndex.drawer + 1,
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          borderRadius: 0,
+          borderBottom: "1px solid rgba(212, 175, 55, 0.28)",
+          paddingTop: "env(safe-area-inset-top, 0px)",
         }}
       >
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            onClick={toggleDrawer}
-            edge="start"
-            sx={{ mr: 2, display: { xs: "inline-flex", sm: "none" } }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography
-            variant="h6"
-            noWrap
-            component="div"
-            sx={{ flexGrow: 1, fontWeight: "bold", color: "#FFFDF9", letterSpacing: "0.5px" }}
-          >
-            Girija Kalyana <span style={{ color: "#D4AF37", fontSize: "0.9em" }}>Partner Portal</span>
-          </Typography>
-
-          <Box sx={{ display: "flex", alignItems: "center" }}>
+        <Toolbar
+          sx={{
+            minHeight: { xs: 58, md: 64 },
+            px: { xs: 1.5, sm: 2.5 },
+            justifyContent: "space-between",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
             <IconButton
               color="inherit"
-              sx={{ mr: 1, display: { xs: "none", sm: "inline-flex" } }}
-            >
-              <Badge badgeContent={4} color="error">
-                <Notifications />
-              </Badge>
-            </IconButton>
-            <IconButton
-              color="inherit"
-              sx={{ mr: 2, display: { xs: "none", sm: "inline-flex" } }}
-            >
-              <Badge badgeContent={3} color="error">
-                <Email />
-              </Badge>
-            </IconButton>
-
-            <Box
+              aria-label="Open navigation menu"
+              onClick={toggleDrawer}
               sx={{
-                display: "flex",
-                alignItems: "center",
-                cursor: "pointer",
-                "&:hover": { backgroundColor: "rgba(255,255,255,0.1)" },
-                borderRadius: 1,
-                p: 0.5,
+                display: { xs: "inline-flex", md: "none" },
+                minWidth: 44,
+                minHeight: 44,
+                borderRadius: "10px",
               }}
-              onClick={handleMenuOpen}
             >
-              <Avatar
+              <MenuIcon />
+            </IconButton>
+
+            <Link
+              to="/PromotAdmin"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+                textDecoration: "none",
+                color: "inherit",
+              }}
+            >
+              <Box
+                component="img"
+                src="/girija-logo.png"
+                alt="Girija Kalyana"
                 sx={{
-                  width: 40,
-                  height: 40,
-                  bgcolor: "#D4AF37",
-                  color: "#800000",
-                  fontSize: "1.2rem",
-                  fontWeight: "bold",
-                  border: "2px solid #ffffff",
+                  width: 34,
+                  height: 34,
+                  borderRadius: "8px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(212, 175, 55, 0.55)",
+                  flexShrink: 0,
                 }}
-                alt={displayName}
-              >
-                {initial}
-              </Avatar>
+              />
               <Typography
-                variant="subtitle1"
-                sx={{ ml: 1, mr: 1, fontWeight: "bold" }}
+                variant="h6"
+                noWrap
+                sx={{
+                  fontFamily: "'Outfit', sans-serif",
+                  fontWeight: 700,
+                  color: "#FFFFFF",
+                  fontSize: { xs: "1.05rem", sm: "1.22rem" },
+                }}
               >
-                {displayName}
+                Girija Kalyana
               </Typography>
-              <ArrowDropDownIcon />
-            </Box>
+            </Link>
+
+            <Chip
+              size="small"
+              label="Partner"
+              sx={{
+                display: { xs: "none", sm: "inline-flex" },
+                height: 22,
+                fontSize: "0.7rem",
+                fontWeight: 700,
+                backgroundColor: "rgba(212, 175, 55, 0.18)",
+                color: SANGAM_TOKENS.champagneGold,
+                border: "1px solid rgba(212, 175, 55, 0.45)",
+              }}
+            />
+          </Box>
+
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              cursor: "pointer",
+              borderRadius: "10px",
+              px: 1,
+              py: 0.5,
+              "&:hover": { backgroundColor: "rgba(255,255,255,0.08)" },
+            }}
+            onClick={handleMenuOpen}
+          >
+            <Avatar
+              sx={{
+                width: 34,
+                height: 34,
+                bgcolor: SANGAM_TOKENS.champagneGold,
+                color: SANGAM_TOKENS.midnightInk,
+                fontSize: "0.95rem",
+                fontWeight: 700,
+              }}
+              alt={displayName}
+            >
+              {initial}
+            </Avatar>
+            <Typography
+              variant="subtitle2"
+              noWrap
+              sx={{
+                display: { xs: "none", sm: "block" },
+                ml: 1,
+                mr: 0.5,
+                fontWeight: 600,
+                maxWidth: 140,
+              }}
+            >
+              {displayName}
+            </Typography>
+            <ArrowDropDownIcon fontSize="small" />
           </Box>
         </Toolbar>
       </AppBar>
@@ -148,63 +217,38 @@ const PromotersDashboard = () => {
         onClose={handleMenuClose}
         onClick={handleMenuClose}
         PaperProps={{
-          elevation: 3,
+          elevation: 2,
           sx: {
-            width: 250,
-            overflow: "visible",
-            mt: 1.5,
-            "& .MuiAvatar-root": {
-              width: 32,
-              height: 32,
-              ml: -0.5,
-              mr: 1,
-            },
-            "&:before": {
-              content: '""',
-              display: "block",
-              position: "absolute",
-              top: 0,
-              right: 14,
-              width: 10,
-              height: 10,
-              bgcolor: "background.paper",
-              transform: "translateY(-50%) rotate(45deg)",
-              zIndex: 0,
-            },
+            width: 210,
+            mt: 1,
+            borderRadius: "12px",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
           },
         }}
         transformOrigin={{ horizontal: "right", vertical: "top" }}
         anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
       >
-        <MenuItem onClick={handleProfileDialogOpen}>
+        <MenuItem onClick={() => navigate("/PromotAdmin/profilepage")}>
           <ListItemIcon>
             <Person fontSize="small" />
           </ListItemIcon>
           My Profile
         </MenuItem>
-        <MenuItem onClick={handleMenuClose}>
-          <ListItemIcon>
-            <Settings fontSize="small" />
-          </ListItemIcon>
-          Account Settings
-        </MenuItem>
-        <MenuItem onClick={handleMenuClose}>
-          <ListItemIcon>
-            <Lock fontSize="small" />
-          </ListItemIcon>
-          Lock
-        </MenuItem>
-        <MenuItem onClick={handleConfirmLogout}>
-          <ListItemIcon>
+        <Divider />
+        <MenuItem
+          onClick={handleConfirmLogout}
+          sx={{ color: SANGAM_TOKENS.sindoorRose, fontWeight: 600 }}
+        >
+          <ListItemIcon sx={{ color: SANGAM_TOKENS.sindoorRose }}>
             <Logout fontSize="small" />
           </ListItemIcon>
-          Logout
+          Sign Out
         </MenuItem>
       </Menu>
 
       <Sidebar
         isMobile={isMobile}
-        open={open}
+        open={mobileOpen}
         toggleDrawer={toggleDrawer}
         sidebarData={sidebarData}
         onLogout={handleConfirmLogout}
@@ -214,20 +258,70 @@ const PromotersDashboard = () => {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
-          width: "100%",
-          maxWidth: "100%",
-          overflowX: "hidden",
+          minWidth: 0,
+          width: { xs: "100%", md: "calc(100% - 256px)" },
+          pt: "calc(64px + env(safe-area-inset-top, 0px))",
+          px: { xs: 1.5, sm: 2.5, md: 3.5 },
+          pb: { xs: "calc(82px + env(safe-area-inset-bottom, 0px))", md: 4 },
+          overflowX: "clip",
         }}
       >
-        <Toolbar />
-        <Outlet />
+        <Box sx={{ mt: 2 }}>
+          <Outlet />
+        </Box>
       </Box>
 
-      <AdminProfileDialog
-        open={profileDialogOpen}
-        onClose={() => setProfileDialogOpen(false)}
-      />
+      {/* Native-feel Mobile Bottom Navigation (< 900px) */}
+      <Paper
+        elevation={3}
+        sx={{
+          display: { xs: "block", md: "none" },
+          position: "fixed",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 1100,
+          borderRadius: 0,
+          borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          backgroundColor: SANGAM_TOKENS.card,
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
+      >
+        <BottomNavigation
+          showLabels
+          value={activeBottomTab}
+          onChange={(_, newValue) => {
+            const target = MOBILE_NAV_ITEMS[newValue];
+            if (target) navigate(target.path);
+          }}
+          sx={{
+            height: 62,
+            backgroundColor: SANGAM_TOKENS.card,
+            "& .MuiBottomNavigationAction-root": {
+              minWidth: 0,
+              minHeight: 48,
+              color: SANGAM_TOKENS.inkMuted,
+              "&.Mui-selected": {
+                color: SANGAM_TOKENS.midnightInk,
+                "& .MuiBottomNavigationAction-label": {
+                  fontWeight: 700,
+                },
+                "& .MuiSvgIcon-root": {
+                  color: SANGAM_TOKENS.champagneText,
+                },
+              },
+            },
+          }}
+        >
+          {MOBILE_NAV_ITEMS.map((item) => (
+            <BottomNavigationAction
+              key={item.path}
+              label={item.label}
+              icon={item.icon}
+            />
+          ))}
+        </BottomNavigation>
+      </Paper>
     </Box>
   );
 };

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SponsorLockState } from '../types/sponsor';
 import { post } from '../components/api/authHooks';
-import { toast } from 'react-toastify';
+import { toast } from "../utils/toast";
 
 export const useSponsorCode = () => {
   const location = useLocation();
@@ -146,10 +146,6 @@ export const useSponsorCode = () => {
     setCode,
     handleManualVerify,
     resetIfNotLocked,
-    // Compatibility fields
-    ...sponsorState,
-    isVerifying: isValidating,
-    verifyCode: handleManualVerify,
   };
 };
 

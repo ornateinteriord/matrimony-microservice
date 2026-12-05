@@ -1,202 +1,380 @@
-import { Box, Typography, useTheme, useMediaQuery } from "@mui/material";
-import { styled } from "@mui/system";
+﻿import { Box, Button, Chip, Container, Typography, useMediaQuery, useTheme } from "@mui/material";
+import {
+  AutoAwesome,
+  FavoriteRounded,
+  LockOutlined,
+  PersonAddAlt1Rounded,
+  VerifiedUserOutlined,
+  WorkspacePremium,
+} from "@mui/icons-material";
+import { useReducedMotion } from "framer-motion";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-import wall1 from '../../assets/wallpaper/wall1.jpg';
-import card4 from '../../assets/card4.jpg';
-import wall2 from '../../assets/wallpaper/wall2.jpg';
-import Navbar from "../navbar/Navbar";
 import { useNavigate } from "react-router-dom";
-import "./HeroSlider.scss";
+import wall1 from "../../assets/wallpaper/wall1.jpg";
+import card4 from "../../assets/card4.jpg";
+import wall2 from "../../assets/wallpaper/wall2.jpg";
+import Navbar from "../navbar/Navbar";
 import useAuth from "../hook/UseAuth";
 import TokenService from "../token/tokenService";
-import ThemedButton from "../UI/ThemedButton";
-import SEOHead from "../common/SEOHead";
-
-
-
+import { SANGAM_TOKENS } from "../../theme/theme";
+import "./HeroSlider.scss";
 
 const HeroSlider = () => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const prefersReducedMotion = useReducedMotion();
   const navigate = useNavigate();
-  const isAdmin = TokenService.getRole()?.toLowerCase() === 'admin'
+  const isAdmin = TokenService.getRole()?.toLowerCase() === "admin";
   const { isLoggedIn } = useAuth();
 
   const images = [
-    { src: wall1, alt: "Happy Couple 1" },
-    { src: card4, alt: "Happy Couple 2" },
-    { src: wall2, alt: "Happy Couple 3" },
+    { src: wall1, alt: "Girija Kalyana Match Showcase 1" },
+    { src: card4, alt: "Girija Kalyana Match Showcase 2" },
+    { src: wall2, alt: "Girija Kalyana Match Showcase 3" },
   ];
 
   const settings = {
     dots: true,
     infinite: true,
-    speed: 900,
+    speed: prefersReducedMotion ? 150 : 750,
     slidesToShow: 1,
     slidesToScroll: 1,
-    autoplay: true,
-    autoplaySpeed: 4000,
-    arrows: !isMobile,
-    adaptiveHeight: true,
+    autoplay: !prefersReducedMotion,
+    autoplaySpeed: 4200,
+    arrows: false,
+    pauseOnHover: true,
   };
 
-  const HeroWrapper = styled(Box)(({ theme }) => ({
-    position: "relative",
-    textAlign: "center",
-    color: "#fff",
-    height: isMobile ? "100vh" : isTablet ? "80vh" : "100vh",
-    overflow: "hidden",
-  }));
-
-  const SlideImage = styled(Box)(({ theme }) => ({
-    width: "100%",
-    height: isMobile ? "100vh" : isTablet ? "80vh" : "100vh",
-    objectFit: "cover",
-    objectPosition: "center",
-  }));
-
-  const Overlay = styled(Box)(({ theme }) => ({
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    zIndex: 1,
-  }));
-
-  const Content = styled(Box)(({ theme }) => ({
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
-    zIndex: 2,
-    textAlign: "center",
-    width: "90%",
-    maxWidth: "1200px",
-    padding: theme.spacing(2),
-  }));
-
   return (
-    <Box className="hero-main-container">
-      <SEOHead
-        title="Girija Kalyana - Most Trusted Sacred Matrimonial Service"
-        description="Join Girija Kalyana, Karnataka's trusted matrimonial platform to find your verified life partner within your community with privacy and dignity."
-        canonicalUrl="https://girijakalyana.com/"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          "name": "Girija Kalyana Matrimony",
-          "url": "https://girijakalyana.com",
-        }}
-      />
-      <HeroWrapper>
-        <Navbar />
-        <Slider {...settings}>
-          {images.map((image, index) => (
-            <Box key={index}>
-              <SlideImage
-                component="img"
-                src={image.src}
-                alt={image.alt}
-              />
-            </Box>
-          ))}
-        </Slider>
-        <Overlay />
-        <Content>
-          <Typography
-            variant={isMobile ? "h4" : isTablet ? "h3" : "h2"}
-            component="h1"
-            fontWeight={700}
-            gutterBottom
-            fontFamily={'Outfit, sans-serif'}
-            sx={{
-              color: '#ffffff !important',
-              textShadow: '2px 2px 8px rgba(0,0,0,0.7)',
-              mb: isMobile ? 1 : 2,
-              fontSize: isMobile ? '2.5rem' : isTablet ? '2.2rem' : '2.8rem',
-              lineHeight: isMobile ? '1.2' : '1.3',
-            }}
-          >
-            Find Your Perfect Match
-          </Typography>
-          <Typography
-            variant={isMobile ? "body2" : "h6"}
-            fontWeight={500}
-            paragraph
-            fontFamily={'Outfit, sans-serif'}
-            sx={{
-              color: '#fff',
-              textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
-              mb: isMobile ? 2 : 3,
-              fontSize: isMobile ? '1rem' : '1.1rem',
-              lineHeight: isMobile ? '1.4' : '1.6',
-            }}
-          >
-            Join the most trusted platform and start your journey towards a lifetime of happiness.
-          </Typography>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: isMobile ? 1 : 2,
-              flexWrap: 'nowrap',
-              mt: isMobile ? 1 : 2,
-            }}
-          >
-           {isLoggedIn ? (
-              <ThemedButton
-                title="Get Started"
-                size={isMobile ? "small" : "large"}
-                sx={{
-                  px: isMobile ? 2 : 4,
-                  py: isMobile ? 1.5 : 1.5,
-                  fontSize: isMobile ? '1rem' : '1rem',
-                  fontFamily: 'Outfit, sans-serif',
-                  minWidth: isMobile ? '160px' : '200px',
-                }}
-                onClick={() => navigate(isAdmin? '/admin/dashboard' : '/user/userDashboard')}
-              />
-            ) : (
-              <>
-                <ThemedButton
-                  title="Free Register"
-                  size={isMobile ? "small" : "large"}
-                  sx={{
-                    px: isMobile ? 2 : 4,
-                    py: isMobile ? 1.5 : 1.5,
-                    fontSize: isMobile ? '1rem' : '1rem',
-                    fontFamily: 'Outfit, sans-serif',
-                    minWidth: isMobile ? '120px' : '160px',
-                  }}
-                  onClick={() => navigate('/register')}
-                />
+    <Box className="hero-editorial-root">
+      <Navbar />
 
-                <ThemedButton
-                  title="Premium"
-                  size={isMobile ? "small" : "large"}
-                  sx={{
-                    backgroundColor: '#FFFF',
-                    '&:hover': { backgroundColor: '#FFFF' },
-                    color:'#000',
-                    px: isMobile ? 2 : 4,
-                    py: isMobile ? 1.5 : 1.5,
-                    fontSize: isMobile ? '1rem' : '1rem',
-                    fontFamily: 'Outfit, sans-serif',
-                    minWidth: isMobile ? '120px' : '160px',
-                  }}
-                  onClick={() => navigate('/membership')}
+      <Container
+        maxWidth="xl"
+        sx={{
+          px: { xs: 2, sm: 3, md: 5 },
+          py: { xs: 3, sm: 4.5, md: 6.5 },
+        }}
+      >
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1.15fr) minmax(0, 0.85fr)" },
+            gap: { xs: 3, md: 5 },
+            alignItems: "center",
+          }}
+        >
+          {/* Left Editorial Column */}
+          <Box sx={{ minWidth: 0, textAlign: { xs: "left", md: "left" } }}>
+            <Chip
+              icon={
+                <VerifiedUserOutlined
+                  sx={{ fontSize: "15px !important", color: `${SANGAM_TOKENS.champagneText} !important` }}
                 />
-              </>
-            )}
+              }
+              label="TRUSTED FAMILY MATRIMONY"
+              size="small"
+              sx={{
+                mb: 2,
+                backgroundColor: SANGAM_TOKENS.champagneSoft,
+                color: SANGAM_TOKENS.champagneText,
+                border: `1px solid rgba(212, 175, 55, 0.48)`,
+                fontWeight: 800,
+                fontSize: "0.72rem",
+                letterSpacing: "0.08em",
+                borderRadius: "10px",
+              }}
+            />
+
+            <Typography
+              component="h1"
+              sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontWeight: 700,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontSize: { xs: "2rem", sm: "2.65rem", md: "3.35rem" },
+                lineHeight: 1.12,
+                letterSpacing: "-0.02em",
+                mb: 2,
+              }}
+            >
+              Meaningful Alliances Built on{" "}
+              <Box
+                component="span"
+                sx={{
+                  color: SANGAM_TOKENS.sindoorRose,
+                  borderBottom: `3px solid ${SANGAM_TOKENS.champagneGold}`,
+                  pb: 0.25,
+                }}
+              >
+                Trust
+              </Box>
+            </Typography>
+
+            <Typography
+              sx={{
+                color: SANGAM_TOKENS.inkMuted,
+                fontSize: { xs: "0.98rem", sm: "1.1rem" },
+                lineHeight: 1.65,
+                maxWidth: 560,
+                mb: 3.25,
+              }}
+            >
+              Discover photo-verified matches tailored by community values, education, and family compatibility in a calm, modern experience.
+            </Typography>
+
+            {/* Primary & Secondary CTAs */}
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: { xs: "column", sm: "row" },
+                alignItems: { xs: "stretch", sm: "center" },
+                gap: 1.5,
+                mb: 3,
+              }}
+            >
+              {isLoggedIn ? (
+                <>
+                  <Button
+                    variant="contained"
+                    size="large"
+                    startIcon={<FavoriteRounded />}
+                    onClick={() =>
+                      navigate(isAdmin ? "/admin/dashboard" : "/user/MyMatches")
+                    }
+                    sx={{
+                      minHeight: 50,
+                      px: 3.5,
+                      borderRadius: "12px",
+                      backgroundColor: SANGAM_TOKENS.sindoorRose,
+                      color: "#FFFFFF",
+                      fontWeight: 700,
+                      fontSize: "1rem",
+                      "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
+                    }}
+                  >
+                    {isAdmin ? "Open Admin Portal" : "Open Match Deck"}
+                  </Button>
+                  {!isAdmin && (
+                    <Button
+                      variant="outlined"
+                      size="large"
+                      onClick={() => navigate("/user/userDashboard")}
+                      sx={{
+                        minHeight: 50,
+                        px: 3,
+                        borderRadius: "12px",
+                        borderColor: SANGAM_TOKENS.midnightInk,
+                        color: SANGAM_TOKENS.midnightInk,
+                        fontWeight: 700,
+                      }}
+                    >
+                      Home &amp; Activity
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="contained"
+                    size="large"
+                    startIcon={<PersonAddAlt1Rounded />}
+                    onClick={() => navigate("/register")}
+                    sx={{
+                      minHeight: 50,
+                      px: 3.5,
+                      borderRadius: "12px",
+                      backgroundColor: SANGAM_TOKENS.midnightInk,
+                      color: "#FFFFFF",
+                      fontWeight: 700,
+                      fontSize: "1rem",
+                      boxShadow: "0 8px 20px rgba(136, 19, 55, 0.16)",
+                      "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+                    }}
+                  >
+                    Create Free Bio-Data
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    onClick={() => navigate("/login")}
+                    sx={{
+                      minHeight: 50,
+                      px: 3,
+                      borderRadius: "12px",
+                      borderColor: SANGAM_TOKENS.sandBorder,
+                      backgroundColor: SANGAM_TOKENS.card,
+                      color: SANGAM_TOKENS.inkPrimary,
+                      fontWeight: 700,
+                      fontSize: "0.98rem",
+                      "&:hover": {
+                        borderColor: SANGAM_TOKENS.midnightInk,
+                        backgroundColor: SANGAM_TOKENS.sandSoft,
+                      },
+                    }}
+                  >
+                    Sign In
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="large"
+                    startIcon={<WorkspacePremium sx={{ color: SANGAM_TOKENS.champagneText }} />}
+                    onClick={() => navigate("/membership")}
+                    sx={{
+                      minHeight: 48,
+                      px: 1.5,
+                      borderRadius: "10px",
+                      color: SANGAM_TOKENS.champagneText,
+                      fontWeight: 700,
+                      fontSize: "0.92rem",
+                    }}
+                  >
+                    Plans from ₹999
+                  </Button>
+                </>
+              )}
+            </Box>
+
+            {/* Trust Micro-Cues */}
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 2,
+                pt: 2,
+                borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+              }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <VerifiedUserOutlined sx={{ fontSize: 18, color: SANGAM_TOKENS.tulsiJade }} />
+                <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: SANGAM_TOKENS.inkPrimary }}>
+                  Photo-Verified Profiles
+                </Typography>
+              </Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <AutoAwesome sx={{ fontSize: 18, color: SANGAM_TOKENS.champagneText }} />
+                <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: SANGAM_TOKENS.inkPrimary }}>
+                  Compatibility Scoring
+                </Typography>
+              </Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <LockOutlined sx={{ fontSize: 18, color: SANGAM_TOKENS.midnightInk }} />
+                <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: SANGAM_TOKENS.inkPrimary }}>
+                  Family Privacy Controls
+                </Typography>
+              </Box>
+            </Box>
           </Box>
-        </Content>
-      </HeroWrapper>
+
+          {/* Right Editorial Patrika Preview Frame */}
+          <Box sx={{ minWidth: 0, position: "relative" }}>
+            <Box
+              className="hero-editorial-slider"
+              sx={{
+                position: "relative",
+                borderRadius: "16px",
+                overflow: "hidden",
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                boxShadow: "0 20px 44px rgba(136, 19, 55, 0.14)",
+                backgroundColor: SANGAM_TOKENS.midnightInk,
+              }}
+            >
+              <Slider {...settings}>
+                {images.map((image, index) => (
+                  <Box key={index} sx={{ height: { xs: 250, sm: 340, md: 440 } }}>
+                    <img
+                      src={image.src}
+                      alt={image.alt}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        objectPosition: "center top",
+                        display: "block",
+                      }}
+                    />
+                  </Box>
+                ))}
+              </Slider>
+
+              {/* Smooth Bottom Scrim */}
+              <Box
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  background:
+                    "linear-gradient(to top, rgba(136, 19, 55, 0.88) 0%, rgba(136, 19, 55, 0.22) 48%, rgba(136, 19, 55, 0) 75%)",
+                  pointerEvents: "none",
+                }}
+              />
+
+              {/* Patrika Sample Compatibility Seal Card Overlay */}
+              <Box
+                sx={{
+                  position: "absolute",
+                  bottom: isMobile ? 12 : 18,
+                  left: isMobile ? 12 : 18,
+                  right: isMobile ? 12 : 18,
+                  p: { xs: 1.4, sm: 1.75 },
+                  borderRadius: "12px",
+                  backgroundColor: "rgba(136, 19, 55, 0.86)",
+                  backdropFilter: "blur(10px)",
+                  border: "1px solid rgba(212, 175, 55, 0.42)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 1.5,
+                  pointerEvents: "none",
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    sx={{
+                      color: SANGAM_TOKENS.champagneGold,
+                      fontSize: "0.7rem",
+                      fontWeight: 800,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    CURATED MATCH EXPERIENCE
+                  </Typography>
+                  <Typography
+                    noWrap
+                    sx={{
+                      fontFamily: "'Playfair Display', Georgia, serif",
+                      color: "#FFFFFF",
+                      fontWeight: 700,
+                      fontSize: { xs: "0.98rem", sm: "1.1rem" },
+                    }}
+                  >
+                    Verified Family Bio-Data
+                  </Typography>
+                  <Typography noWrap sx={{ color: "#CBD5E1", fontSize: "0.78rem" }}>
+                    Bengaluru • Mysuru • Community Directory
+                  </Typography>
+                </Box>
+                <Box
+                  sx={{
+                    px: 1.4,
+                    py: 0.7,
+                    borderRadius: "10px",
+                    backgroundColor: SANGAM_TOKENS.tulsiJade,
+                    color: "#FFFFFF",
+                    fontWeight: 800,
+                    fontSize: "0.78rem",
+                    flexShrink: 0,
+                  }}
+                >
+                  92% Match
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Container>
     </Box>
   );
 };

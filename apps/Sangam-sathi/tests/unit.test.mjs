@@ -189,7 +189,9 @@ test('compatibility: parses heights and dates accurately across formats', () => 
   assert.equal(compatibility.parseHeightCm('172 cm'), 172);
   assert.equal(compatibility.parseHeightCm(168), 168);
   assert.equal(compatibility.parseHeightCm('invalid'), null);
-  assert.equal(compatibility.formatHeightLabel("5'6\""), "5'6\"");
+  assert.equal(compatibility.formatHeightLabel("5'6\""), '168 cm');
+  assert.equal(compatibility.formatHeightLabel('5 ft 0 in'), '152 cm');
+  assert.equal(compatibility.formatHeightLabel('1.65 m'), '165 cm');
   assert.equal(compatibility.formatHeightLabel('170 cm'), '170 cm');
   assert.equal(compatibility.formatHeightLabel(''), 'Height N/A');
 

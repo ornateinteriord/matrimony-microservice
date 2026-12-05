@@ -1,63 +1,43 @@
-import React from "react";
-import {
-  Container,
-  Typography,
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  Avatar,
-  Button,
-  useMediaQuery,
-  CircularProgress,
+﻿import {
   Alert,
+  Box,
+  Chip,
+  CircularProgress,
+  Container,
+  Paper,
+  Typography,
+  useMediaQuery,
 } from "@mui/material";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay } from "swiper/modules";
+import { Autoplay, Navigation } from "swiper/modules";
+import { useReducedMotion } from "framer-motion";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/autoplay";
-import {
-  FaBriefcase,
-  FaMapMarkerAlt,
-  FaGraduationCap,
-  FaArrowRight,
-  FaCheckCircle,
-} from "react-icons/fa";
 import Footer from "../footer/Footer";
 import { useGetRecentRegisters } from "../api/Auth";
-import { useNavigate } from "react-router-dom";
-import useAuth from "../hook/UseAuth";
 import { calculateAge } from "../../utils/common";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
 const Members = () => {
   const isLargeScreen = useMediaQuery("(min-width:1200px)");
   const isMediumScreen = useMediaQuery("(min-width:900px)");
   const isSmallScreen = useMediaQuery("(min-width:600px)");
-  const navigate = useNavigate();
-  const { isLoggedIn } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
 
   const { data: recentregisters, isLoading, error } = useGetRecentRegisters();
 
   const getSlidesPerView = () => {
     if (isLargeScreen) return 3;
     if (isMediumScreen) return 2;
-    if (isSmallScreen) return 1.5;
+    if (isSmallScreen) return 1.4;
     return 1;
-  };
-
-  const handleCardClick = () => {
-    if (isLoggedIn) {
-      navigate("/user/viewAll");
-    } else {
-      window.dispatchEvent(new CustomEvent("open-login-dialog"));
-    }
   };
 
   if (isLoading) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="220px">
-        <CircularProgress sx={{ color: "#800000" }} />
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+        <CircularProgress />
       </Box>
     );
   }
@@ -75,8 +55,8 @@ const Members = () => {
   if (membersData.length === 0) {
     return (
       <>
-        <Container sx={{ mt: 4, mb: 6, textAlign: "center" }}>
-          <Typography variant="h6" sx={{ color: "#64748B", fontWeight: 600 }}>
+        <Container sx={{ py: 4, textAlign: "center" }}>
+          <Typography variant="h6" sx={{ color: SANGAM_TOKENS.inkMuted }}>
             No recent registers found.
           </Typography>
         </Container>
@@ -86,372 +66,241 @@ const Members = () => {
   }
 
   return (
-    <>
-      <Box
+    <Box sx={{ backgroundColor: SANGAM_TOKENS.parchment }}>
+      <Container
+        maxWidth="lg"
         sx={{
-          background: "linear-gradient(180deg, #FFFFFF 0%, #FAF8F2 50%, #F5EFE1 100%)",
-          pt: { xs: 8, md: 11 },
-          pb: { xs: 8, md: 11 },
-          position: "relative",
-          overflow: "hidden",
+          textAlign: "center",
+          pt: { xs: 2, sm: 3 },
+          pb: { xs: 6, sm: 8 },
+          px: { xs: 2, sm: 3 },
         }}
       >
-        <Container maxWidth="lg">
-        {/* Section Header */}
-        <Box sx={{ textAlign: "center", mb: { xs: 5, md: 7 } }}>
+        <Box sx={{ textAlign: "center", mb: { xs: 4, sm: 5.5 } }}>
           <Chip
-            label="✨ FEATURED MATCHES ✨"
+            label="RECENT REGISTERS"
             size="small"
             sx={{
               fontWeight: 800,
-              fontSize: "0.75rem",
-              letterSpacing: "1.5px",
-              background: "linear-gradient(135deg, rgba(212, 175, 55, 0.25) 0%, rgba(128, 0, 0, 0.1) 100%)",
-              color: "#800000",
-              border: "1.5px solid rgba(212, 175, 55, 0.5)",
-              borderRadius: "20px",
-              px: 2,
-              py: 0.6,
-              mb: 2,
-              boxShadow: "0 2px 12px rgba(212, 175, 55, 0.2)",
+              fontSize: "0.72rem",
+              letterSpacing: "0.1em",
+              backgroundColor: SANGAM_TOKENS.champagneSoft,
+              color: SANGAM_TOKENS.champagneText,
+              border: "1px solid rgba(212, 175, 55, 0.45)",
+              borderRadius: "10px",
+              px: 1.25,
+              mb: 1.5,
             }}
           />
           <Typography
             variant="h3"
             sx={{
-              fontWeight: 900,
-              fontSize: { xs: "2.1rem", sm: "2.6rem", md: "3rem" },
-              color: "#660000",
-              letterSpacing: "-0.5px",
-              mb: 1.5,
-              fontFamily: "'Outfit', sans-serif",
+              fontFamily: "'Playfair Display', Georgia, serif",
+              color: SANGAM_TOKENS.inkPrimary,
+              fontWeight: 700,
+              fontSize: { xs: "1.8rem", sm: "2.35rem", md: "2.75rem" },
             }}
           >
-            Newly Joined Brides & Grooms
+            New Community Members
           </Typography>
-          <Typography
-            variant="body1"
+          <Box
             sx={{
-              color: "#64748B",
-              fontSize: { xs: "0.95rem", sm: "1.1rem" },
-              maxWidth: 640,
+              width: "72px",
+              height: "4px",
+              background: "linear-gradient(90deg, #D4AF37, #B4233C)",
               mx: "auto",
-              lineHeight: 1.6,
+              mt: 2,
+              borderRadius: "4px",
             }}
-          >
-            Hand-verified profiles of educated and cultured individuals who recently joined Girija Kalyana to find their soulmate.
-          </Typography>
+          />
         </Box>
 
-        {/* Carousel Container */}
-        <Box
-          sx={{
-            px: { xs: 0, sm: 1 },
-            pb: 2,
-            "& .swiper-button-prev, & .swiper-button-next": {
-              color: "#800000",
-              width: 44,
-              height: 44,
-              borderRadius: "50%",
-              backgroundColor: "rgba(255, 255, 255, 0.95)",
-              boxShadow: "0 4px 14px rgba(0, 0, 0, 0.15)",
-              border: "1.5px solid #D4AF37",
-              transition: "all 0.2s ease",
-              "&:hover": {
-                backgroundColor: "#800000",
-                color: "#ffffff",
-              },
-              "&::after": {
-                fontSize: "18px",
-                fontWeight: 900,
-              },
-            },
-          }}
-        >
+        <Box sx={{ px: { xs: 0, sm: 1 } }}>
           <Swiper
             modules={[Navigation, Autoplay]}
-            navigation
-            spaceBetween={28}
+            spaceBetween={20}
             slidesPerView={getSlidesPerView()}
-            autoplay={{ delay: 3500, disableOnInteraction: false }}
-            speed={900}
-            loop
+            autoplay={
+              prefersReducedMotion
+                ? false
+                : { delay: 3200, disableOnInteraction: false }
+            }
+            speed={prefersReducedMotion ? 150 : 700}
+            loop={membersData.length > 3}
           >
-            {membersData.map((member, idx) => {
-              const displayName = member.name || member.full_name || "Verified Member";
-              const userInitial = displayName.charAt(0).toUpperCase() || "M";
-              const locationText = member.city || "Karnataka, India";
-              const occupationText =
-                member.occupation || member.educational_qualification || "Professional";
-              const regNo =
-                member.registration_no ||
-                member.ref_no ||
-                member.user_id ||
-                (member._id ? String(member._id).slice(-6).toUpperCase() : `GK-${idx + 101}`);
-
+            {membersData.map((member: any) => {
+              const photo = member.image || member.images?.[0];
+              const age = calculateAge(member.date_of_birth) ?? member.age ?? "N/A";
               return (
-                <SwiperSlide key={member._id || member.registration_no || idx}>
-                  <Box sx={{ py: 1.5, px: 0.5 }}>
-                    <Card
+                <SwiperSlide key={member._id || member.registration_no}>
+                  <Box sx={{ pb: 2 }}>
+                    <Paper
+                      elevation={0}
                       sx={{
-                        borderRadius: "24px",
-                        backgroundColor: "#ffffff",
-                        border: "1.5px solid rgba(212, 175, 55, 0.35)",
-                        boxShadow: "0 12px 32px -6px rgba(128, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.04)",
+                        borderRadius: "16px",
+                        background: SANGAM_TOKENS.midnightInk,
                         overflow: "hidden",
                         display: "flex",
                         flexDirection: "column",
                         position: "relative",
-                        transition: "all 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-                        "&:hover": {
-                          transform: "translateY(-8px)",
-                          boxShadow: "0 22px 48px -8px rgba(128, 0, 0, 0.22)",
-                          borderColor: "#D4AF37",
-                        },
+                        border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                        minHeight: "390px",
+                        boxShadow: "0 12px 28px rgba(136, 19, 55, 0.14)",
                       }}
                     >
-                      {/* Portrait Photo Cover Area (Height: 230px) */}
-                      <Box
-                        sx={{
-                          width: "100%",
-                          height: 230,
-                          position: "relative",
-                          backgroundColor: "#420000",
-                          backgroundImage: member.image
-                            ? `url(${member.image})`
-                            : "linear-gradient(145deg, #420000 0%, #680000 50%, #300000 100%)",
-                          backgroundSize: "cover",
-                          backgroundPosition: "center top",
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "space-between",
-                          p: 2,
-                        }}
-                      >
-                        {/* Gradient Vignette for clear contrast */}
+                      {photo ? (
                         <Box
+                          component="img"
+                          src={photo}
+                          alt={member.name || "Member"}
                           sx={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            objectPosition: "center top",
                             position: "absolute",
-                            inset: 0,
-                            background:
-                              "linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%)",
+                            top: 0,
+                            left: 0,
                           }}
                         />
-
-                        {/* Top High-Contrast ID Badge */}
+                      ) : (
                         <Box
                           sx={{
-                            position: "relative",
-                            zIndex: 2,
-                            display: "flex",
-                            justifyContent: "flex-start",
-                            alignItems: "center",
                             width: "100%",
+                            height: "100%",
+                            position: "absolute",
+                            top: 0,
+                            left: 0,
+                            background: "linear-gradient(145deg, #9F1239 0%, #881337 100%)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            pb: 12,
+                            color: "rgba(212, 175, 55, 0.35)",
+                            fontSize: "5.5rem",
+                            fontWeight: 700,
+                            fontFamily: "'Playfair Display', Georgia, serif",
                           }}
                         >
-                          {/* High-Contrast ID Badge */}
-                          <Box
-                            sx={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              backgroundColor: "#0F172A",
-                              border: "1.5px solid #F59E0B",
-                              color: "#FDE047",
-                              fontWeight: 900,
-                              fontSize: "0.8rem",
-                              borderRadius: "14px",
-                              px: 1.4,
-                              py: 0.5,
-                              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.5)",
-                              letterSpacing: "0.6px",
-                              fontFamily: "monospace",
-                            }}
-                          >
-                            ID: {regNo}
-                          </Box>
+                          {member.name ? member.name.charAt(0).toUpperCase() : "?"}
                         </Box>
+                      )}
 
-                        {/* Large Luxury Initial Avatar if no photo */}
-                        {!member.image && (
-                          <Box
-                            sx={{
-                              position: "absolute",
-                              top: "45%",
-                              left: "50%",
-                              transform: "translate(-50%, -50%)",
-                              width: 82,
-                              height: 82,
-                              borderRadius: "50%",
-                              background: "linear-gradient(135deg, #D4AF37 0%, #AA7C11 100%)",
-                              border: "3.5px solid #ffffff",
-                              boxShadow: "0 6px 20px rgba(0,0,0,0.35)",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            <Typography sx={{ fontSize: "2.3rem", fontWeight: 900, color: "#420000" }}>
-                              {userInitial}
-                            </Typography>
-                          </Box>
-                        )}
+                      <Box
+                        sx={{
+                          position: "absolute",
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          height: "72%",
+                          background:
+                            "linear-gradient(to top, rgba(11,25,44,0.98) 0%, rgba(11,25,44,0.78) 55%, rgba(11,25,44,0) 100%)",
+                          zIndex: 1,
+                        }}
+                      />
 
-                        {/* Bottom Overlay Info (Name & Age) */}
-                        <Box sx={{ position: "relative", zIndex: 1, textAlign: "left" }}>
-                          <Typography
-                            sx={{
-                              color: "#ffffff",
-                              fontWeight: 900,
-                              fontSize: "1.25rem",
-                              lineHeight: 1.2,
-                              textShadow: "0 2px 8px rgba(0,0,0,0.8)",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              letterSpacing: "-0.2px",
-                            }}
-                          >
-                            {displayName}, {calculateAge(member.date_of_birth) ?? member.age ?? 26}
-                          </Typography>
-                          <Typography
-                            sx={{
-                              color: "#FDE68A",
-                              fontSize: "0.82rem",
-                              fontWeight: 700,
-                              textShadow: "0 1px 4px rgba(0,0,0,0.8)",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 0.5,
-                              mt: 0.4,
-                            }}
-                          >
-                            <FaMapMarkerAlt size={11} color="#D4AF37" />
-                            {locationText}
-                          </Typography>
-                        </Box>
-                      </Box>
+                      <Typography
+                        sx={{
+                          position: "absolute",
+                          top: 14,
+                          right: 14,
+                          zIndex: 2,
+                          color: SANGAM_TOKENS.inkPrimary,
+                          fontSize: "0.74rem",
+                          fontWeight: 800,
+                          backgroundColor: SANGAM_TOKENS.champagneGold,
+                          px: 1.4,
+                          py: 0.45,
+                          borderRadius: "8px",
+                        }}
+                      >
+                        #{member.registration_no}
+                      </Typography>
 
-                      {/* Card Details Body */}
-                      <CardContent
+                      <Box
                         sx={{
                           p: 2.5,
                           display: "flex",
                           flexDirection: "column",
-                          gap: 1.4,
+                          flex: 1,
+                          justifyContent: "flex-end",
                           textAlign: "left",
+                          position: "relative",
+                          zIndex: 2,
                         }}
                       >
-                        {/* Tags Row: Caste & Sub-caste */}
-                        <Box sx={{ display: "flex", gap: 0.8, flexWrap: "wrap" }}>
-                          <Chip
-                            label={member.caste || "All Communities"}
-                            size="small"
-                            sx={{
-                              height: 24,
-                              fontSize: "0.75rem",
-                              fontWeight: 800,
-                              backgroundColor: "rgba(128, 0, 0, 0.08)",
-                              color: "#800000",
-                              border: "1px solid rgba(128, 0, 0, 0.2)",
-                              borderRadius: "8px",
-                            }}
-                          />
-                          <Chip
-                            label="Never Married"
-                            size="small"
-                            sx={{
-                              height: 24,
-                              fontSize: "0.75rem",
-                              fontWeight: 600,
-                              backgroundColor: "#F1F5F9",
-                              color: "#475569",
-                              borderRadius: "8px",
-                            }}
-                          />
-                        </Box>
-
-                        {/* Profession */}
-                        <Box
+                        <Typography
+                          noWrap
                           sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 1,
-                            p: "6px 12px",
-                            borderRadius: "10px",
-                            backgroundColor: "rgba(128, 0, 0, 0.04)",
-                            border: "1px solid rgba(128, 0, 0, 0.08)",
+                            fontFamily: "'Playfair Display', Georgia, serif",
+                            color: "#FFFFFF",
+                            fontWeight: 700,
+                            mb: 0.75,
+                            fontSize: "1.4rem",
                           }}
                         >
-                          <FaBriefcase size={13} color="#800000" style={{ flexShrink: 0 }} />
-                          <Typography
+                          {member.name || "Member"}
+                        </Typography>
+
+                        <Box sx={{ display: "flex", gap: 1, mb: 2, alignItems: "center", flexWrap: "wrap" }}>
+                          <Chip
+                            label={`${age} yrs`}
+                            size="small"
                             sx={{
-                              color: "#334155",
-                              fontSize: "0.84rem",
-                              fontWeight: 600,
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
+                              backgroundColor: "rgba(212,175,55,0.18)",
+                              color: SANGAM_TOKENS.champagneGold,
+                              border: "1px solid rgba(212,175,55,0.35)",
+                              fontWeight: 700,
+                              fontSize: "0.76rem",
+                              borderRadius: "8px",
                             }}
-                          >
-                            {occupationText}
+                          />
+                          <Typography noWrap sx={{ color: "#E2E8F0", fontSize: "0.86rem", fontWeight: 500 }}>
+                            {member.city || "Location N/A"}
                           </Typography>
                         </Box>
 
-                        {/* Education */}
-                        {member.educational_qualification && (
-                          <Box
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 1,
-                              p: "6px 12px",
-                              borderRadius: "10px",
-                              backgroundColor: "rgba(212, 175, 55, 0.08)",
-                              border: "1px solid rgba(212, 175, 55, 0.2)",
-                            }}
-                          >
-                            <FaGraduationCap size={14} color="#B38F26" style={{ flexShrink: 0 }} />
-                            <Typography
-                              sx={{
-                                color: "#475569",
-                                fontSize: "0.84rem",
-                                fontWeight: 600,
-                                whiteSpace: "nowrap",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                              }}
-                            >
-                              {member.educational_qualification}
-                            </Typography>
-                          </Box>
-                        )}
-
-                        {/* Action Button */}
-                        <Button
-                          fullWidth
-                          variant="contained"
-                          onClick={handleCardClick}
-                          endIcon={<FaArrowRight size={12} />}
+                        <Box
                           sx={{
-                            mt: 0.5,
-                            background: "linear-gradient(135deg, #800000 0%, #991B1B 50%, #AA141C 100%)",
-                            color: "#FFF8E7",
-                            borderRadius: "20px",
-                            height: "44px",
-                            textTransform: "none",
-                            fontWeight: 800,
-                            fontSize: "0.92rem",
-                            boxShadow: "0 4px 14px rgba(128, 0, 0, 0.25)",
-                            "&:hover": {
-                              background: "linear-gradient(135deg, #660000 0%, #800000 100%)",
-                              boxShadow: "0 6px 20px rgba(128, 0, 0, 0.4)",
-                            },
+                            width: "100%",
+                            display: "grid",
+                            gridTemplateColumns: "1fr 1fr",
+                            gap: 1.5,
+                            background: "rgba(255,255,255,0.06)",
+                            borderRadius: "12px",
+                            p: 1.5,
+                            border: "1px solid rgba(255,255,255,0.12)",
                           }}
                         >
-                          Connect Profile
-                        </Button>
-                      </CardContent>
-                    </Card>
+                          <Box sx={{ textAlign: "left", minWidth: 0 }}>
+                            <Typography sx={{ color: "#94A3B8", fontSize: "0.66rem", textTransform: "uppercase", fontWeight: 700 }}>
+                              Caste
+                            </Typography>
+                            <Typography noWrap sx={{ color: "#F8FAFC", fontSize: "0.82rem", fontWeight: 600 }}>
+                              {member.caste || "N/A"}
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ textAlign: "left", minWidth: 0 }}>
+                            <Typography sx={{ color: "#94A3B8", fontSize: "0.66rem", textTransform: "uppercase", fontWeight: 700 }}>
+                              Education
+                            </Typography>
+                            <Typography noWrap sx={{ color: "#F8FAFC", fontSize: "0.82rem", fontWeight: 600 }}>
+                              {member.educational_qualification || "N/A"}
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ textAlign: "left", gridColumn: "span 2", minWidth: 0 }}>
+                            <Typography sx={{ color: "#94A3B8", fontSize: "0.66rem", textTransform: "uppercase", fontWeight: 700 }}>
+                              Occupation
+                            </Typography>
+                            <Typography noWrap sx={{ color: "#F8FAFC", fontSize: "0.82rem", fontWeight: 600 }}>
+                              {member.occupation || "N/A"}
+                            </Typography>
+                          </Box>
+                        </Box>
+                      </Box>
+                    </Paper>
                   </Box>
                 </SwiperSlide>
               );
@@ -459,10 +308,9 @@ const Members = () => {
           </Swiper>
         </Box>
       </Container>
+      <Footer />
     </Box>
-    <Footer />
-  </>
-);
+  );
 };
 
 export default Members;

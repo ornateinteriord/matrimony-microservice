@@ -1,394 +1,467 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
+  Badge,
   Box,
-  Typography,
-  Pagination,
   Button,
   Chip,
-  TextField,
-  InputAdornment,
-  Card,
+  Pagination,
+  Paper,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import {
-  Favorite,
-  Search,
-  PersonSearch,
-  AutoAwesome,
+  GridViewRounded,
+  StyleRounded,
   Tune,
 } from "@mui/icons-material";
-import { useGetMyMatches } from "../../api/User";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { toast } from "../../../utils/toast";
+import TokenService from "../../token/tokenService";
+import {
+  fetchMyMatchesPage,
+  useGetMemberDetails,
+  useSwipeLikeAction,
+  useUserInteractionSets,
+} from "../../api/User";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
-import PageBlurLoader from "../../common/PageBlurLoader";
+import { LoadingTextSpinner } from "../../../utils/common";
 import UserCard from "../../common/UserCard";
-import { useNavigate } from "react-router-dom";
+import MatchSwipeDeck from "../../common/MatchSwipeDeck";
+import DiscoveryFilterSheet from "../../common/DiscoveryFilterSheet";
+import ProfileCompletionCard from "../../common/ProfileCompletionCard";
+import useStore, { countActiveDiscoveryFilters } from "../../../store";
+import { matchesDiscoveryFilters } from "../../../utils/compatibility";
+import { resolveMembershipStatus } from "../../../utils/membership";
+import { triggerHaptic } from "../../../utils/haptics";
+import { SANGAM_TOKENS } from "../../../theme/theme";
+import type { UserLayoutContext } from "../User/UserNavBar";
+
+const ITEMS_PER_PAGE = 18;
+const EMPTY_IDS: string[] = [];
+
+const getRegNo = (profile: any): string =>
+  String(profile?.registration_no || profile?.ref_no || "").trim();
 
 const MyMatches = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [openDialog, setOpenDialog] = useState(false);
-  const [currentTab, setCurrentTab] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
-  const itemsPerPage = 8;
+  const theme = useTheme();
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const navigate = useNavigate();
+  const outletCtx = useOutletContext<UserLayoutContext | null>();
+  const registerNo = TokenService.getRegistrationNo();
+  const regKey = String(registerNo || "").trim();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [openDialog, setOpenDialog] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [stripDismissed, setStripDismissed] = useState(false);
+
+  const discoveryViewMode = useStore((s) => s.discoveryViewMode);
+  const setDiscoveryViewMode = useStore((s) => s.setDiscoveryViewMode);
+  const discoveryFilters = useStore((s) => s.discoveryFilters);
+  const resetDiscoveryFilters = useStore((s) => s.resetDiscoveryFilters);
+  const passedIds = useStore((s) =>
+    regKey ? s.passedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
+  );
+  const shortlistedIds = useStore((s) =>
+    regKey ? s.shortlistedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
+  );
+  const markPassed = useStore((s) => s.markPassed);
+  const clearPassed = useStore((s) => s.clearPassed);
+  const toggleShortlist = useStore((s) => s.toggleShortlist);
+  const pushUndo = useStore((s) => s.pushUndo);
+
+  const { data: viewerProfile } = useGetMemberDetails(registerNo);
+  const { data: interactionSets } = useUserInteractionSets(registerNo);
+  const { mutateAsync: swipeLikeAsync, isPending: isLikePending } = useSwipeLikeAction();
 
   const {
-    mutate: fetchProfiles,
     data,
-    isPending: isUsersLoading,
-  } = useGetMyMatches();
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["myMatches", currentPage],
+    queryFn: () =>
+      fetchMyMatchesPage({ page: currentPage - 1, pageSize: ITEMS_PER_PAGE }),
+  });
 
-  const handleOpenDialog = useCallback((user) => {
+  const membership = useMemo(
+    () => resolveMembershipStatus(viewerProfile, TokenService.getRole()),
+    [viewerProfile]
+  );
+
+  const activeFilterCount = countActiveDiscoveryFilters(discoveryFilters);
+
+  const actedOnSet = useMemo(
+    () => new Set(interactionSets?.actedOnIds || []),
+    [interactionSets]
+  );
+  const passedSet = useMemo(() => new Set(passedIds), [passedIds]);
+  const receivedSet = useMemo(
+    () => new Set(interactionSets?.receivedSenderIds || []),
+    [interactionSets]
+  );
+  const sentSet = useMemo(
+    () => new Set(interactionSets?.sentRecipientIds || []),
+    [interactionSets]
+  );
+  const connectedSet = useMemo(
+    () => new Set(interactionSets?.connectedIds || []),
+    [interactionSets]
+  );
+
+  const rawProfiles = useMemo(
+    () => (Array.isArray(data?.content) ? data.content : []),
+    [data]
+  );
+
+  const deckProfiles = useMemo(() => {
+    return rawProfiles.filter((candidate: any) => {
+      const id = getRegNo(candidate);
+      if (!id) return false;
+      if (actedOnSet.has(id) || passedSet.has(id)) return false;
+      return matchesDiscoveryFilters(candidate, discoveryFilters, shortlistedIds);
+    });
+  }, [rawProfiles, actedOnSet, passedSet, discoveryFilters, shortlistedIds]);
+
+  const gridProfiles = useMemo(() => {
+    return rawProfiles.filter((candidate: any) => {
+      const id = getRegNo(candidate);
+      if (!id || passedSet.has(id)) return false;
+      return matchesDiscoveryFilters(candidate, discoveryFilters, shortlistedIds);
+    });
+  }, [rawProfiles, passedSet, discoveryFilters, shortlistedIds]);
+
+  const totalPages = useMemo(() => {
+    return data?.totalRecords ? Math.max(1, Math.ceil(data.totalRecords / ITEMS_PER_PAGE)) : 1;
+  }, [data]);
+
+  const handleOpenDialog = useCallback((user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   }, []);
 
-  useEffect(() => {
-    fetchProfiles({ page: currentPage - 1, pageSize: itemsPerPage });
-  }, [currentPage, fetchProfiles]);
+  const handleExplorePremium = useCallback(
+    (msg?: string) => {
+      if (outletCtx?.openExplorePremium) {
+        outletCtx.openExplorePremium(msg);
+      } else {
+        navigate("/membership");
+      }
+    },
+    [outletCtx, navigate]
+  );
 
-  const handlePageChange = (event, page) => {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const handleGridPass = useCallback(
+    (profile: any) => {
+      const id = getRegNo(profile);
+      if (!id || !regKey) return;
+      triggerHaptic("pass");
+      markPassed(regKey, id);
+      pushUndo({ userRegNo: regKey, targetRegNo: id, action: "pass", profile });
+      toast.info("Profile passed");
+    },
+    [regKey, markPassed, pushUndo]
+  );
 
-  const totalRecords = data?.totalRecords || 0;
-  const totalPages = useMemo(() => {
-    return totalRecords > 0 ? Math.ceil(totalRecords / itemsPerPage) : 1;
-  }, [totalRecords, itemsPerPage]);
+  const handleGridExpressInterest = useCallback(
+    async (profile: any) => {
+      const id = getRegNo(profile);
+      if (!id || !regKey) return;
+      if (membership.isFree) {
+        handleExplorePremium(
+          "Upgrade to Silver or Premium to express interest and connect directly."
+        );
+        return;
+      }
+      try {
+        const res = await swipeLikeAsync({
+          selfRegNo: regKey,
+          targetRegNo: id,
+          isIncomingPending: receivedSet.has(id),
+        });
+        triggerHaptic("success");
+        toast.success(
+          res.matched
+            ? "Mutual Match! Connection accepted."
+            : "Interest expressed successfully!"
+        );
+      } catch {
+        toast.error("Could not send interest right now.");
+      }
+    },
+    [regKey, membership.isFree, handleExplorePremium, swipeLikeAsync, receivedSet]
+  );
 
-  // Filter profiles locally by search query if user types in search box
-  const filteredProfiles = useMemo(() => {
-    if (!data?.content) return [];
-    if (!searchQuery.trim()) return data.content;
-    const q = searchQuery.toLowerCase();
-    return data.content.filter((p) => {
-      const name = `${p.first_name || ""} ${p.last_name || ""}`.toLowerCase();
-      const caste = (p.caste || "").toLowerCase();
-      const city = (p.city || "").toLowerCase();
-      const occupation = (p.occupation || "").toLowerCase();
-      const regNo = (p.registration_no || "").toLowerCase();
-      return (
-        name.includes(q) ||
-        caste.includes(q) ||
-        city.includes(q) ||
-        occupation.includes(q) ||
-        regNo.includes(q)
-      );
-    });
-  }, [data?.content, searchQuery]);
-
-  const startRecord = (currentPage - 1) * itemsPerPage + 1;
-  const endRecord = Math.min(currentPage * itemsPerPage, totalRecords);
+  const handleGridToggleShortlist = useCallback(
+    (profile: any) => {
+      const id = getRegNo(profile);
+      if (!id || !regKey) return;
+      const active = toggleShortlist(regKey, id);
+      triggerHaptic("light");
+      toast.success(active ? "Added to shortlist" : "Removed from shortlist");
+    },
+    [regKey, toggleShortlist]
+  );
 
   return (
-    <Box
-      sx={{
-        p: { xs: 2, sm: 3, md: 3.5 },
-        backgroundColor: "#F8FAFC",
-        minHeight: "100%",
-      }}
-    >
-      {/* Executive Page Header Banner */}
-      <Card
-        sx={{
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
-          borderRadius: "16px",
-          p: { xs: 2.5, sm: 3 },
-          mb: 3.5,
-          color: "#ffffff",
-          boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        {/* Subtle decorative gold glow in background */}
-        <Box
-          sx={{
-            position: "absolute",
-            top: -40,
-            right: -40,
-            width: 180,
-            height: 180,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(212, 175, 55, 0.25) 0%, rgba(212, 175, 55, 0) 70%)",
-            pointerEvents: "none",
-          }}
-        />
-
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            alignItems: { xs: "flex-start", md: "center" },
-            justifyContent: "space-between",
-            gap: 2,
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
-          <Box>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 0.75 }}>
-              <AutoAwesome sx={{ color: "#D4AF37", fontSize: 28 }} />
-              <Typography
-                variant="h4"
-                sx={{
-                  fontWeight: 800,
-                  fontSize: { xs: "1.45rem", sm: "1.75rem", md: "2rem" },
-                  letterSpacing: "-0.5px",
-                  color: "#ffffff !important",
-                }}
-              >
-                My Matches
-              </Typography>
-            </Box>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "rgba(255, 255, 255, 0.85)",
-                fontSize: { xs: "0.85rem", sm: "0.92rem" },
-                maxWidth: 600,
-              }}
-            >
-              Handpicked profiles matching your partner preferences, community & horoscope.
-            </Typography>
-          </Box>
-
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              flexWrap: "wrap",
-            }}
-          >
-            <Chip
-              label={`${totalRecords} Matching Profiles`}
-              sx={{
-                background: "rgba(255, 255, 255, 0.16)",
-                backdropFilter: "blur(8px)",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: "0.82rem",
-                height: 32,
-                borderRadius: "16px",
-                border: "1px solid rgba(255, 255, 255, 0.3)",
-                px: 1,
-              }}
-            />
-            <Button
-              variant="contained"
-              size="small"
-              onClick={() => navigate("/user/search")}
-              startIcon={<Tune sx={{ fontSize: 16 }} />}
-              sx={{
-                background: "#D4AF37",
-                color: "#1F2937",
-                fontWeight: 700,
-                fontSize: "0.82rem",
-                textTransform: "none",
-                borderRadius: "10px",
-                px: 2,
-                py: 0.8,
-                boxShadow: "0 3px 10px rgba(0, 0, 0, 0.2)",
-                "&:hover": {
-                  background: "#F59E0B",
-                },
-              }}
-            >
-              Adjust Preferences
-            </Button>
-          </Box>
-        </Box>
-      </Card>
-
-      {/* Filter and Quick Search Toolbar */}
+    <Box sx={{ py: { xs: 0.5, sm: 2 }, width: "100%" }}>
+      {/* Discovery Header */}
       <Box
         sx={{
           display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          alignItems: "center",
+          flexDirection: {
+            xs: discoveryViewMode === "deck" ? "row" : "column",
+            sm: "row",
+          },
           justifyContent: "space-between",
-          gap: 2,
-          mb: 3,
+          alignItems: {
+            xs: discoveryViewMode === "deck" ? "center" : "stretch",
+            sm: "center",
+          },
+          gap: { xs: 1, sm: 1.5 },
+          mb: { xs: discoveryViewMode === "deck" ? 1 : 2, sm: 2 },
         }}
       >
-        <TextField
-          size="small"
-          placeholder="Filter matches by name, caste, city, or ID..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search sx={{ color: "#800000", fontSize: 20 }} />
-              </InputAdornment>
-            ),
-          }}
-          sx={{
-            width: { xs: "100%", sm: 360 },
-            backgroundColor: "#ffffff",
-            borderRadius: "10px",
-            "& .MuiOutlinedInput-root": {
-              borderRadius: "10px",
-              "& fieldset": { borderColor: "#E2E8F0" },
-              "&:hover fieldset": { borderColor: "#CBD5E1" },
-              "&.Mui-focused fieldset": { borderColor: "#800000" },
-            },
-          }}
-        />
-
-        <Typography
-          variant="body2"
-          sx={{ color: "#64748B", fontWeight: 600, fontSize: "0.86rem" }}
-        >
-          {totalRecords > 0
-            ? `Showing ${startRecord}–${endRecord} of ${totalRecords} profiles`
-            : "No records to display"}
-        </Typography>
-      </Box>
-
-      {/* Content Area */}
-      {isUsersLoading ? (
-        <PageBlurLoader message="Finding your matches..." />
-      ) : filteredProfiles.length === 0 ? (
-        <Card
-          sx={{
-            py: 8,
-            px: 3,
-            textAlign: "center",
-            borderRadius: "16px",
-            border: "1px dashed #CBD5E1",
-            backgroundColor: "#ffffff",
-            boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
-          }}
-        >
-          <PersonSearch sx={{ fontSize: 60, color: "#94A3B8", mb: 1.5 }} />
-          <Typography variant="h6" sx={{ fontWeight: 700, color: "#1E293B", mb: 1 }}>
-            No Matches Found
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontSize: { xs: discoveryViewMode === "deck" ? "1.22rem" : "1.45rem", sm: "1.85rem" },
+              fontWeight: 700,
+              color: SANGAM_TOKENS.inkPrimary,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {discoveryViewMode === "deck" && isSmallScreen ? "Discover" : "Discover Matches"}
           </Typography>
           <Typography
-            variant="body2"
-            sx={{ color: "#64748B", maxWidth: 450, mx: "auto", mb: 2.5 }}
+            sx={{
+              display: { xs: discoveryViewMode === "deck" ? "none" : "block", sm: "block" },
+              fontSize: "0.84rem",
+              color: SANGAM_TOKENS.inkMuted,
+            }}
           >
-            {searchQuery
-              ? `No profile matches your search "${searchQuery}". Try a different keyword.`
-              : "We couldn't find matches strictly matching your criteria right now. Broaden your partner preferences to see more candidates."}
+            {discoveryViewMode === "deck"
+              ? "Swipe right to express interest, left to pass, or tap for bio-data."
+              : "Browse tailored recommendations matched to your partner preferences."}
           </Typography>
-          <Button
-            variant="contained"
-            onClick={() => {
-              if (searchQuery) setSearchQuery("");
-              else navigate("/user/search");
+        </Box>
+
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 0.75, flexShrink: 0 }}>
+          <Badge
+            badgeContent={activeFilterCount}
+            color="error"
+            sx={{ "& .MuiBadge-badge": { backgroundColor: SANGAM_TOKENS.sindoorRose } }}
+          >
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Tune />}
+              onClick={() => setFilterSheetOpen(true)}
+              sx={{
+                minHeight: { xs: 36, sm: 40 },
+                px: { xs: 1.25, sm: 1.75 },
+                borderRadius: "10px",
+                borderColor: SANGAM_TOKENS.sandBorder,
+                backgroundColor: SANGAM_TOKENS.card,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 600,
+              }}
+            >
+              Filters
+            </Button>
+          </Badge>
+
+          <ToggleButtonGroup
+            value={discoveryViewMode}
+            exclusive
+            size="small"
+            aria-label="Discovery view mode"
+            onChange={(_, val) => {
+              if (val) setDiscoveryViewMode(val);
             }}
             sx={{
-              background: "#800000",
-              "&:hover": { background: "#660000" },
-              textTransform: "none",
-              fontWeight: 700,
+              backgroundColor: SANGAM_TOKENS.card,
+              border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
               borderRadius: "10px",
-              px: 3,
+              "& .MuiToggleButton-root": {
+                border: "none",
+                px: { xs: 1, sm: 1.5 },
+                minHeight: { xs: 34, sm: 38 },
+                fontSize: { xs: "0.78rem", sm: "0.85rem" },
+                fontWeight: 600,
+                textTransform: "none",
+                color: SANGAM_TOKENS.inkMuted,
+                "&.Mui-selected": {
+                  backgroundColor: SANGAM_TOKENS.midnightInk,
+                  color: "#FFFFFF",
+                  "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+                },
+              },
             }}
           >
-            {searchQuery ? "Clear Search Filter" : "Explore All Profiles"}
-          </Button>
-        </Card>
+            <ToggleButton value="deck" aria-label="Swipe deck mode">
+              <StyleRounded sx={{ fontSize: 16, mr: 0.4 }} />
+              Deck
+            </ToggleButton>
+            <ToggleButton value="grid" aria-label="Grid browse mode">
+              <GridViewRounded sx={{ fontSize: 16, mr: 0.4 }} />
+              Grid
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
+      </Box>
+
+      {/* Active filter summary pills */}
+      {activeFilterCount > 0 && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.8, mb: 1.5, alignItems: "center" }}>
+          <Chip
+            label={`${activeFilterCount} filter(s) active`}
+            size="small"
+            onDelete={resetDiscoveryFilters}
+            sx={{
+              backgroundColor: SANGAM_TOKENS.sindoorTint,
+              color: SANGAM_TOKENS.sindoorRose,
+              fontWeight: 700,
+            }}
+          />
+        </Box>
+      )}
+
+      {/* Slim Profile Completion Strip */}
+      {!stripDismissed && viewerProfile && (
+        <ProfileCompletionCard
+          userProfile={viewerProfile}
+          variant="strip"
+          onDismiss={() => setStripDismissed(true)}
+        />
+      )}
+
+      {/* Main Discovery Mode */}
+      {discoveryViewMode === "deck" ? (
+        <MatchSwipeDeck
+          profiles={deckProfiles}
+          viewerProfile={viewerProfile}
+          selfRegNo={registerNo}
+          receivedSenderIds={interactionSets?.receivedSenderIds || []}
+          isLoading={isLoading}
+          isError={isError}
+          errorMessage={(error as any)?.message}
+          onRetry={() => refetch()}
+          onOpenBioData={handleOpenDialog}
+          onOpenFilters={() => setFilterSheetOpen(true)}
+          onExplorePremium={handleExplorePremium}
+          hasActiveFilters={activeFilterCount > 0}
+          onResetFilters={resetDiscoveryFilters}
+          onSwitchToGrid={() => setDiscoveryViewMode("grid")}
+          passedCount={passedIds.length}
+          onClearPassed={() => regKey && clearPassed(regKey)}
+          onNavigateAccepted={() => navigate("/user/myintrest")}
+        />
+      ) : isLoading ? (
+        <LoadingTextSpinner />
+      ) : gridProfiles.length === 0 ? (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 4,
+            textAlign: "center",
+            borderRadius: "16px",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+            backgroundColor: SANGAM_TOKENS.card,
+          }}
+        >
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+            No matches found for your current filters
+          </Typography>
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2 }}>
+            Adjust your filter preferences or switch to Swipe Deck mode.
+          </Typography>
+          {activeFilterCount > 0 && (
+            <Button variant="contained" onClick={resetDiscoveryFilters}>
+              Reset Filters
+            </Button>
+          )}
+        </Paper>
       ) : (
         <Box
           sx={{
             display: "grid",
             gridTemplateColumns: {
               xs: "1fr",
-              sm: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-              lg: "repeat(4, 1fr)",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(2, minmax(0, 1fr))",
+              lg: "repeat(3, minmax(0, 1fr))",
+              xl: "repeat(4, minmax(0, 1fr))",
             },
-            gap: { xs: 2.5, sm: 3 },
+            gap: { xs: 1.75, sm: 2.25 },
             width: "100%",
-            alignItems: "stretch",
           }}
         >
-          {filteredProfiles.map((user, idx) => (
-            <UserCard
-              key={`${user._id || user.registration_no || idx}-${idx}`}
-              profile={user}
-              onViewMore={handleOpenDialog}
-              showCancelButton={false}
-            />
-          ))}
+          {gridProfiles.map((user: any, idx: number) => {
+            const id = getRegNo(user);
+            const status = connectedSet.has(id)
+              ? "accepted"
+              : sentSet.has(id)
+              ? "pending"
+              : "none";
+
+            return (
+              <UserCard
+                key={`${user._id || id}-${idx}`}
+                profile={user}
+                viewerProfile={viewerProfile}
+                onViewMore={handleOpenDialog}
+                onPass={handleGridPass}
+                onExpressInterest={handleGridExpressInterest}
+                onToggleShortlist={handleGridToggleShortlist}
+                isShortlisted={shortlistedIds.includes(id)}
+                interestStatus={status}
+                isInterestBusy={isLikePending}
+              />
+            );
+          })}
         </Box>
       )}
 
-      {/* Luxury Modern Pagination Footer */}
-      {totalPages > 1 && (
-        <Card
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            alignItems: "center",
-            justifyContent: "space-between",
-            p: { xs: 2, sm: 2.5 },
-            mt: 4,
-            borderRadius: "14px",
-            backgroundColor: "#ffffff",
-            border: "1px solid #E2E8F0",
-            boxShadow: "0 2px 10px rgba(0, 0, 0, 0.04)",
-            gap: 2,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Typography variant="body2" sx={{ color: "#475569", fontWeight: 600 }}>
-              Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
-            </Typography>
-            <Typography variant="body2" sx={{ color: "#94A3B8" }}>
-              •
-            </Typography>
-            <Typography variant="body2" sx={{ color: "#64748B" }}>
-              Showing {startRecord}–{endRecord} of {totalRecords} matches
-            </Typography>
-          </Box>
-
+      {discoveryViewMode === "grid" && totalPages > 1 && (
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
           <Pagination
             count={totalPages}
             page={currentPage}
-            onChange={handlePageChange}
-            shape="rounded"
-            sx={{
-              "& .MuiPaginationItem-root": {
-                fontWeight: 600,
-                fontSize: "0.88rem",
-                borderRadius: "8px",
-                border: "1px solid #E2E8F0",
-                color: "#334155",
-                transition: "all 0.2s ease",
-                "&:hover": {
-                  backgroundColor: "rgba(128, 0, 0, 0.08)",
-                  borderColor: "#800000",
-                  color: "#800000",
-                },
-                "&.Mui-selected": {
-                  backgroundColor: "#800000 !important",
-                  color: "#ffffff !important",
-                  borderColor: "#800000",
-                  fontWeight: 700,
-                  boxShadow: "0 2px 8px rgba(128, 0, 0, 0.35)",
-                  "&:hover": {
-                    backgroundColor: "#660000 !important",
-                  },
-                },
-              },
+            onChange={(_, page) => {
+              setCurrentPage(page);
+              window.scrollTo({ top: 0, left: 0, behavior: "auto" });
             }}
+            color="primary"
+            shape="rounded"
+            size={isSmallScreen ? "small" : "medium"}
           />
-        </Card>
+        </Box>
       )}
+
+      <DiscoveryFilterSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        totalMatching={discoveryViewMode === "deck" ? deckProfiles.length : gridProfiles.length}
+      />
 
       {selectedUser && (
         <ProfileDialog
           openDialog={openDialog}
           setOpenDialog={setOpenDialog}
           selectedUser={selectedUser}
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          isLoading={false}
+          onExplorePremium={handleExplorePremium}
         />
       )}
     </Box>

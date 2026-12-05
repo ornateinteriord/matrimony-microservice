@@ -1,62 +1,92 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
+  Avatar,
   Box,
-  Typography,
   Button,
   Chip,
-  Grid,
-  Avatar,
-  Paper,
-  Divider,
-  Tooltip,
   Dialog,
+  Divider,
   IconButton,
+  Paper,
+  Tooltip,
+  Typography,
 } from "@mui/material";
 import {
-  Edit as EditIcon,
-  Verified as VerifiedIcon,
-  LocationOn as LocationIcon,
-  School as SchoolIcon,
-  Favorite as FavoriteIcon,
-  FamilyRestroom as FamilyIcon,
-  Psychology as AstroIcon,
-  Restaurant as DietIcon,
-  Phone as PhoneIcon,
-  Person as PersonIcon,
-  PhotoLibrary as PhotoLibraryIcon,
   Close as CloseIcon,
+  Edit as EditIcon,
+  FamilyRestroom as FamilyIcon,
+  Favorite as FavoriteIcon,
+  LocationOn as LocationIcon,
   NavigateBefore as NavigateBeforeIcon,
   NavigateNext as NavigateNextIcon,
+  Person as PersonIcon,
+  Phone as PhoneIcon,
+  PhotoLibrary as PhotoLibraryIcon,
+  Psychology as AstroIcon,
+  Restaurant as DietIcon,
+  School as SchoolIcon,
+  Verified as VerifiedIcon,
 } from "@mui/icons-material";
 import { calculateAge } from "../../../utils/common";
+import { resolveMembershipStatus } from "../../../utils/membership";
+import ProfileCompletionCard from "../../common/ProfileCompletionCard";
+import { SANGAM_TOKENS } from "../../../theme/theme";
 
 interface ProfileViewProps {
   userProfile: any;
   isOwner?: boolean;
   onEdit?: () => void;
+  onEditTab?: (tabIndex: number) => void;
   onSendInterest?: () => void;
   interestStatus?: string;
   isInterestLoading?: boolean;
 }
 
-const DetailRow: React.FC<{ label: string; value?: string | number | null; icon?: React.ReactNode }> = ({
-  label,
-  value,
-  icon,
-}) => {
-  const displayValue = value && String(value).trim() !== "" ? String(value) : "Not Specified";
+const DetailRow: React.FC<{
+  label: string;
+  value?: string | number | null;
+  icon?: React.ReactNode;
+}> = ({ label, value, icon }) => {
+  const displayValue =
+    value && String(value).trim() !== "" ? String(value) : "Not Specified";
   return (
-    <Box sx={{ display: "flex", alignItems: "flex-start", py: 1, borderBottom: "1px solid #f1f5f9" }}>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "flex-start",
+        py: 1,
+        borderBottom: `1px solid ${SANGAM_TOKENS.parchment}`,
+      }}
+    >
       {icon && (
-        <Box sx={{ color: "#64748b", mr: 1.5, mt: 0.3, display: "flex", alignItems: "center" }}>
+        <Box sx={{ color: SANGAM_TOKENS.inkMuted, mr: 1.5, mt: 0.3, display: "flex", alignItems: "center" }}>
           {icon}
         </Box>
       )}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="caption" sx={{ color: "#64748b", fontWeight: 500, display: "block", textTransform: "uppercase", fontSize: "0.7rem", letterSpacing: "0.5px" }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: SANGAM_TOKENS.inkMuted,
+            fontWeight: 600,
+            display: "block",
+            textTransform: "uppercase",
+            fontSize: "0.7rem",
+            letterSpacing: "0.05em",
+          }}
+        >
           {label}
         </Typography>
-        <Typography variant="body2" sx={{ color: "#1e293b", fontWeight: 600, fontSize: "0.9rem", mt: 0.2, wordBreak: "break-word" }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: SANGAM_TOKENS.inkPrimary,
+            fontWeight: 600,
+            fontSize: "0.9rem",
+            mt: 0.2,
+            wordBreak: "break-word",
+          }}
+        >
           {displayValue}
         </Typography>
       </Box>
@@ -64,27 +94,44 @@ const DetailRow: React.FC<{ label: string; value?: string | number | null; icon?
   );
 };
 
-const SectionCard: React.FC<{ title: string; icon: React.ReactNode; children: React.ReactNode }> = ({
-  title,
-  icon,
-  children,
-}) => (
+const SectionCard: React.FC<{
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ title, icon, children }) => (
   <Paper
     elevation={0}
     sx={{
-      p: 2.5,
-      mb: 3,
-      borderRadius: "6px",
-      border: "1px solid #e2e8f0",
-      backgroundColor: "#ffffff",
-      boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+      p: { xs: 2, sm: 2.5 },
+      mb: 2.5,
+      borderRadius: "16px",
+      border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+      backgroundColor: SANGAM_TOKENS.card,
       width: "100%",
       boxSizing: "border-box",
     }}
   >
-    <Box sx={{ display: "flex", alignItems: "center", mb: 2, pb: 1, borderBottom: "2px solid #f1f5f9" }}>
-      <Box sx={{ color: "#700F2B", mr: 1.5, display: "flex", alignItems: "center" }}>{icon}</Box>
-      <Typography variant="h6" sx={{ fontSize: "1.05rem", fontWeight: 700, color: "#0f172a" }}>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        mb: 2,
+        pb: 1,
+        borderBottom: `2px solid ${SANGAM_TOKENS.parchment}`,
+      }}
+    >
+      <Box sx={{ color: SANGAM_TOKENS.sindoorRose, mr: 1.25, display: "flex", alignItems: "center" }}>
+        {icon}
+      </Box>
+      <Typography
+        variant="h6"
+        sx={{
+          fontFamily: "'Playfair Display', Georgia, serif",
+          fontSize: "1.08rem",
+          fontWeight: 700,
+          color: SANGAM_TOKENS.inkPrimary,
+        }}
+      >
         {title}
       </Typography>
     </Box>
@@ -96,6 +143,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   userProfile,
   isOwner = true,
   onEdit,
+  onEditTab,
   onSendInterest,
   interestStatus = "none",
   isInterestLoading = false,
@@ -105,18 +153,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   if (!userProfile) {
     return (
-      <Paper sx={{ p: 4, textAlign: "center", borderRadius: "6px", border: "1px solid #e2e8f0" }}>
-        <Typography variant="body1" sx={{ color: "#64748b" }}>
+      <Paper
+        elevation={0}
+        sx={{
+          p: 4,
+          textAlign: "center",
+          borderRadius: "16px",
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+        }}
+      >
+        <Typography variant="body1" sx={{ color: SANGAM_TOKENS.inkMuted }}>
           Profile information not available.
         </Typography>
       </Paper>
     );
   }
 
-  // Build list of all profile images
-  const allPhotos: string[] = Array.isArray(userProfile.images) && userProfile.images.length > 0
-    ? userProfile.images
-    : userProfile.image ? [userProfile.image] : [];
+  const allPhotos: string[] =
+    Array.isArray(userProfile.images) && userProfile.images.length > 0
+      ? userProfile.images
+      : userProfile.image
+      ? [userProfile.image]
+      : [];
 
   const handleOpenLightbox = (index: number) => {
     setLightboxIndex(index);
@@ -133,46 +191,57 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setLightboxIndex((prev) => (prev < allPhotos.length - 1 ? prev + 1 : 0));
   };
 
-  const role = (userProfile.user_role || userProfile.type_of_user || "FreeUser").toLowerCase();
-  const isPremium = role.includes("premium");
-  const isSilver = role.includes("silver");
-  const tierName = isPremium ? "Premium Member" : isSilver ? "Silver Member" : "Free Member";
-
-  const fullName = userProfile.full_name || userProfile.fullname || `${userProfile.first_name || ""} ${userProfile.last_name || ""}`.trim() || "Matrimony Member";
+  const membership = resolveMembershipStatus(userProfile);
+  const fullName =
+    userProfile.full_name ||
+    userProfile.fullname ||
+    `${userProfile.first_name || ""} ${userProfile.last_name || ""}`.trim() ||
+    "Matrimony Member";
   const regNo = userProfile.registration_no || userProfile.ref_no || "N/A";
-  const location = [userProfile.city, userProfile.state, userProfile.country].filter(Boolean).join(", ") || "Location Not Specified";
+  const location =
+    [userProfile.city, userProfile.state, userProfile.country].filter(Boolean).join(", ") ||
+    "Location Not Specified";
 
   return (
-    <Box sx={{ maxWidth: 1200, width: "100%", mx: "auto", pb: 5 }}>
+    <Box sx={{ maxWidth: 1200, width: "100%", mx: "auto", pb: 4 }}>
+      {isOwner && (
+        <Box sx={{ mb: 2.5 }}>
+          <ProfileCompletionCard
+            userProfile={userProfile}
+            variant="card"
+            onEditTab={onEditTab}
+          />
+        </Box>
+      )}
+
       {/* Hero Header Card */}
       <Paper
         elevation={0}
         sx={{
-          borderRadius: "6px",
-          border: "1px solid #e2e8f0",
-          backgroundColor: "#ffffff",
+          borderRadius: "18px",
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          backgroundColor: SANGAM_TOKENS.card,
           overflow: "hidden",
           mb: 3,
-          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
         }}
       >
         <Box
           sx={{
-            height: 80,
-            background: "#700F2B",
-            position: "relative",
+            height: 88,
+            background: "linear-gradient(135deg, #881337 0%, #9F1239 100%)",
+            borderBottom: `3px solid ${SANGAM_TOKENS.champagneGold}`,
           }}
         />
 
-        <Box sx={{ px: { xs: 2.5, md: 4 }, pb: 3, pt: 0, position: "relative" }}>
+        <Box sx={{ px: { xs: 2, md: 4 }, pb: 3, pt: 0, position: "relative" }}>
           <Box
             sx={{
               display: "flex",
               flexDirection: { xs: "column", sm: "row" },
               alignItems: { xs: "center", sm: "flex-end" },
-              mt: -7,
+              mt: -6,
               mb: 2,
-              gap: 3,
+              gap: { xs: 1.75, sm: 3 },
             }}
           >
             <Box
@@ -184,13 +253,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 src={userProfile.image}
                 alt={fullName}
                 sx={{
-                  width: { xs: 110, sm: 130 },
-                  height: { xs: 110, sm: 130 },
+                  width: { xs: 108, sm: 126 },
+                  height: { xs: 108, sm: 126 },
                   border: "4px solid #ffffff",
-                  boxShadow: "0 4px 14px rgba(0,0,0,0.12)",
-                  backgroundColor: "#f1f5f9",
-                  fontSize: "3rem",
-                  color: "#64748b",
+                  boxShadow: "0 6px 18px rgba(136, 19, 55, 0.16)",
+                  backgroundColor: SANGAM_TOKENS.sandSoft,
+                  fontSize: "2.8rem",
+                  color: SANGAM_TOKENS.midnightInk,
+                  fontFamily: "'Playfair Display', Georgia, serif",
                 }}
               >
                 {fullName.charAt(0)}
@@ -200,11 +270,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <VerifiedIcon
                     sx={{
                       position: "absolute",
-                      bottom: 8,
-                      right: 8,
-                      color: "#16a34a",
+                      bottom: 6,
+                      right: 6,
+                      color: SANGAM_TOKENS.tulsiJade,
                       backgroundColor: "#ffffff",
-                      borderRadius: "50%",
+                      borderRadius: "14px",
                       fontSize: 24,
                     }}
                   />
@@ -212,50 +282,84 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               )}
             </Box>
 
-            <Box sx={{ flex: 1, textAlign: { xs: "center", sm: "left" } }}>
-              <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, justifyContent: { xs: "center", sm: "flex-start" } }}>
-                <Typography variant="h5" sx={{ fontWeight: 800, color: "#0f172a" }}>
+            <Box sx={{ flex: 1, textAlign: { xs: "center", sm: "left" }, minWidth: 0 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 1,
+                  justifyContent: { xs: "center", sm: "flex-start" },
+                }}
+              >
+                <Typography
+                  variant="h5"
+                  sx={{
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontWeight: 700,
+                    color: SANGAM_TOKENS.inkPrimary,
+                  }}
+                >
                   {fullName}
                 </Typography>
                 <Chip
                   label={`ID: ${regNo}`}
                   size="small"
-                  sx={{ backgroundColor: "#f1f5f9", color: "#475569", fontWeight: 600, fontSize: "0.75rem", borderRadius: "4px" }}
+                  className="ss-tabular"
+                  sx={{
+                    backgroundColor: SANGAM_TOKENS.parchment,
+                    border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                    color: SANGAM_TOKENS.inkMuted,
+                    fontWeight: 700,
+                    fontSize: "0.74rem",
+                  }}
                 />
                 <Chip
-                  label={tierName}
+                  label={membership.displayTierLabel}
                   size="small"
                   sx={{
-                    backgroundColor: isPremium ? "#fef3c7" : isSilver ? "#e0f2fe" : "#f1f5f9",
-                    color: isPremium ? "#92400e" : isSilver ? "#0369a1" : "#475569",
+                    backgroundColor: membership.isPaidActive
+                      ? SANGAM_TOKENS.champagneSoft
+                      : SANGAM_TOKENS.parchment,
+                    color: membership.isPaidActive
+                      ? SANGAM_TOKENS.champagneText
+                      : SANGAM_TOKENS.inkMuted,
                     fontWeight: 700,
-                    fontSize: "0.75rem",
-                    borderRadius: "4px",
+                    fontSize: "0.74rem",
                   }}
                 />
               </Box>
 
-              <Typography variant="body2" sx={{ color: "#64748b", mt: 0.5, display: "flex", alignItems: "center", justifyContent: { xs: "center", sm: "flex-start" }, gap: 0.5 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: SANGAM_TOKENS.inkMuted,
+                  mt: 0.6,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: { xs: "center", sm: "flex-start" },
+                  gap: 0.5,
+                }}
+              >
                 <LocationIcon sx={{ fontSize: 16 }} /> {location}
               </Typography>
             </Box>
 
-            <Box sx={{ display: "flex", gap: 1.5, mt: { xs: 2, sm: 0 } }}>
+            <Box sx={{ display: "flex", gap: 1.5 }}>
               {isOwner ? (
                 <Button
                   variant="contained"
                   startIcon={<EditIcon />}
                   onClick={onEdit}
                   sx={{
-                    backgroundColor: "#700F2B",
-                    "&:hover": { backgroundColor: "#590a21" },
-                    textTransform: "none",
+                    backgroundColor: SANGAM_TOKENS.midnightInk,
+                    "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
                     fontWeight: 600,
                     px: 3,
-                    borderRadius: "4px",
+                    borderRadius: "10px",
                   }}
                 >
-                  Edit Profile
+                  Edit Bio-Data
                 </Button>
               ) : (
                 onSendInterest && (
@@ -263,24 +367,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     variant="contained"
                     startIcon={<FavoriteIcon />}
                     onClick={onSendInterest}
-                    disabled={isInterestLoading || interestStatus === "pending" || interestStatus === "accepted"}
+                    disabled={
+                      isInterestLoading ||
+                      interestStatus === "pending" ||
+                      interestStatus === "accepted"
+                    }
                     sx={{
-                      backgroundColor: interestStatus === "accepted" ? "#16a34a" : "#700F2B",
-                      "&:hover": { backgroundColor: "#590a21" },
-                      textTransform: "none",
-                      fontWeight: 600,
+                      display: { xs: "none", md: "inline-flex" },
+                      backgroundColor:
+                        interestStatus === "accepted"
+                          ? SANGAM_TOKENS.tulsiJade
+                          : SANGAM_TOKENS.sindoorRose,
+                      "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
+                      fontWeight: 700,
                       px: 3,
-                      borderRadius: "4px",
+                      borderRadius: "10px",
                     }}
                   >
-                    {interestStatus === "accepted" ? "Connected" : interestStatus === "pending" ? "Interest Sent" : "Send Interest"}
+                    {interestStatus === "accepted"
+                      ? "Connected"
+                      : interestStatus === "pending"
+                      ? "Interest Sent"
+                      : "Express Interest"}
                   </Button>
                 )
               )}
             </Box>
           </Box>
 
-          <Divider sx={{ my: 2 }} />
+          <Divider sx={{ my: 2, borderColor: SANGAM_TOKENS.sandBorder }} />
 
           {/* Quick Key Attributes Grid */}
           <Box
@@ -296,38 +411,54 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>Age / Height</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
-                {(calculateAge(userProfile.date_of_birth) ?? userProfile.age) ? `${calculateAge(userProfile.date_of_birth) ?? userProfile.age} yrs` : "—"} {userProfile.height ? `• ${userProfile.height}` : ""}
+              <Typography variant="caption" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+                Age / Height
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: "break-word" }}>
+                {(calculateAge(userProfile.date_of_birth) ?? userProfile.age)
+                  ? `${calculateAge(userProfile.date_of_birth) ?? userProfile.age} yrs`
+                  : "—"}{" "}
+                {userProfile.height ? `• ${userProfile.height}` : ""}
               </Typography>
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>Religion / Caste</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
-                {userProfile.religion || "Hindu"} {userProfile.caste ? `• ${userProfile.caste}` : ""}
+              <Typography variant="caption" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+                Religion / Caste
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: "break-word" }}>
+                {userProfile.religion || "Hindu"}{" "}
+                {userProfile.caste ? `• ${userProfile.caste}` : ""}
               </Typography>
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>Mother Tongue</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
+              <Typography variant="caption" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+                Mother Tongue
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: "break-word" }}>
                 {userProfile.mother_tounge || userProfile.mother_tongue || "—"}
               </Typography>
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>Education</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
+              <Typography variant="caption" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+                Education
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: "break-word" }}>
                 {userProfile.educational_qualification || "—"}
               </Typography>
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>Occupation</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
+              <Typography variant="caption" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+                Occupation
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: "break-word" }}>
                 {userProfile.occupation || "—"}
               </Typography>
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>Marital Status</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b", wordBreak: "break-word" }}>
+              <Typography variant="caption" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+                Marital Status
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: "break-word" }}>
                 {userProfile.marital_status || "Unmarried"}
               </Typography>
             </Box>
@@ -335,7 +466,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </Box>
       </Paper>
 
-      {/* Photo Gallery Section: If multiple photos available or visitor viewing */}
+      {/* Photo Gallery Section */}
       {allPhotos.length > 0 && (
         <SectionCard title={`Photo Gallery (${allPhotos.length})`} icon={<PhotoLibraryIcon />}>
           <Box
@@ -358,39 +489,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={() => handleOpenLightbox(pIdx)}
                   sx={{
                     height: 180,
-                    borderRadius: "6px",
+                    borderRadius: "12px",
                     overflow: "hidden",
-                    border: isPrimary ? "2px solid #700F2B" : "1px solid #e2e8f0",
+                    border: isPrimary
+                      ? `2px solid ${SANGAM_TOKENS.midnightInk}`
+                      : `1px solid ${SANGAM_TOKENS.sandBorder}`,
                     cursor: "pointer",
                     position: "relative",
-                    backgroundColor: "#f1f5f9",
+                    backgroundColor: SANGAM_TOKENS.sandSoft,
                     "&:hover": {
                       transform: "translateY(-2px)",
-                      boxShadow: "0 6px 16px rgba(0,0,0,0.12)",
+                      boxShadow: "0 6px 16px rgba(136, 19, 55, 0.12)",
                     },
                     transition: "transform 0.2s, box-shadow 0.2s",
                   }}
                 >
                   <img
                     src={photoUrl}
-                    alt={`${fullName} photo ${pIdx + 1}`}
+                    alt={`${fullName} ${pIdx + 1}`}
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                   {isPrimary && (
                     <Chip
-                      label="Primary Photo"
+                      label="Primary"
                       size="small"
                       sx={{
                         position: "absolute",
                         bottom: 8,
                         left: 8,
-                        backgroundColor: "#700F2B",
-                        color: "#ffffff",
+                        backgroundColor: SANGAM_TOKENS.midnightInk,
+                        color: SANGAM_TOKENS.champagneGold,
                         fontSize: "0.68rem",
-                        height: 20,
+                        height: 22,
                         fontWeight: 700,
-                        borderRadius: "4px",
-                        boxShadow: "0 2px 4px rgba(0,0,0,0.3)",
                       }}
                     />
                   )}
@@ -401,29 +532,48 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </SectionCard>
       )}
 
-      {/* Main Details Grid: 2 balanced columns on desktop, 1 column on mobile */}
+      {/* Main Details Grid */}
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-          gap: 3,
+          gap: 2.5,
           alignItems: "start",
           width: "100%",
         }}
       >
-        {/* Left Column */}
         <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0, width: "100%" }}>
           <SectionCard title="Personal Information" icon={<PersonIcon />}>
             <DetailRow label="Full Name" value={fullName} />
             <DetailRow label="Gender" value={userProfile.gender} />
-            <DetailRow label="Date of Birth" value={userProfile.date_of_birth ? new Date(userProfile.date_of_birth).toLocaleDateString() : null} />
-            <DetailRow label="Age" value={(calculateAge(userProfile.date_of_birth) ?? userProfile.age) ? `${calculateAge(userProfile.date_of_birth) ?? userProfile.age} Years` : null} />
+            <DetailRow
+              label="Date of Birth"
+              value={
+                userProfile.date_of_birth
+                  ? new Date(userProfile.date_of_birth).toLocaleDateString()
+                  : null
+              }
+            />
+            <DetailRow
+              label="Age"
+              value={
+                (calculateAge(userProfile.date_of_birth) ?? userProfile.age)
+                  ? `${calculateAge(userProfile.date_of_birth) ?? userProfile.age} Years`
+                  : null
+              }
+            />
             <DetailRow label="Height" value={userProfile.height} />
             <DetailRow label="Marital Status" value={userProfile.marital_status} />
-            <DetailRow label="Mother Tongue" value={userProfile.mother_tounge || userProfile.mother_tongue} />
+            <DetailRow
+              label="Mother Tongue"
+              value={userProfile.mother_tounge || userProfile.mother_tongue}
+            />
             <DetailRow label="Profile Created For" value={userProfile.profilefor} />
             <DetailRow label="Blood Group" value={userProfile.bloodgroup} />
-            <DetailRow label="Body Type & Complexion" value={[userProfile.body_type, userProfile.skin_type].filter(Boolean).join(" • ")} />
+            <DetailRow
+              label="Body Type & Complexion"
+              value={[userProfile.body_type, userProfile.skin_type].filter(Boolean).join(" • ")}
+            />
           </SectionCard>
 
           <SectionCard title="Religious & Horoscope Details" icon={<AstroIcon />}>
@@ -444,7 +594,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </SectionCard>
         </Box>
 
-        {/* Right Column */}
         <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0, width: "100%" }}>
           <SectionCard title="Education & Career" icon={<SchoolIcon />}>
             <DetailRow label="Highest Qualification" value={userProfile.educational_qualification} />
@@ -457,10 +606,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {Array.isArray(userProfile.parents) && userProfile.parents.length > 0 ? (
               userProfile.parents.map((p: any, idx: number) => (
                 <React.Fragment key={`parent-view-${idx}`}>
-                  <DetailRow
-                    label={`${p.relation || "Parent"}'s Name`}
-                    value={p.name}
-                  />
+                  <DetailRow label={`${p.relation || "Parent"}'s Name`} value={p.name} />
                   {(p.contact || p.mobile_no) && (
                     <DetailRow
                       label={`${p.relation || "Parent"}'s Contact`}
@@ -471,9 +617,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               ))
             ) : (
               <>
-                <DetailRow label="Father's / Guardian's Name" value={userProfile.parent_name || userProfile.name_of_parent} />
-                {userProfile.father_contact && <DetailRow label="Father's Contact" value={userProfile.father_contact} />}
-                {userProfile.mother_contact && <DetailRow label="Mother's Contact" value={userProfile.mother_contact} />}
+                <DetailRow
+                  label="Father's / Guardian's Name"
+                  value={userProfile.parent_name || userProfile.name_of_parent}
+                />
+                {userProfile.father_contact && (
+                  <DetailRow label="Father's Contact" value={userProfile.father_contact} />
+                )}
+                {userProfile.mother_contact && (
+                  <DetailRow label="Mother's Contact" value={userProfile.mother_contact} />
+                )}
               </>
             )}
             <DetailRow
@@ -489,16 +642,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <SectionCard title="Partner Preferences" icon={<FavoriteIcon />}>
             <DetailRow
               label="Preferred Age Range"
-              value={userProfile.from_age_preference && userProfile.to_age_preference ? `${userProfile.from_age_preference} - ${userProfile.to_age_preference} Years` : null}
+              value={
+                userProfile.from_age_preference && userProfile.to_age_preference
+                  ? `${userProfile.from_age_preference} - ${userProfile.to_age_preference} Years`
+                  : null
+              }
             />
             <DetailRow
               label="Preferred Height Range"
-              value={userProfile.from_height_preference && userProfile.to_height_preference ? `${userProfile.from_height_preference} to ${userProfile.to_height_preference}` : null}
+              value={
+                userProfile.from_height_preference && userProfile.to_height_preference
+                  ? `${userProfile.from_height_preference} to ${userProfile.to_height_preference}`
+                  : null
+              }
             />
             <DetailRow label="Caste Preference" value={userProfile.caste_preference} />
             <DetailRow label="Education Preference" value={userProfile.education_preference} />
             <DetailRow label="Marital Status Preference" value={userProfile.maritalstatus_preference} />
-            <DetailRow label="Preferred Location / Country" value={userProfile.occupation_country_preference} />
+            <DetailRow
+              label="Preferred Location / Country"
+              value={userProfile.occupation_country_preference}
+            />
           </SectionCard>
 
           <SectionCard title="Contact Information" icon={<PhoneIcon />}>
@@ -507,18 +671,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               value={
                 Array.isArray(userProfile.mobile_numbers) && userProfile.mobile_numbers.length > 0
                   ? userProfile.mobile_numbers.filter(Boolean).join(", ")
-                  : (userProfile.mobile_no || userProfile.contactinfo)
+                  : userProfile.mobile_no || userProfile.contactinfo
               }
             />
             <DetailRow label="Email Address" value={userProfile.email_id || userProfile.username} />
             <DetailRow label="Residential Address" value={userProfile.address} />
-            <DetailRow label="City & State" value={[userProfile.city, userProfile.state].filter(Boolean).join(", ")} />
+            <DetailRow
+              label="City & State"
+              value={[userProfile.city, userProfile.state].filter(Boolean).join(", ")}
+            />
             <DetailRow label="Pincode" value={userProfile.pincode} />
           </SectionCard>
         </Box>
       </Box>
 
-      {/* Lightbox Modal for Photo Gallery */}
+      {/* Lightbox Dialog */}
       <Dialog
         open={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
@@ -526,36 +693,48 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         fullWidth
         PaperProps={{
           sx: {
-            backgroundColor: "#0f172a",
-            borderRadius: "6px",
+            backgroundColor: "rgba(136, 19, 55, 0.98)",
+            color: "#ffffff",
+            borderRadius: "16px",
             overflow: "hidden",
-            position: "relative",
-            boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
           },
         }}
       >
-        <IconButton
-          onClick={() => setLightboxOpen(false)}
+        <Box
           sx={{
-            position: "absolute",
-            top: 12,
-            right: 12,
-            color: "#ffffff",
-            backgroundColor: "rgba(0,0,0,0.6)",
-            "&:hover": { backgroundColor: "rgba(0,0,0,0.9)" },
-            zIndex: 10,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            p: 2,
+            borderBottom: "1px solid rgba(255,255,255,0.1)",
           }}
         >
-          <CloseIcon />
-        </IconButton>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "#ffffff" }}>
+            Photo Gallery ({allPhotos.length > 0 ? lightboxIndex + 1 : 0} of {allPhotos.length})
+          </Typography>
+          <IconButton onClick={() => setLightboxOpen(false)} sx={{ color: "#ffffff" }}>
+            <CloseIcon />
+          </IconButton>
+        </Box>
 
-        <Box sx={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 380, maxHeight: "80vh", p: 2 }}>
+        <Box
+          sx={{
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: 360,
+            maxHeight: "78vh",
+            p: 2,
+          }}
+        >
           {allPhotos.length > 1 && (
             <IconButton
               onClick={handlePrevPhoto}
+              aria-label="Previous photo"
               sx={{
                 position: "absolute",
-                left: 16,
+                left: 14,
                 color: "#ffffff",
                 backgroundColor: "rgba(0,0,0,0.6)",
                 "&:hover": { backgroundColor: "rgba(0,0,0,0.9)" },
@@ -572,9 +751,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               alt={`${fullName} full view`}
               style={{
                 maxWidth: "100%",
-                maxHeight: "75vh",
+                maxHeight: "72vh",
                 objectFit: "contain",
-                borderRadius: "4px",
+                borderRadius: "8px",
               }}
             />
           )}
@@ -582,9 +761,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {allPhotos.length > 1 && (
             <IconButton
               onClick={handleNextPhoto}
+              aria-label="Next photo"
               sx={{
                 position: "absolute",
-                right: 16,
+                right: 14,
                 color: "#ffffff",
                 backgroundColor: "rgba(0,0,0,0.6)",
                 "&:hover": { backgroundColor: "rgba(0,0,0,0.9)" },
@@ -593,15 +773,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             >
               <NavigateNextIcon fontSize="large" />
             </IconButton>
-          )}
-        </Box>
-
-        <Box sx={{ py: 1.5, px: 3, backgroundColor: "rgba(0,0,0,0.75)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Typography variant="body2" sx={{ color: "#e2e8f0", fontWeight: 600 }}>
-            {fullName} — Photo {lightboxIndex + 1} of {allPhotos.length}
-          </Typography>
-          {allPhotos[lightboxIndex] === userProfile.image && (
-            <Chip label="Primary Profile Photo" size="small" sx={{ backgroundColor: "#D4AF37", color: "#000", fontWeight: 700, borderRadius: "4px" }} />
           )}
         </Box>
       </Dialog>

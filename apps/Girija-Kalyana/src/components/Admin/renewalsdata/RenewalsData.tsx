@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+﻿import React, { useEffect, useState, useCallback, useMemo } from "react";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   Box,
@@ -12,11 +12,11 @@ import {
   getRenewalsColumns,
 } from "../../../utils/DataTableColumnsProvider";
 import { getRenewalProfiles } from "../../api/Admin";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingTextSpinner } from "../../../utils/common";
 import UserUpgradeDialog from "../userData/UserUpgradeDialog";
 
-const RenewalsData = () => {
+const RenewalsData = ({ embedded = false }: { embedded?: boolean }) => {
   const { mutate, isPending: isLoading, isError, error } = getRenewalProfiles();
 
   const [users, setUsers] = useState([]);
@@ -69,17 +69,21 @@ const RenewalsData = () => {
   const columns = useMemo(() => getRenewalsColumns(handleRenew), [handleRenew]);
 
   return (
-    <Box padding={2} marginTop={8}>
-      <Typography
-        variant="h4"
-        gutterBottom
-        color="#34495e"
-        fontWeight={600}
-        fontFamily={"Outfit, sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" } }}
-      >
-        Renewals
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          gutterBottom
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#881337",
+            fontWeight: 700,
+            textAlign: { xs: "center", sm: "left" },
+          }}
+        >
+          Renewals
+        </Typography>
+      )}
 
       {/* Search */}
       <Box display="flex" alignItems="center" gap={2} mb={2}>

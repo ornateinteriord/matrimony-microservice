@@ -1,23 +1,15 @@
-import React from "react";
+﻿import { Box, Chip, Container, Typography } from "@mui/material";
 import {
-  Container,
-  Typography,
-  Grid,
-  Box,
-  Card,
-  CardContent,
-  Chip,
-} from "@mui/material";
-import {
-  FaUserFriends,
-  FaCalendarWeek,
-  FaCalendarAlt,
-  FaUserEdit,
-  FaUsers,
-  FaComments,
-  FaCheckCircle,
-} from "react-icons/fa";
+  CalendarMonthOutlined,
+  CheckCircleOutline,
+  DateRangeOutlined,
+  EditNoteRounded,
+  FavoriteBorderRounded,
+  ForumOutlined,
+  GroupsOutlined,
+} from "@mui/icons-material";
 import { useGetDashboardStats } from "../api/Auth";
+import { SANGAM_TOKENS } from "../../theme/theme";
 
 const Connect = () => {
   const { data: dashboardstats } = useGetDashboardStats();
@@ -25,137 +17,271 @@ const Connect = () => {
   const stats = [
     {
       id: 1,
-      badge: "VERIFIED COMMUNITY",
-      title: "Total Verified Profiles",
+      title: "Verified Profiles",
       value: `${dashboardstats?.stats?.totalProfiles || 0}`,
-      subtext: "100% ID & Horoscope Checked",
-      icon: <FaUserFriends size={28} color="#ffffff" />,
-      accent: "#800000",
+      icon: <GroupsOutlined />,
     },
     {
       id: 2,
-      badge: "GROWING RAPIDLY",
-      title: "New This Week",
+      title: "Joined This Week",
       value: `${dashboardstats?.stats?.thisWeekRegistrations || 0}`,
-      subtext: "Fresh Weekly Registrations",
-      icon: <FaCalendarWeek size={28} color="#ffffff" />,
-      accent: "#800000",
+      icon: <DateRangeOutlined />,
     },
     {
       id: 3,
-      badge: "RECENT ADDITIONS",
-      title: "New This Month",
+      title: "Joined This Month",
       value: `${dashboardstats?.stats?.thisMonthRegistrations || 0}`,
-      subtext: "Active Brides & Grooms",
-      icon: <FaCalendarAlt size={28} color="#ffffff" />,
-      accent: "#800000",
+      icon: <CalendarMonthOutlined />,
     },
   ];
 
-  const steps = [
+  const features = [
     {
+      id: 1,
       step: "01",
-      title: "Create Free Profile",
+      title: "Create Your Bio-Data",
       description:
-        "Register in under 2 minutes. Add family roots, educational background, horoscope & partner expectations.",
-      tag: "100% Free & Confidential",
-      icon: <FaUserEdit size={30} color="#ffffff" />,
+        "Register for free in minutes and build a verified matrimonial profile with family preferences.",
+      tag: "Free & Verified Setup",
+      icon: <EditNoteRounded />,
     },
     {
+      id: 2,
       step: "02",
-      title: "Discover Verified Matches",
+      title: "Swipe & Shortlist Matches",
       description:
-        "Filter and browse thousands of government ID-verified brides & grooms from your community, sub-caste, and city.",
-      tag: "100% ID Verified",
-      icon: <FaUsers size={30} color="#ffffff" />,
+        "Review compatibility-scored profiles, tap through verified photos, and save your shortlist.",
+      tag: "Smart Match Discovery",
+      icon: <FavoriteBorderRounded />,
     },
     {
+      id: 3,
       step: "03",
-      title: "Connect & Marry",
+      title: "Connect With Families",
       description:
-        "Express interests, compare Kundali / horoscope compatibility, connect with families, and take the auspicious step forward.",
-      tag: "Sacred Compatibility",
-      icon: <FaComments size={30} color="#ffffff" />,
+        "Upgrade to Silver or Premium to express unlimited interest and unlock direct family contact details.",
+      tag: "Direct & Private Connect",
+      icon: <ForumOutlined />,
     },
   ];
 
   return (
-    <Box
-      sx={{
-        background: "linear-gradient(180deg, #FFFFFF 0%, #FAF8F2 50%, #F5EFE1 100%)",
-        py: { xs: 7, md: 10 },
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      {/* SECTION 1: Platform Statistics */}
-      <Container maxWidth="lg" sx={{ mb: { xs: 8, md: 12 } }}>
-        <Box sx={{ textAlign: "center", mb: { xs: 5, md: 7 } }}>
-          <Chip
-            label="PROVEN EXCELLENCE & TRUST"
-            size="small"
+    <>
+      {/* Community Impact Strip */}
+      <Box
+        sx={{
+          backgroundColor: SANGAM_TOKENS.parchment,
+          py: { xs: 2, sm: 3, md: 4 },
+        }}
+      >
+        <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3, md: 5 } }}>
+          <Box
             sx={{
-              fontWeight: 800,
-              fontSize: "0.74rem",
-              letterSpacing: "1.2px",
-              background: "linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(128, 0, 0, 0.1) 100%)",
-              color: "#800000",
-              border: "1.5px solid rgba(212, 175, 55, 0.5)",
-              borderRadius: "20px",
-              px: 1.8,
-              py: 0.6,
-              mb: 2,
-              boxShadow: "0 2px 10px rgba(212, 175, 55, 0.15)",
-            }}
-          />
-          <Typography
-            variant="h3"
-            sx={{
-              fontWeight: 900,
-              fontSize: { xs: "2rem", sm: "2.5rem", md: "2.85rem" },
-              color: "#660000",
-              letterSpacing: "-0.5px",
-              mb: 1.5,
-              fontFamily: "'Outfit', sans-serif",
+              background: "linear-gradient(135deg, #881337 0%, #9F1239 100%)",
+              borderRadius: "16px",
+              boxShadow: "0 16px 36px rgba(136, 19, 55, 0.14)",
+              p: { xs: 2.5, sm: 3.5, md: 4.5 },
+              position: "relative",
+              overflow: "hidden",
+              border: "1px solid rgba(212, 175, 55, 0.28)",
             }}
           >
-            Why Families Trust Girija Kalyana
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              color: "#64748B",
-              fontSize: { xs: "0.95rem", sm: "1.08rem" },
-              maxWidth: 640,
-              mx: "auto",
-              lineHeight: 1.6,
-            }}
-          >
-            Transparent, real-time metrics of verified brides and grooms actively seeking auspicious lifelong matches across Karnataka.
-          </Typography>
-        </Box>
+            <Box
+              sx={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: "4px",
+                background: "linear-gradient(90deg, #D4AF37, #B4233C, #D4AF37)",
+              }}
+            />
 
-        <Grid container spacing={{ xs: 3, md: 4 }} justifyContent="center">
-          {stats.map((stat) => (
-            <Grid item xs={12} sm={6} md={4} key={stat.id}>
-              <Card
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "minmax(220px, 3fr) 9fr" },
+                gap: { xs: 2.5, md: 3 },
+                alignItems: "center",
+              }}
+            >
+              <Box sx={{ textAlign: { xs: "center", md: "left" } }}>
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    color: "#FFFFFF",
+                    fontWeight: 700,
+                    fontSize: { xs: "1.6rem", sm: "1.95rem", md: "2.2rem" },
+                    lineHeight: 1.2,
+                  }}
+                >
+                  Community{" "}
+                  <Box component="span" sx={{ color: SANGAM_TOKENS.champagneGold }}>
+                    Momentum
+                  </Box>
+                </Typography>
+                <Typography
+                  sx={{
+                    color: "rgba(255,255,255,0.75)",
+                    mt: 0.75,
+                    fontSize: { xs: "0.88rem", sm: "0.95rem" },
+                  }}
+                >
+                  Growing every week with verified family alliances
+                </Typography>
+              </Box>
+
+              <Box
                 sx={{
-                  height: "100%",
-                  borderRadius: "24px",
-                  background: "linear-gradient(145deg, #FFFFFF 0%, #FFFDF9 100%)",
-                  border: "1.5px solid rgba(212, 175, 55, 0.28)",
-                  boxShadow: "0 10px 30px -5px rgba(128, 0, 0, 0.07), 0 4px 12px rgba(0, 0, 0, 0.03)",
-                  transition: "all 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-                  position: "relative",
-                  overflow: "hidden",
-                  "&:hover": {
-                    transform: "translateY(-8px)",
-                    boxShadow: "0 22px 45px -8px rgba(128, 0, 0, 0.18)",
-                    borderColor: "#D4AF37",
-                  },
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
+                  gap: { xs: 1.5, md: 2.5 },
+                  width: "100%",
                 }}
               >
-                {/* Subtle top gold accent line */}
+                {stats.map((stat) => (
+                  <Box
+                    key={stat.id}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.75,
+                      p: { xs: 1.75, sm: 2 },
+                      minWidth: 0,
+                      borderRadius: "14px",
+                      background: "rgba(255,255,255,0.06)",
+                      border: "1px solid rgba(255,255,255,0.12)",
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 48,
+                        height: 48,
+                        flexShrink: 0,
+                        borderRadius: "12px",
+                        background: "rgba(212, 175, 55, 0.14)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: SANGAM_TOKENS.champagneGold,
+                        "& svg": { fontSize: 24 },
+                      }}
+                    >
+                      {stat.icon}
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography
+                        className="ss-tabular"
+                        sx={{
+                          color: "#FFFFFF",
+                          fontWeight: 700,
+                          fontSize: { xs: "1.45rem", sm: "1.75rem" },
+                          lineHeight: 1.15,
+                        }}
+                      >
+                        {stat.value}
+                      </Typography>
+                      <Typography
+                        noWrap
+                        sx={{
+                          color: "#CBD5E1",
+                          fontSize: "0.84rem",
+                        }}
+                      >
+                        {stat.title}
+                      </Typography>
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* How It Works */}
+      <Box
+        sx={{
+          py: { xs: 5, sm: 6.5, md: 8 },
+          backgroundColor: SANGAM_TOKENS.parchment,
+        }}
+      >
+        <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ textAlign: "center", mb: { xs: 4, sm: 5.5 } }}>
+            <Chip
+              label="THREE THOUGHTFUL STEPS"
+              size="small"
+              sx={{
+                fontWeight: 800,
+                fontSize: "0.72rem",
+                letterSpacing: "0.1em",
+                backgroundColor: SANGAM_TOKENS.champagneSoft,
+                color: SANGAM_TOKENS.champagneText,
+                border: "1px solid rgba(212, 175, 55, 0.45)",
+                borderRadius: "10px",
+                px: 1.25,
+                mb: 1.5,
+              }}
+            />
+            <Typography
+              variant="h3"
+              sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 700,
+                fontSize: { xs: "1.8rem", sm: "2.35rem", md: "2.75rem" },
+                lineHeight: 1.2,
+              }}
+            >
+              Your Journey to{" "}
+              <Box
+                component="span"
+                sx={{
+                  color: SANGAM_TOKENS.midnightInk,
+                  borderBottom: `3px solid ${SANGAM_TOKENS.champagneGold}`,
+                }}
+              >
+                Togetherness
+              </Box>
+            </Typography>
+            <Typography
+              sx={{
+                color: SANGAM_TOKENS.inkMuted,
+                mt: 1.75,
+                maxWidth: 560,
+                mx: "auto",
+                fontSize: { xs: "0.94rem", sm: "1.02rem" },
+                lineHeight: 1.6,
+              }}
+            >
+              From setting up your family bio-data to swiping and connecting with verified prospects.
+            </Typography>
+          </Box>
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" },
+              gap: { xs: 2.25, md: 3 },
+            }}
+          >
+            {features.map((feature) => (
+              <Box
+                key={feature.id}
+                sx={{
+                  position: "relative",
+                  overflow: "hidden",
+                  borderRadius: "16px",
+                  backgroundColor: SANGAM_TOKENS.card,
+                  border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                  boxShadow: "0 8px 24px rgba(136, 19, 55, 0.05)",
+                  p: { xs: 2.5, sm: 3.25 },
+                  display: "flex",
+                  flexDirection: "column",
+                  textAlign: "left",
+                }}
+              >
                 <Box
                   sx={{
                     position: "absolute",
@@ -163,283 +289,97 @@ const Connect = () => {
                     left: 0,
                     right: 0,
                     height: "4px",
-                    background: "linear-gradient(90deg, #800000 0%, #D4AF37 50%, #800000 100%)",
+                    background: "linear-gradient(90deg, #881337 0%, #D4AF37 100%)",
                   }}
                 />
 
-                <CardContent
+                <Box
                   sx={{
-                    p: { xs: 3.5, sm: 4.5 },
                     display: "flex",
-                    flexDirection: "column",
                     alignItems: "center",
-                    textAlign: "center",
+                    justifyContent: "space-between",
+                    mb: 2,
                   }}
                 >
-                  {/* Category Pill */}
-                  <Chip
-                    label={stat.badge}
-                    size="small"
-                    sx={{
-                      height: 22,
-                      fontSize: "0.68rem",
-                      fontWeight: 800,
-                      letterSpacing: "0.6px",
-                      backgroundColor: "rgba(128, 0, 0, 0.06)",
-                      color: "#800000",
-                      borderRadius: "12px",
-                      mb: 2.5,
-                      border: "1px solid rgba(128, 0, 0, 0.12)",
-                    }}
-                  />
-
-                  {/* Luxury 3D Icon Pod */}
                   <Box
                     sx={{
-                      width: 72,
-                      height: 72,
-                      borderRadius: "22px",
-                      background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #AA141C 100%)",
-                      border: "2px solid #FFFFFF",
-                      outline: "2.5px solid #D4AF37",
+                      width: 52,
+                      height: 52,
+                      flexShrink: 0,
+                      borderRadius: "12px",
+                      background: "linear-gradient(135deg, #881337 0%, #9F1239 100%)",
+                      border: "1px solid rgba(212, 175, 55, 0.45)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      mb: 2.5,
-                      boxShadow: "0 8px 24px rgba(128, 0, 0, 0.25)",
+                      color: SANGAM_TOKENS.champagneGold,
+                      "& svg": { fontSize: 25 },
                     }}
                   >
-                    {stat.icon}
+                    {feature.icon}
                   </Box>
 
-                  {/* Stat Number with Rich Gradient */}
-                  <Typography
-                    variant="h3"
+                  <Chip
+                    label={`STEP ${feature.step}`}
+                    size="small"
                     sx={{
-                      fontWeight: 900,
-                      fontSize: { xs: "2.4rem", sm: "3rem" },
-                      lineHeight: 1.05,
-                      mb: 1,
-                      background: "linear-gradient(135deg, #660000 0%, #991B1B 70%, #D4AF37 100%)",
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                      letterSpacing: "-1px",
-                    }}
-                  >
-                    {stat.value}
-                  </Typography>
-
-                  {/* Stat Title */}
-                  <Typography
-                    variant="h6"
-                    sx={{
+                      backgroundColor: SANGAM_TOKENS.sandSoft,
+                      color: SANGAM_TOKENS.midnightInk,
                       fontWeight: 800,
-                      color: "#1E1B18",
-                      fontSize: { xs: "1.08rem", sm: "1.15rem" },
-                      mb: 0.75,
+                      fontSize: "0.7rem",
+                      letterSpacing: "0.06em",
+                      borderRadius: "8px",
                     }}
-                  >
-                    {stat.title}
-                  </Typography>
+                  />
+                </Box>
 
-                  {/* Stat Subtext */}
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: "#64748B",
-                      fontWeight: 600,
-                      fontSize: "0.85rem",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.5,
-                    }}
-                  >
-                    <FaCheckCircle size={13} color="#D4AF37" />
-                    {stat.subtext}
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-      </Container>
-
-      {/* SECTION 2: Find your Special Someone */}
-      <Container maxWidth="lg">
-        <Box sx={{ textAlign: "center", mb: { xs: 4, md: 6 } }}>
-          <Chip
-            label="EASY & SACRED STEPS"
-            size="small"
-            sx={{
-              fontWeight: 800,
-              fontSize: "0.72rem",
-              letterSpacing: "1.2px",
-              background: "linear-gradient(135deg, #D4AF37 0%, #B45309 100%)",
-              color: "#ffffff",
-              borderRadius: "16px",
-              px: 1.5,
-              py: 0.5,
-              mb: 1.5,
-              boxShadow: "0 2px 10px rgba(212, 175, 55, 0.35)",
-            }}
-          />
-          <Typography
-            variant="h3"
-            sx={{
-              fontWeight: 800,
-              fontSize: { xs: "1.85rem", sm: "2.3rem", md: "2.6rem" },
-              color: "#800000",
-              letterSpacing: "-0.5px",
-              mb: 1.25,
-            }}
-          >
-            Find Your Soulmate in 3 Easy Steps
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              color: "#64748B",
-              fontSize: { xs: "0.92rem", sm: "1.05rem" },
-              maxWidth: 620,
-              mx: "auto",
-            }}
-          >
-            A sacred and seamless matchmaking experience blending traditional values with modern convenience.
-          </Typography>
-        </Box>
-
-        <Grid container spacing={{ xs: 3, md: 4 }} justifyContent="center">
-          {steps.map((item) => (
-            <Grid item xs={12} md={4} key={item.step}>
-              <Card
-                sx={{
-                  height: "100%",
-                  borderRadius: "24px",
-                  background: "linear-gradient(145deg, #FFFFFF 0%, #FFFDF9 100%)",
-                  border: "1.5px solid rgba(212, 175, 55, 0.28)",
-                  boxShadow: "0 10px 30px -5px rgba(128, 0, 0, 0.07), 0 4px 12px rgba(0, 0, 0, 0.03)",
-                  position: "relative",
-                  overflow: "hidden",
-                  transition: "all 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-                  "&:hover": {
-                    transform: "translateY(-8px)",
-                    boxShadow: "0 22px 45px -8px rgba(128, 0, 0, 0.18)",
-                    borderColor: "#D4AF37",
-                  },
-                }}
-              >
-                {/* Large Background Watermark Number */}
                 <Typography
+                  variant="h5"
                   sx={{
-                    position: "absolute",
-                    top: 10,
-                    right: 20,
-                    fontSize: "5.5rem",
-                    fontWeight: 900,
-                    color: "rgba(212, 175, 55, 0.12)",
-                    fontFamily: "'Outfit', sans-serif",
-                    lineHeight: 1,
-                    userSelect: "none",
-                    pointerEvents: "none",
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    color: SANGAM_TOKENS.inkPrimary,
+                    fontWeight: 700,
+                    mb: 1,
+                    fontSize: "1.28rem",
                   }}
                 >
-                  {item.step}
+                  {feature.title}
                 </Typography>
 
-                <CardContent sx={{ p: { xs: 3.5, sm: 4.5 }, position: "relative", zIndex: 1 }}>
-                  {/* Step Header with Pill */}
-                  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3 }}>
-                    <Box
-                      sx={{
-                        width: 68,
-                        height: 68,
-                        borderRadius: "20px",
-                        background: "linear-gradient(135deg, #D4AF37 0%, #B38F26 50%, #8A6805 100%)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        boxShadow: "0 8px 22px rgba(212, 175, 55, 0.35)",
-                        border: "2.5px solid #ffffff",
-                      }}
-                    >
-                      {item.icon}
-                    </Box>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: SANGAM_TOKENS.inkMuted,
+                    lineHeight: 1.65,
+                    fontSize: "0.94rem",
+                    flex: 1,
+                    mb: 2,
+                  }}
+                >
+                  {feature.description}
+                </Typography>
 
-                    <Chip
-                      label={`STEP ${item.step}`}
-                      size="small"
-                      sx={{
-                        background: "linear-gradient(135deg, #800000 0%, #A51D24 100%)",
-                        color: "#FFF5E1",
-                        fontWeight: 800,
-                        fontSize: "0.76rem",
-                        borderRadius: "14px",
-                        px: 1.5,
-                        height: 26,
-                        boxShadow: "0 2px 8px rgba(128, 0, 0, 0.25)",
-                      }}
-                    />
-                  </Box>
-
-                  {/* Step Title */}
-                  <Typography
-                    variant="h5"
-                    sx={{
-                      fontWeight: 900,
-                      color: "#1E1B18",
-                      fontSize: { xs: "1.28rem", sm: "1.38rem" },
-                      mb: 1.25,
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {item.title}
-                  </Typography>
-
-                  {/* Step Description */}
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: "#64748B",
-                      fontSize: "0.92rem",
-                      lineHeight: 1.65,
-                      mb: 3,
-                    }}
-                  >
-                    {item.description}
-                  </Typography>
-
-                  {/* Step Trust Tag Pill */}
-                  <Box
-                    sx={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 0.8,
-                      p: "6px 14px",
-                      borderRadius: "14px",
-                      backgroundColor: "rgba(212, 175, 55, 0.1)",
-                      border: "1px solid rgba(212, 175, 55, 0.3)",
-                    }}
-                  >
-                    <FaCheckCircle size={14} color="#B38F26" />
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: "#800000",
-                        fontWeight: 800,
-                        fontSize: "0.8rem",
-                        letterSpacing: "0.3px",
-                      }}
-                    >
-                      {item.tag}
-                    </Typography>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-      </Container>
-    </Box>
+                <Box
+                  sx={{
+                    pt: 1.5,
+                    borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    color: SANGAM_TOKENS.midnightInk,
+                    fontSize: "0.82rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  <CheckCircleOutline sx={{ color: SANGAM_TOKENS.tulsiJade, fontSize: 17 }} />
+                  <span>{feature.tag}</span>
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Container>
+      </Box>
+    </>
   );
 };
 

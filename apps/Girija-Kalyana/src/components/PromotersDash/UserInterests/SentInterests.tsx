@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   Box,
   Typography,
@@ -38,7 +38,7 @@ const SentInterests = () => {
 
   return (
     <Box sx={{ p: 2 }}>
-      <Typography variant="h6" sx={{ mb: 3, color: '#4a148c', fontWeight: 'bold' }}>
+      <Typography variant="h6" sx={{ mb: 3, color: '#881337', fontWeight: 700 }}>
         Interests Sent by Your Referrals ({interests.length})
       </Typography>
       
@@ -47,7 +47,7 @@ const SentInterests = () => {
       ) : (
         <Grid container spacing={3}>
           {interests.map((interest) => (
-            <Grid item xs={12} sm={6} md={4} key={interest._id}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={interest._id}>
               <Card elevation={3} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                 <Box sx={{ position: 'relative' }}>
                   <CardMedia

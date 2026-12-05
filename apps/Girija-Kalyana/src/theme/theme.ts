@@ -1,66 +1,107 @@
 import { createTheme } from '@mui/material/styles';
 
+/**
+ * Sacred Rosewood Patrika design tokens for Girija Kalyana.
+ * Preserves #881337 (Sacred Rosewood) and #D4AF37 / #D97706 (Temple Gold)
+ * on Warm Ivory (#FFFDF9) for brand continuity and f04-gk-theme compliance.
+ */
+export const GIRIJA_TOKENS = {
+  parchment: '#FFFDF9',
+  card: '#FFFFFF',
+  sandBorder: '#EAE2D6',
+  sandSoft: '#F7F1E8',
+  inkPrimary: '#1A1625',
+  inkMuted: '#5E576B',
+  midnightInk: '#881337', // Sacred Rosewood primary chrome
+  midnightLight: '#9F1239',
+  sacredRosewood: '#881337',
+  royalMaroon: '#800000',
+  antiqueGold: '#D97706',
+  champagneGold: '#D4AF37',
+  champagneSoft: '#FDF3DC',
+  champagneText: '#7C5A08',
+  sindoorRose: '#991B1B',
+  sindoorHover: '#7F1D1D',
+  sindoorTint: '#FBE9ED',
+  tulsiJade: '#0F6B4A',
+  tulsiTint: '#E6F5EF',
+  passStone: '#655E6F',
+} as const;
+
+export const SANGAM_TOKENS = GIRIJA_TOKENS;
+
 export const sacredRosewoodTheme = createTheme({
   palette: {
+    mode: 'light',
     primary: {
-      main: '#800000', // Royal Maroon
-      light: '#991B1B',
+      main: GIRIJA_TOKENS.sacredRosewood,
+      light: GIRIJA_TOKENS.midnightLight,
       dark: '#5B0000',
-      contrastText: '#ffffff',
+      contrastText: '#FFFFFF',
     },
     secondary: {
-      main: '#D4AF37', // Temple Gold
+      main: GIRIJA_TOKENS.champagneGold,
       light: '#E6CA65',
-      dark: '#A68519',
-      contrastText: '#1f2937',
-    },
-    background: {
-      default: '#FFFDF9', // Warm ivory tint
-      paper: '#ffffff',
-    },
-    text: {
-      primary: '#1f2937',
-      secondary: '#4b5563',
-    },
-    success: {
-      main: '#16a34a',
-      contrastText: '#ffffff',
+      dark: GIRIJA_TOKENS.antiqueGold,
+      contrastText: GIRIJA_TOKENS.inkPrimary,
     },
     error: {
-      main: '#dc2626',
+      main: GIRIJA_TOKENS.sindoorRose,
+      contrastText: '#FFFFFF',
+    },
+    success: {
+      main: GIRIJA_TOKENS.tulsiJade,
+      contrastText: '#FFFFFF',
     },
     warning: {
-      main: '#d97706',
+      main: GIRIJA_TOKENS.antiqueGold,
     },
-    info: {
-      main: '#0284c7',
+    background: {
+      default: GIRIJA_TOKENS.parchment,
+      paper: GIRIJA_TOKENS.card,
     },
+    text: {
+      primary: GIRIJA_TOKENS.inkPrimary,
+      secondary: GIRIJA_TOKENS.inkMuted,
+    },
+    divider: GIRIJA_TOKENS.sandBorder,
   },
   typography: {
-    fontFamily: "'Outfit', 'Noto Serif', sans-serif",
+    fontFamily:
+      "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     h1: {
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 700,
       letterSpacing: '-0.02em',
-      color: '#800000',
+      color: GIRIJA_TOKENS.sacredRosewood,
     },
     h2: {
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 700,
-      letterSpacing: '-0.01em',
-      color: '#800000',
+      letterSpacing: '-0.02em',
+      color: GIRIJA_TOKENS.sacredRosewood,
     },
     h3: {
-      fontWeight: 600,
-      color: '#800000',
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      fontWeight: 700,
+      letterSpacing: '-0.015em',
+      color: GIRIJA_TOKENS.inkPrimary,
     },
     h4: {
-      fontWeight: 600,
-      color: '#800000',
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      fontWeight: 700,
+      letterSpacing: '-0.015em',
+      color: GIRIJA_TOKENS.inkPrimary,
     },
     h5: {
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 600,
+      color: GIRIJA_TOKENS.inkPrimary,
     },
     h6: {
+      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 600,
+      color: GIRIJA_TOKENS.inkPrimary,
     },
     button: {
       textTransform: 'none',
@@ -68,40 +109,68 @@ export const sacredRosewoodTheme = createTheme({
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 12,
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          backgroundColor: GIRIJA_TOKENS.parchment,
+          color: GIRIJA_TOKENS.inkPrimary,
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: 10,
           textTransform: 'none',
           fontWeight: 600,
+          minHeight: 40,
           boxShadow: 'none',
+          '&:focus-visible': {
+            outline: `2px solid ${GIRIJA_TOKENS.sacredRosewood}`,
+            outlineOffset: 2,
+          },
+        },
+        sizeSmall: {
+          minHeight: 30,
+          padding: '4px 10px',
+          fontSize: '0.78rem',
+          borderRadius: 7,
+        },
+        containedPrimary: {
+          backgroundColor: GIRIJA_TOKENS.sacredRosewood,
+          color: '#FFFFFF',
           '&:hover': {
+            backgroundColor: '#6E0F2C',
             boxShadow: 'none',
           },
         },
-        containedPrimary: {
-          backgroundColor: '#800000',
-          color: '#ffffff',
-          '&:hover': {
-            backgroundColor: '#660000',
-          },
-        },
         containedSecondary: {
-          backgroundColor: '#D4AF37',
-          color: '#1f2937',
+          backgroundColor: GIRIJA_TOKENS.champagneGold,
+          color: GIRIJA_TOKENS.inkPrimary,
           '&:hover': {
-            backgroundColor: '#bfa02e',
+            backgroundColor: '#C49B26',
+            boxShadow: 'none',
           },
         },
         outlinedPrimary: {
-          borderColor: '#800000',
-          color: '#800000',
+          borderColor: GIRIJA_TOKENS.sacredRosewood,
+          color: GIRIJA_TOKENS.sacredRosewood,
           '&:hover': {
-            borderColor: '#660000',
-            backgroundColor: 'rgba(128, 0, 0, 0.04)',
+            borderColor: '#6E0F2C',
+            backgroundColor: 'rgba(136, 19, 55, 0.04)',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          '&:focus-visible': {
+            outline: `2px solid ${GIRIJA_TOKENS.sacredRosewood}`,
+            outlineOffset: 2,
           },
         },
       },
@@ -109,59 +178,56 @@ export const sacredRosewoodTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
-          border: '1px solid #e2e8f0',
+          borderRadius: 16,
+          boxShadow: '0 4px 20px rgba(136, 19, 55, 0.05)',
+          border: `1px solid ${GIRIJA_TOKENS.sandBorder}`,
+          backgroundColor: GIRIJA_TOKENS.card,
         },
       },
     },
-    MuiAppBar: {
+    MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundColor: '#800000',
-          color: '#ffffff',
-          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-        },
-      },
-    },
-    MuiBottomNavigation: {
-      styleOverrides: {
-        root: {
-          backgroundColor: '#ffffff',
-          borderTop: '1px solid #e2e8f0',
-        },
-      },
-    },
-    MuiBottomNavigationAction: {
-      styleOverrides: {
-        root: {
-          color: '#6b7280',
-          '&.Mui-selected': {
-            color: '#800000',
-          },
+          borderRadius: 14,
+          backgroundImage: 'none',
         },
       },
     },
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
           fontWeight: 600,
+          borderRadius: 10,
         },
       },
     },
-    MuiTextField: {
-      defaultProps: {
-        variant: 'outlined',
-      },
+    MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          '& .MuiOutlinedInput-root': {
-            borderRadius: 8,
-            '&.Mui-focused fieldset': {
-              borderColor: '#800000',
-            },
+          borderRadius: 12,
+          backgroundColor: '#FFFFFF',
+          '& fieldset': {
+            borderColor: GIRIJA_TOKENS.sandBorder,
           },
+          '&:hover fieldset': {
+            borderColor: '#CBBFA9',
+          },
+          '&.Mui-focused fieldset': {
+            borderColor: GIRIJA_TOKENS.sacredRosewood,
+          },
+        },
+      },
+    },
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          backgroundColor: GIRIJA_TOKENS.sacredRosewood,
+          color: '#FFFFFF',
+          boxShadow: '0 2px 10px rgba(136, 19, 55, 0.14)',
+          borderRadius: 0,
+          width: '100%',
+          left: 0,
+          right: 0,
         },
       },
     },

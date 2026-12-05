@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -36,7 +36,7 @@ import {
   Groups as GroupsIcon
 } from '@mui/icons-material';
 import { useSearchParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from "../../../utils/toast";
 import { useGetMyUsers, useActivateFreeUser } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
 import { calculateAge } from '../../../utils/common';
@@ -261,14 +261,22 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
   }
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+    <Box sx={{ p: 0 }}>
       {/* Header section */}
       <Box sx={{ mb: 2.5, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#1e293b', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: "'Outfit', sans-serif",
+              fontWeight: 700,
+              color: '#881337',
+              fontSize: { xs: '1.4rem', sm: '1.7rem' },
+            }}
+          >
             My Referrals
           </Typography>
-          <Typography variant="body2" sx={{ color: '#64748b', mt: 0.25 }}>
+          <Typography variant="body2" sx={{ color: '#5E576B', mt: 0.25 }}>
             Total {counts.total} members registered using your referral code
           </Typography>
         </Box>
@@ -280,17 +288,17 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           sx={{
-            width: { xs: '100%', sm: 280 },
+            width: { xs: '100%', sm: 290 },
             backgroundColor: '#ffffff',
             '& .MuiOutlinedInput-root': {
-              borderRadius: '8px',
+              borderRadius: '10px',
               fontSize: '0.875rem',
             }
           }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon fontSize="small" sx={{ color: '#94a3b8' }} />
+                <SearchIcon fontSize="small" sx={{ color: '#5E576B' }} />
               </InputAdornment>
             ),
             endAdornment: searchQuery ? (
@@ -305,13 +313,14 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
       </Box>
 
       {/* Main Tabs Container */}
-      <Paper elevation={0} sx={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden', mb: 2 }}>
-        <Box sx={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#fafafa', px: 1 }}>
+      <Paper elevation={0} sx={{ border: '1px solid #EAE2D6', borderTop: '3px solid #D4AF37', borderRadius: '14px', overflow: 'hidden', mb: 2, backgroundColor: '#FFFFFF' }}>
+        <Box sx={{ borderBottom: '1px solid #EAE2D6', backgroundColor: '#F3EDE2', px: 1 }}>
           <Tabs
             value={activeTab}
             onChange={handleTabChange}
             variant="scrollable"
             scrollButtons="auto"
+            allowScrollButtonsMobile
             sx={{
               minHeight: 46,
               '& .MuiTab-root': {
@@ -319,13 +328,14 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
                 textTransform: 'none',
                 fontWeight: 600,
                 fontSize: '0.875rem',
-                color: '#64748b',
+                color: '#5E576B',
                 '&.Mui-selected': {
-                  color: '#0F172A',
+                  color: '#881337',
+                  fontWeight: 700,
                 },
               },
               '& .MuiTabs-indicator': {
-                backgroundColor: '#0F172A',
+                backgroundColor: '#D4AF37',
                 height: 3,
               },
             }}
@@ -409,8 +419,105 @@ const ReferralsTable: React.FC<ReferralsTableProps> = ({ statusFilter, initialTa
           </Box>
         )}
 
-        {/* Table Content */}
-        <TableContainer>
+        {/* Mobile Cards (< 900px) */}
+        <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5, p: 1.5 }}>
+          {filteredUsers.length > 0 ? (
+            filteredUsers.map((user) => {
+              const free = isFreeUser(user);
+              const paid = isPaidUser(user);
+              const pending = isUserPending(user);
+              const active = isUserActive(user);
+              const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'No Name';
+
+              return (
+                <Paper
+                  key={user._id || user.registration_no}
+                  elevation={0}
+                  sx={{
+                    p: 1.75,
+                    borderRadius: '12px',
+                    border: '1px solid #EAE2D6',
+                    backgroundColor: '#FFFDF9',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 700, color: '#881337', fontSize: '0.95rem', overflowWrap: 'anywhere' }}>
+                        {fullName}
+                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.25 }}>
+                        <Typography variant="caption" sx={{ fontFamily: 'monospace', fontWeight: 700, color: '#5E576B' }}>
+                          {user.registration_no || '—'}
+                        </Typography>
+                        {user.registration_no && (
+                          <IconButton size="small" onClick={() => handleCopy(user.registration_no)} sx={{ p: 0.25 }}>
+                            {copiedId === user.registration_no ? <CheckIcon sx={{ fontSize: 13 }} /> : <ContentCopyIcon sx={{ fontSize: 13 }} />}
+                          </IconButton>
+                        )}
+                      </Box>
+                    </Box>
+
+                    <Chip
+                      label={active ? 'Active' : pending ? 'Pending' : (user.status || 'Inactive')}
+                      size="small"
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: '0.72rem',
+                        backgroundColor: active ? '#E6F5EF' : pending ? '#FDF3DC' : '#FBE9ED',
+                        color: active ? '#0F6B4A' : pending ? '#7C5A08' : '#B4233C',
+                      }}
+                    />
+                  </Box>
+
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.75, fontSize: '0.8rem', color: '#1A1625', mb: 1 }}>
+                    <Typography variant="caption" sx={{ color: '#5E576B' }}>
+                      Plan: <strong>{paid ? (user.user_role || user.type_of_user || 'Paid') : 'Free'}</strong>
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#5E576B' }}>
+                      Phone: <strong>{user.mobile_no || '—'}</strong>
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#5E576B', overflowWrap: 'anywhere' }}>
+                      City: <strong>{user.city || user.state || '—'}</strong>
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#5E576B' }}>
+                      Joined: <strong>{user.registration_date || '—'}</strong>
+                    </Typography>
+                  </Box>
+
+                  {pending && free && isActivationAllowed && (
+                    <Button
+                      fullWidth
+                      size="small"
+                      variant="contained"
+                      onClick={() => handleOpenActivate(user)}
+                      startIcon={<CheckIcon fontSize="small" />}
+                      sx={{
+                        mt: 0.5,
+                        textTransform: 'none',
+                        fontWeight: 700,
+                        borderRadius: '8px',
+                        minHeight: 40,
+                        backgroundColor: '#0F6B4A',
+                        '&:hover': { backgroundColor: '#0b543a' },
+                      }}
+                    >
+                      Activate Free Account
+                    </Button>
+                  )}
+                </Paper>
+              );
+            })
+          ) : (
+            <Typography variant="body2" sx={{ color: '#5E576B', textAlign: 'center', py: 3 }}>
+              {searchQuery
+                ? `No referrals matched "${searchQuery}".`
+                : `No users found under ${activeTab.toUpperCase()} tab.`}
+            </Typography>
+          )}
+        </Box>
+
+        {/* Desktop Table Content (>= 900px) */}
+        <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
           <Table size="small" sx={{ minWidth: 750 }}>
             <TableHead>
               <TableRow sx={{ backgroundColor: '#f8fafc' }}>

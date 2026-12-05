@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   TextField,
@@ -19,7 +19,7 @@ import { useGetSearchProfiles } from "../../api/User";
 import { debounce } from "./../../../utils/common/debounce";
 import UserUpgradeDialog from "./UserUpgradeDialog";
 
-const UserData = () => {
+const UserData = ({ embedded = false }: { embedded?: boolean }) => {
   // State
   const [search, setSearch] = useState("");
   const [paginationModel, setPaginationModel] = useState({
@@ -139,17 +139,21 @@ const UserData = () => {
   const totalRows = search.trim() ? searchedResult.length : totalRecords;
 
   return (
-    <Box className="upgrade-user" sx={{ p: 3 }}>
-      <Typography
-        variant="h4"
-        fontWeight={600}
-        color="#34495e"
-        fontFamily="Outfit"
-        mb={3}
-        textAlign={{ xs: "center", sm: "left" }}
-      >
-        Users Upgrade
-      </Typography>
+    <Box className="upgrade-user" sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#881337",
+            mb: 2.5,
+            textAlign: { xs: "center", sm: "left" },
+          }}
+        >
+          Users Upgrade
+        </Typography>
+      )}
 
       {/* Filters */}
       <Box

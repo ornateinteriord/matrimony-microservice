@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React from 'react';
 import {
   Box,
   Typography,
@@ -13,14 +13,7 @@ import {
   Paper,
   List,
   ListItem,
-  ListItemIcon,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  IconButton,
-  CircularProgress
+  ListItemIcon
 } from '@mui/material';
 import {
   CreditCard,
@@ -31,27 +24,20 @@ import {
   Favorite,
   Lock,
   Public,
-  PhoneAndroid,
-  Close as CloseIcon
+  PhoneAndroid
 } from '@mui/icons-material';
 import Navbar from '../navbar/Navbar';
 import Footer from '../footer/Footer';
 import { membershipOptions } from "../../assets/memberShipOptions/MemberShipPlans";
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { post } from '../api/authHooks'; // Assuming this is where your API calls are
-import MembershipUpgradeCards from '../common/MembershipUpgradeCards';
+
+
 
 const MembershipPlans = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
-  const [promocodeDialogOpen, setPromocodeDialogOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState(null);
-  const [promocode, setPromocode] = useState(''); // Store applied promocode
-  const [isChecking, setIsChecking] = useState(false);
-  const [isPromoApplied, setIsPromoApplied] = useState(false); // Track if promocode is applied
-  const [appliedPromocodePlan, setAppliedPromocodePlan] = useState(null); // Track which plan the promocode was applied to
+
 
   const benefits = [
     { icon: <Star color="primary" />, text: 'Premium quality matches' },
@@ -68,59 +54,7 @@ const MembershipPlans = () => {
     };
 
     const planType = planRoles[planName] || 'FreeUser';
-    // If promocode is applied, include it in the navigation
-    const promocodeParam = isPromoApplied && promocode ? `&promocode=${promocode}` : '';
-    navigate(`/register?type=${planType}${promocodeParam}`);
-  };
-
-  const handlePromocodeClick = (plan) => {
-    setSelectedPlan(plan);
-    // Clear any existing promocode when opening dialog
-    setPromocode('');
-    setPromocodeDialogOpen(true);
-  };
-
-  const handleApplyPromocode = async () => {
-    if (!promocode.trim()) {
-      toast.error('Please enter a promocode');
-      return;
-    }
-
-    setIsChecking(true);
-    try {
-      const response = await post("/api/promoter/promocheck", {
-        promocode: promocode.trim(),
-      });
-
-      if (response?.success) {
-        toast.success(response.message || "Promocode applied successfully! ₹100 discount applied.");
-        // Store the applied promocode and mark as applied
-        setIsPromoApplied(true);
-        setAppliedPromocodePlan(selectedPlan?.name); // Track which plan the promocode was applied to
-        // Close the dialog and keep the promocode in state
-        // Don't navigate - let the user click "Get Started" to proceed
-        setPromocodeDialogOpen(false);
-      } else {
-        toast.error(response?.message || "Invalid promocode");
-      }
-    } catch (error) {
-      const errorMessage = error?.response?.data?.message || error.message;
-      toast.error(errorMessage || "Invalid promocode");
-    } finally {
-      setIsChecking(false);
-    }
-  };
-
-  const handleCloseDialog = () => {
-    setPromocodeDialogOpen(false);
-    // Don't reset promocode or isPromoApplied state when closing dialog
-    // This allows users to see the applied promocode
-    setSelectedPlan(null);
-  };
-
-  // Handle plan selection from MembershipUpgradeCards
-  const handlePlanSelect = (plan) => {
-    handlePlanSelection(plan.name);
+    navigate(`/register?type=${planType}`);
   };
 
   return (
@@ -129,56 +63,57 @@ const MembershipPlans = () => {
       <Box sx={{
         background: '#ffff',
         minHeight: '100vh',
-        py: isMobile ? 5.5 : 6
+        py: isMobile ? 5.5 : 6,
+        overflowX: 'clip',
       }}>
-        <Box width={'100%'} padding={'20px'}>
+        <Box sx={{ width: '100%', p: { xs: 2, sm: 3 }, maxWidth: 1320, mx: 'auto' }}>
           <Typography
-            component="h1"
+            component="h4"
             sx={{
               fontSize: isMobile ? "28px" : "40px",
               textAlign: 'left',
               mt: 1,
               mb: isMobile ? 1 : 3,
-              fontWeight: 700,
-              color: '#881337',
+              fontWeight: 500,
+              color: theme.palette.primary.main,
+              background: 'linear-gradient(90deg, #881337, #D4AF37)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent'
             }}
           >
-            Find Your Perfect Match - Membership Plans
+            Find Your Perfect Match
           </Typography>
           <Divider sx={{
             height: '1px', my: 1
           }} />
           <Box
             sx={{
-              display: 'flex',
-              flexDirection: isMobile ? 'column' : 'row',
-              gap: 4,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 2fr)' },
+              gap: { xs: 2.5, md: 3.5 },
               mt: 0,
+              width: '100%',
             }}
           >
             {/* Left Side - Description Container */}
-            <Box
-              sx={{
-                flex: isMobile ? '1 1 100%' : '0 0 33%',
-              }}
-            >
+            <Box sx={{ minWidth: 0 }}>
               <Paper
                 elevation={3}
                 sx={{
-                  mt: isMobile ? 2 : 6,
-                  p: 4,
+                  mt: isMobile ? 2 : { xs: 0, md: 6 },
+                  p: { xs: 2.5, sm: 3.5 },
                   borderRadius: 3,
-                  background: 'linear-gradient(145deg, #ffffff, #f5f5ff)',
-                  borderLeft: `6px solid ${theme.palette.primary.main}`,
+                  background: 'linear-gradient(145deg, #ffffff, #fdf8ed)',
+                  borderLeft: '6px solid #D4AF37',
                   height: '100%',
                 }}
               >
                 <Typography
                   sx={{
-                    fontSize: isMobile ? "16px" : "23px",
+                    fontSize: isMobile ? "18px" : "23px",
                     mb: 0,
                     fontWeight: 500,
-                    color: '#800000',
+                    color: '#881337',
                     textAlign: 'left',
                   }}
                 >
@@ -204,11 +139,11 @@ const MembershipPlans = () => {
                   sx={{
                     p: 2,
                     borderRadius: 2,
-                    bgcolor: '#f0f4ff',
-                    border: `1px dashed ${theme.palette.primary.light}`,
+                    bgcolor: '#fdf8ed',
+                    border: '1px dashed #D4AF37',
                   }}
                 >
-                  <Typography variant="body2" color='#000' textAlign="center">
+                  <Typography variant="body2" color='#000'>
                     "Join thousands of happy couples who found their life partners through our platform."
                   </Typography>
                 </Box>
@@ -216,11 +151,7 @@ const MembershipPlans = () => {
             </Box>
 
             {/* Right Side - Membership Plans */}
-            <Box
-              sx={{
-                flex: isMobile ? '1 1 100%' : '0 0 67%',
-              }}
-            >
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="h4"
                 component="h2"
@@ -236,30 +167,189 @@ const MembershipPlans = () => {
                 Membership Plans
               </Typography>
 
-              <MembershipUpgradeCards
-                onPlanSelect={handlePlanSelect}
-                onPromocodeApply={(promocodeData) => {
-                  // Handle promocode apply if needed
-                  console.log("Promocode applied:", promocodeData);
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                  gap: 2.5,
+                  width: '100%',
                 }}
-                appliedPromocode={isPromoApplied ? { promocode, isValid: true, discount: 100, planId: appliedPromocodePlan } : null}
-                setAppliedPromocode={(promocodeData) => {
-                  // Update promocode state when applied from MembershipUpgradeCards
-                  if (promocodeData && promocodeData.isValid) {
-                    setIsPromoApplied(true);
-                    setPromocode(promocodeData.promocode);
-                    setAppliedPromocodePlan(promocodeData.planId); // Track which plan the promocode was applied to
-                  } else {
-                    setIsPromoApplied(false);
-                    setPromocode('');
-                    setAppliedPromocodePlan(null);
-                  }
-                }}
-                isProcessingPayment={false}
-                setIsProcessingPayment={() => { }}
-                processingPlanId={null}
-                setProcessingPlanId={() => { }}
-              />
+              >
+                {membershipOptions.map((plan, index) => (
+                  <Box key={index} sx={{ minWidth: 0 }}>
+                    <Card
+                      sx={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        boxShadow: 4,
+                        border: 'none',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          transform: 'translateY(-5px)',
+                          boxShadow: 8,
+                        },
+                        background: plan.gradient,
+                        color: 'white',
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                        position: 'relative',
+                        '&:before': {
+                          content: '""',
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 4,
+                          background: 'rgba(255,255,255,0.3)',
+                        },
+                      }}
+                    >
+                      <CardContent
+                        sx={{
+                          flexGrow: 1,
+                          position: 'relative',
+                          zIndex: 1,
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            top: isMobile ? 55 : 16,
+                            right: 16,
+                            bgcolor: 'rgba(255,255,255,0.2)',
+                            color: 'white',
+                            px: 1.5,
+                            py: 0.5,
+                            borderRadius: 1,
+                            fontSize: '0.75rem',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {plan.discount}
+                        </Box>
+
+                        <Typography
+                          variant="h5"
+                          component="h3"
+                          sx={{
+                            fontWeight: 500,
+                            mb: 1,
+                            color: 'white',
+                          }}
+                        >
+                          {plan.name}
+                        </Typography>
+
+                        <Box sx={{ display: 'flex', alignItems: 'baseline', mb: 2 }}>
+                          <Typography
+                            variant="h3"
+                            component="div"
+                            sx={{
+                              fontWeight: 800,
+                              mr: 2,
+                            }}
+                          >
+                            {plan.discountedPrice}
+                          </Typography>
+                          <Typography
+                            variant="body1"
+                            sx={{
+                              textDecoration: 'line-through',
+                              opacity: 0.8,
+                              color: '#fff'
+                            }}
+                          >
+                            {plan.originalPrice}
+                          </Typography>
+                        </Box>
+
+                        <Divider
+                          sx={{
+                            height: '1px',
+                            my: 2,
+                            bgcolor: 'rgba(255,255,255,0.3)',
+                          }}
+                        />
+
+                        <List
+                          dense
+                          sx={{
+                            mb: 1,
+                            '& li': {
+                              px: 0,
+                              py: 0.5,
+                            },
+                          }}
+                        >
+                          {plan.features.map((feature, i) => (
+                            <ListItem
+                              key={i}
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                              }}
+                            >
+                              <CheckCircle
+                                sx={{
+                                  fontSize: 18,
+                                  mr: 1.5,
+                                  mt: '2px',
+                                }}
+                              />
+                              <Typography variant="body2" sx={{ color: '#fff' }}>{feature}</Typography>
+                            </ListItem>
+                          ))}
+                        </List>
+
+                        <Typography
+                          variant="subtitle1"
+                          sx={{
+                            fontWeight: 500,
+                            mb: 1,
+                            opacity: 0.9,
+                          }}
+                        >
+                          Validity: {plan.duration}
+                        </Typography>
+
+                        <Button
+                          variant="contained"
+                          fullWidth
+                          size="large"
+                          sx={{
+                            bgcolor: 'white',
+                            color: plan.color,
+                            '&:hover': {
+                              bgcolor: 'rgba(255,255,255,0.9)',
+                            },
+                            py: 1.5,
+                            fontWeight: 700,
+                            borderRadius: 2,
+                            boxShadow: 2,
+                          }}
+                          onClick={() => handlePlanSelection(plan.name)}
+                        >
+                          Get Started
+                        </Button>
+
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            mt: 2,
+                            textAlign: 'center',
+                            opacity: 0.8,
+                            color: '#fff'
+                          }}
+                        >
+                          Have Promocode? Get ₹100 discount
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Box>
+                ))}
+              </Box>
             </Box>
           </Box>
 
@@ -288,30 +378,29 @@ const MembershipPlans = () => {
                 textAlign: 'center',
               }}
             >
-              <VerifiedUser sx={{ fontSize: 40, color: '#800000' }} />
+              <VerifiedUser sx={{ fontSize: 40, color: '#881337' }} />
               Trusted By Thousands of Users
             </Typography>
 
             <Box
               sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                gap: isMobile ? 0 : 3,
-                mt: isMobile ? 0 : 4
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+                gap: 2.5,
+                mt: { xs: 2, sm: 4 },
+                width: '100%',
               }}
             >
               {/* Secure Payment */}
               <Box
                 sx={{
-                  flex: '1 1 300px',
                   p: 3,
                   borderRadius: 2,
-                  bgcolor: '#f9f9ff',
-                  minWidth: isMobile ? "100%" : 280,
+                  bgcolor: '#fdf8ed',
+                  minWidth: 0,
                 }}
               >
-                <Shield sx={{ fontSize: 50, color: "#800000", mb: 1 }} />
+                <Shield sx={{ fontSize: 50, color: "#881337", mb: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 500, mb: 1, }}>
                   Secure Payment
                 </Typography>
@@ -323,14 +412,13 @@ const MembershipPlans = () => {
               {/* Verified Profiles */}
               <Box
                 sx={{
-                  flex: '1 1 300px',
                   p: 3,
                   borderRadius: 2,
-                  bgcolor: '#f9f9ff',
-                  minWidth: isMobile ? "100%" : 280,
+                  bgcolor: '#fdf8ed',
+                  minWidth: 0,
                 }}
               >
-                <VerifiedUser sx={{ fontSize: 50, color: '#800000', mb: 2 }} />
+                <VerifiedUser sx={{ fontSize: 50, color: '#881337', mb: 2 }} />
                 <Typography variant="h6" sx={{ fontWeight: 500, mb: 1, color: '#000' }}>
                   Verified Profiles
                 </Typography>
@@ -342,14 +430,13 @@ const MembershipPlans = () => {
               {/* Payment Options */}
               <Box
                 sx={{
-                  flex: '1 1 300px',
                   p: 3,
                   borderRadius: 2,
-                  bgcolor: '#f9f9ff',
-                  minWidth: isMobile ? "100%" : 280,
+                  bgcolor: '#fdf8ed',
+                  minWidth: 0,
                 }}
               >
-                <CreditCard sx={{ fontSize: 50, color: '#800000', mb: 2 }} />
+                <CreditCard sx={{ fontSize: 50, color: '#881337', mb: 2 }} />
                 <Typography variant="h6" sx={{ fontWeight: 500, mb: 1, color: '#000' }}>
                   Payment Options
                 </Typography>
@@ -382,69 +469,6 @@ const MembershipPlans = () => {
         </Box>
       </Box>
       <Footer />
-
-      {/* Promocode Dialog */}
-      <Dialog open={promocodeDialogOpen} onClose={handleCloseDialog} maxWidth="xs" fullWidth>
-        <DialogTitle>
-          Apply Promocode
-          <IconButton
-            aria-label="close"
-            onClick={handleCloseDialog}
-            sx={{
-              position: 'absolute',
-              right: 8,
-              top: 8,
-              color: (theme) => theme.palette.grey[500],
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body1" sx={{ mb: 2 }}>
-            Enter your promocode for {selectedPlan?.name} to get ₹100 discount
-          </Typography>
-          <TextField
-            autoFocus
-            margin="dense"
-            label="Promocode"
-            fullWidth
-            variant="outlined"
-            value={promocode}
-            onChange={(e) => setPromocode(e.target.value)}
-            disabled={isChecking}
-          />
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: "center", p: 3, gap: 2 }}>
-          <Button
-            variant="outlined"
-            onClick={handleCloseDialog}
-            disabled={isChecking}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleApplyPromocode}
-            disabled={!promocode.trim() || isChecking}
-            startIcon={
-              isChecking ? (
-                <CircularProgress size={20} />
-              ) : null
-            }
-            sx={{
-              minWidth: 120,
-              borderRadius: "8px",
-              backgroundColor: "#881337",
-              "&:hover": {
-                backgroundColor: "#70102e",
-              },
-            }}
-          >
-            {isChecking ? "Checking..." : "Apply"}
-          </Button>
-        </DialogActions>
-      </Dialog>
     </>
   );
 };

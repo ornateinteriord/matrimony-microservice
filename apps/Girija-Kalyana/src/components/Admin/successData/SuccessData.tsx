@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   Box,
@@ -14,9 +14,10 @@ import {
   getAssistanceSuccessColumns,
 } from "../../../utils/DataTableColumnsProvider";
 import { LoadingTextSpinner } from "../../../utils/common";
+import { toast } from "../../../utils/toast";
 
 
-const SuccessData = () => {
+const SuccessData = ({ embedded = false }: { embedded?: boolean }) => {
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
   const { data, isPending: isLoading, isError, error, mutate: fetchUsers } = getAllAssistanceSuccess();
   const users = data?.content || [];
@@ -64,25 +65,31 @@ const SuccessData = () => {
   });
 
   return (
-    <div style={{ padding: "20px", paddingLeft: "30px", paddingTop: "100px" }}>
-      <Typography
-        variant="h4"
-        gutterBottom
-        color="#34495e"
-        fontWeight={600}
-        fontFamily={"Outfit sans-serif"}
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: "10px" }}
-      >
-        Success Data
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          gutterBottom
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#881337",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Completed Assistance
+        </Typography>
+      )}
       <Box display="flex" alignItems="center" gap={2}>
         <TextField
+          size="small"
           placeholder="Search user"
           label="Search"
           variant="outlined"
           value={search}
           onChange={handleSearch}
-          sx={{ width: { xs: "100%", sm: "auto", md: "auto" }, mb: "20px" }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start" style={{ marginRight: "8px" }}>
@@ -104,7 +111,7 @@ const SuccessData = () => {
         noDataComponent={<Typography padding={3}>No data available</Typography>}
         progressComponent={<LoadingTextSpinner />}
       />
-    </div>
+    </Box>
   );
 };
 

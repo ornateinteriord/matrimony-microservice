@@ -13,7 +13,7 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { CheckCircle } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { membershipOptions } from "../../assets/memberShipOptions/MemberShipPlans";
 import PromocodeDialog from "../Userprofile/MembershipDailog/PromocodeDialog";
 

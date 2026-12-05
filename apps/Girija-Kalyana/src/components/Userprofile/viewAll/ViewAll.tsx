@@ -1,243 +1,378 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  useState,
-  useMemo,
-  useCallback,
-  useEffect,
-} from "react";
-import {
+  Badge,
   Box,
-  Typography,
+  Button,
   Pagination,
+  Paper,
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
-
-import { useGetAllUsersProfiles } from "../../api/User";
+import { Tune } from "@mui/icons-material";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { toast } from "../../../utils/toast";
+import {
+  useGetAllUsersProfiles,
+  useGetMemberDetails,
+  useSwipeLikeAction,
+  useUserInteractionSets,
+} from "../../api/User";
 import TokenService from "../../token/tokenService";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import GenderFilter from "../../../utils/Filters/GenderFilter";
-import PageBlurLoader from "../../common/PageBlurLoader";
-import PageTitle from "../../UI/PageTitle";
+import { LoadingTextSpinner } from "../../../utils/common";
 import UserCard from "../../common/UserCard";
+import DiscoveryFilterSheet from "../../common/DiscoveryFilterSheet";
+import useStore, { countActiveDiscoveryFilters } from "../../../store";
+import { matchesDiscoveryFilters } from "../../../utils/compatibility";
+import { resolveMembershipStatus } from "../../../utils/membership";
+import { triggerHaptic } from "../../../utils/haptics";
+import { SANGAM_TOKENS } from "../../../theme/theme";
+import type { UserLayoutContext } from "../User/UserNavBar";
 
-const itemsPerPage = 8;
+const ITEMS_PER_PAGE = 12;
+const EMPTY_IDS: string[] = [];
+
+const getRegNo = (profile: any): string =>
+  String(profile?.registration_no || profile?.ref_no || "").trim();
 
 const ViewAll = () => {
+  const theme = useTheme();
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
+  const navigate = useNavigate();
+  const outletCtx = useOutletContext<UserLayoutContext | null>();
+  const registerNo = TokenService.getRegistrationNo();
+  const regKey = String(registerNo || "").trim();
+
   const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [currentTab, setCurrentTab] = useState(0);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState("all");
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  const discoveryFilters = useStore((s) => s.discoveryFilters);
+  const resetDiscoveryFilters = useStore((s) => s.resetDiscoveryFilters);
+  const shortlistedIds = useStore((s) =>
+    regKey ? s.shortlistedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
+  );
+  const passedIds = useStore((s) =>
+    regKey ? s.passedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
+  );
+  const markPassed = useStore((s) => s.markPassed);
+  const toggleShortlist = useStore((s) => s.toggleShortlist);
+
+  const { data: viewerProfile } = useGetMemberDetails(registerNo);
+  const { data: interactionSets } = useUserInteractionSets(registerNo);
+  const { mutateAsync: swipeLikeAsync, isPending: isLikePending } = useSwipeLikeAction();
 
   const {
     mutate: fetchProfiles,
     data,
     isPending: isLoading,
+    isError,
   } = useGetAllUsersProfiles();
 
-  const handleStatusChange = useCallback((value) => {
+  const membership = useMemo(
+    () => resolveMembershipStatus(viewerProfile, TokenService.getRole()),
+    [viewerProfile]
+  );
+
+  const handleStatusChange = useCallback((value: string) => {
     setSelectedStatus(value);
     setCurrentPage(1);
   }, []);
 
   useEffect(() => {
-    fetchProfiles({ page: currentPage - 1, pageSize: itemsPerPage });
-  }, [currentPage, selectedStatus, fetchProfiles]);
+    setCurrentPage(1);
+  }, [
+    discoveryFilters.city,
+    discoveryFilters.nativeLocation,
+    discoveryFilters.workLocation,
+    discoveryFilters.workCountry,
+    discoveryFilters.caste,
+    discoveryFilters.education,
+    discoveryFilters.maritalStatus,
+    discoveryFilters.diet,
+    discoveryFilters.verifiedOnly,
+  ]);
+
+  useEffect(() => {
+    fetchProfiles({
+      page: currentPage - 1,
+      pageSize: ITEMS_PER_PAGE,
+      gender: selectedStatus,
+      city: discoveryFilters.city || undefined,
+      nativeLocation: discoveryFilters.nativeLocation || undefined,
+      workLocation: discoveryFilters.workLocation || undefined,
+      workCountry: discoveryFilters.workCountry || undefined,
+      caste: discoveryFilters.caste || undefined,
+      education: discoveryFilters.education || undefined,
+      maritalStatus: discoveryFilters.maritalStatus || undefined,
+      diet: discoveryFilters.diet || undefined,
+      verifiedOnly: discoveryFilters.verifiedOnly || undefined,
+    });
+  }, [
+    currentPage,
+    selectedStatus,
+    discoveryFilters.city,
+    discoveryFilters.nativeLocation,
+    discoveryFilters.workLocation,
+    discoveryFilters.workCountry,
+    discoveryFilters.caste,
+    discoveryFilters.education,
+    discoveryFilters.maritalStatus,
+    discoveryFilters.diet,
+    discoveryFilters.verifiedOnly,
+    fetchProfiles,
+  ]);
+
+  const activeFilterCount = countActiveDiscoveryFilters(discoveryFilters);
+  const passedSet = useMemo(() => new Set(passedIds), [passedIds]);
+  const sentSet = useMemo(() => new Set(interactionSets?.sentRecipientIds || []), [interactionSets]);
+  const connectedSet = useMemo(() => new Set(interactionSets?.connectedIds || []), [interactionSets]);
+  const receivedSet = useMemo(() => new Set(interactionSets?.receivedSenderIds || []), [interactionSets]);
 
   const filteredUsers = useMemo(() => {
-    if (!data?.content) return [];
-
-    return data.content.filter((user) => {
-      if (selectedStatus !== "all" && user.gender !== selectedStatus)
-        return false;
-      return true;
+    if (!Array.isArray(data?.content)) return [];
+    return data.content.filter((user: any) => {
+      const id = getRegNo(user);
+      if (selectedStatus !== "all" && user.gender !== selectedStatus) return false;
+      if (id && passedSet.has(id)) return false;
+      return matchesDiscoveryFilters(user, discoveryFilters, shortlistedIds);
     });
-  }, [data, selectedStatus]);
+  }, [data, selectedStatus, passedSet, discoveryFilters, shortlistedIds]);
 
   const totalPages = useMemo(() => {
-    return data ? Math.ceil(data.totalRecords / itemsPerPage) : 1;
+    return data?.totalRecords ? Math.max(1, Math.ceil(data.totalRecords / ITEMS_PER_PAGE)) : 1;
   }, [data]);
 
-  const handleOpenDialog = useCallback((user) => {
+  const handleOpenDialog = useCallback((user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   }, []);
 
-  const handlePageChange = (event, page) => {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const totalRecords = data?.totalRecords || 0;
-  const startRecord = (currentPage - 1) * itemsPerPage + 1;
-  const endRecord = Math.min(currentPage * itemsPerPage, totalRecords);
+  const handleExplorePremium = useCallback(
+    (msg?: string) => {
+      if (outletCtx?.openExplorePremium) {
+        outletCtx.openExplorePremium(msg);
+      } else {
+        navigate("/membership");
+      }
+    },
+    [outletCtx, navigate]
+  );
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 }, backgroundColor: "#F8FAFC", minHeight: "100%" }}>
-      {/* Header Banner */}
+    <Box sx={{ py: { xs: 1, sm: 2 }, width: "100%" }}>
       <Box
         sx={{
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
-          borderRadius: "16px",
-          p: { xs: 2.5, sm: 3 },
-          mb: 3.5,
-          color: "#ffffff",
-          boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
           display: "flex",
           justifyContent: "space-between",
-          alignItems: { xs: "flex-start", sm: "center" },
+          alignItems: { xs: "stretch", sm: "center" },
           flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
+          gap: 1.5,
+          mb: 2.5,
         }}
       >
         <Box>
           <Typography
             variant="h4"
             sx={{
-              fontWeight: 800,
-              fontSize: { xs: "1.45rem", sm: "1.75rem", md: "2rem" },
-              letterSpacing: "-0.5px",
-              mb: 0.5,
-              color: "#ffffff !important",
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontSize: { xs: "1.45rem", sm: "1.85rem" },
+              fontWeight: 700,
+              color: SANGAM_TOKENS.inkPrimary,
             }}
           >
-            All Profiles
+            Browse Profiles
           </Typography>
-          <Typography
-            variant="body2"
-            sx={{ color: "rgba(255, 255, 255, 0.9) !important", fontSize: "0.9rem" }}
-          >
-            Browse all verified members across communities and regions.
+          <Typography sx={{ fontSize: "0.84rem", color: SANGAM_TOKENS.inkMuted }}>
+            Explore verified brides and grooms across your community directory.
           </Typography>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap" }}>
           <GenderFilter
             selectedStatus={selectedStatus}
             handleStatusChange={handleStatusChange}
           />
+          <Badge
+            badgeContent={activeFilterCount}
+            color="error"
+            sx={{ "& .MuiBadge-badge": { backgroundColor: SANGAM_TOKENS.sindoorRose } }}
+          >
+            <Button
+              variant="outlined"
+              startIcon={<Tune />}
+              onClick={() => setFilterSheetOpen(true)}
+              sx={{
+                minHeight: 46,
+                borderRadius: "12px",
+                borderColor: SANGAM_TOKENS.sandBorder,
+                backgroundColor: SANGAM_TOKENS.card,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 600,
+              }}
+            >
+              Refine
+            </Button>
+          </Badge>
         </Box>
       </Box>
 
-      {isLoading && (
-        <PageBlurLoader message="Loading member profiles..." />
-      )}
-
-      {!isLoading && filteredUsers?.length === 0 ? (
-        <Box
+      {isLoading ? (
+        <LoadingTextSpinner />
+      ) : isError ? (
+        <Paper
+          elevation={0}
           sx={{
-            py: 8,
-            px: 3,
+            p: 4,
             textAlign: "center",
             borderRadius: "16px",
-            border: "1px dashed #CBD5E1",
-            backgroundColor: "#ffffff",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+            backgroundColor: SANGAM_TOKENS.card,
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, color: "#1E293B", mb: 1 }}>
-            No records to display.
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Could not load profiles
           </Typography>
-          <Typography variant="body2" sx={{ color: "#64748B" }}>
-            No profiles match your selected filter criteria.
+          <Button
+            variant="contained"
+            onClick={() => fetchProfiles({ page: currentPage - 1, pageSize: ITEMS_PER_PAGE })}
+          >
+            Retry
+          </Button>
+        </Paper>
+      ) : filteredUsers.length === 0 ? (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 4,
+            textAlign: "center",
+            borderRadius: "16px",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+            backgroundColor: SANGAM_TOKENS.card,
+          }}
+        >
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+            No profiles match these criteria
           </Typography>
-        </Box>
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2 }}>
+            Try changing the gender selector or resetting active filters.
+          </Typography>
+          {activeFilterCount > 0 && (
+            <Button variant="contained" onClick={resetDiscoveryFilters}>
+              Reset Filters
+            </Button>
+          )}
+        </Paper>
       ) : (
         <Box
           sx={{
             display: "grid",
             gridTemplateColumns: {
               xs: "1fr",
-              sm: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-              lg: "repeat(4, 1fr)",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(2, minmax(0, 1fr))",
+              lg: "repeat(3, minmax(0, 1fr))",
+              xl: "repeat(4, minmax(0, 1fr))",
             },
-            gap: { xs: 2.5, sm: 3 },
+            gap: { xs: 1.75, sm: 2.25 },
             width: "100%",
-            alignItems: "stretch",
           }}
         >
-          {filteredUsers.map((user) => {
+          {filteredUsers.map((user: any) => {
+            const id = getRegNo(user);
+            const status = connectedSet.has(id)
+              ? "accepted"
+              : sentSet.has(id)
+              ? "pending"
+              : "none";
+
             return (
               <UserCard
-                key={user._id}
+                key={user._id || id}
                 profile={user}
+                viewerProfile={viewerProfile}
                 onViewMore={handleOpenDialog}
-                showCancelButton={false}
+                onPass={(p) => {
+                  const pId = getRegNo(p);
+                  if (pId && regKey) {
+                    triggerHaptic("pass");
+                    markPassed(regKey, pId);
+                    toast.info("Profile hidden from browse");
+                  }
+                }}
+                onToggleShortlist={(p) => {
+                  const pId = getRegNo(p);
+                  if (pId && regKey) {
+                    const active = toggleShortlist(regKey, pId);
+                    triggerHaptic("light");
+                    toast.success(active ? "Added to shortlist" : "Removed from shortlist");
+                  }
+                }}
+                isShortlisted={shortlistedIds.includes(id)}
+                onExpressInterest={async (p) => {
+                  const pId = getRegNo(p);
+                  if (!pId || !regKey) return;
+                  if (membership.isFree) {
+                    handleExplorePremium(
+                      "Upgrade to Silver or Premium to express interest directly."
+                    );
+                    return;
+                  }
+                  try {
+                    const res = await swipeLikeAsync({
+                      selfRegNo: regKey,
+                      targetRegNo: pId,
+                      isIncomingPending: receivedSet.has(pId),
+                    });
+                    triggerHaptic("success");
+                    toast.success(
+                      res.matched ? "Mutual Match accepted!" : "Interest expressed!"
+                    );
+                  } catch {
+                    toast.error("Failed to express interest.");
+                  }
+                }}
+                interestStatus={status}
+                isInterestBusy={isLikePending}
               />
             );
           })}
         </Box>
       )}
 
+      {totalPages > 1 && (
+        <Box display="flex" justifyContent="center" my={3}>
+          <Pagination
+            count={totalPages}
+            page={currentPage}
+            onChange={(_, page) => {
+              setCurrentPage(page);
+              window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+            }}
+            color="primary"
+            shape="rounded"
+            size={isSmallScreen ? "small" : "medium"}
+          />
+        </Box>
+      )}
+
+      <DiscoveryFilterSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        totalMatching={filteredUsers.length}
+      />
+
       {selectedUser && (
         <ProfileDialog
           openDialog={openDialog}
           setOpenDialog={setOpenDialog}
           selectedUser={selectedUser}
-          currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
-          isLoading={false}
+          onExplorePremium={handleExplorePremium}
         />
-      )}
-
-      {totalPages > 1 && (
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            alignItems: "center",
-            justifyContent: "space-between",
-            p: { xs: 2, sm: 2.5 },
-            mt: 4,
-            borderRadius: "14px",
-            backgroundColor: "#ffffff",
-            border: "1px solid #E2E8F0",
-            boxShadow: "0 2px 10px rgba(0, 0, 0, 0.04)",
-            gap: 2,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Typography variant="body2" sx={{ color: "#475569", fontWeight: 600 }}>
-              Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
-            </Typography>
-            <Typography variant="body2" sx={{ color: "#94A3B8" }}>
-              •
-            </Typography>
-            <Typography variant="body2" sx={{ color: "#64748B" }}>
-              Showing {startRecord}–{endRecord} of {totalRecords} profiles
-            </Typography>
-          </Box>
-
-          <Pagination
-            count={totalPages}
-            page={currentPage}
-            onChange={handlePageChange}
-            shape="rounded"
-            sx={{
-              "& .MuiPaginationItem-root": {
-                fontWeight: 600,
-                fontSize: "0.88rem",
-                borderRadius: "8px",
-                border: "1px solid #E2E8F0",
-                color: "#334155",
-                transition: "all 0.2s ease",
-                "&:hover": {
-                  backgroundColor: "rgba(128, 0, 0, 0.08)",
-                  borderColor: "#800000",
-                  color: "#800000",
-                },
-                "&.Mui-selected": {
-                  backgroundColor: "#800000 !important",
-                  color: "#ffffff !important",
-                  borderColor: "#800000",
-                  fontWeight: 700,
-                  boxShadow: "0 2px 8px rgba(128, 0, 0, 0.35)",
-                  "&:hover": {
-                    backgroundColor: "#660000 !important",
-                  },
-                },
-              },
-            }}
-          />
-        </Box>
       )}
     </Box>
   );

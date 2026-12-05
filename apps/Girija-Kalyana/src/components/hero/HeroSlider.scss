@@ -1,14 +1,30 @@
-.hero-slider {
+﻿.hero-editorial-root {
   position: relative;
   width: 100%;
-  max-width: 100%;
-  padding-top: 70px;
-  height: 100vh;
-  overflow: hidden;
-  font-family: 'Outfit', sans-serif;
+  background-color: #FFFDF9;
+  color: #1A1625;
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  overflow-x: clip;
 }
 
-.hero-main-container {
-  width: 100%;
-  overflow: hidden;
+.hero-editorial-slider .slick-dots {
+  bottom: 14px;
+}
+
+.hero-editorial-slider .slick-dots li button:before {
+  color: #FFFFFF;
+  opacity: 0.55;
+  font-size: 9px;
+}
+
+.hero-editorial-slider .slick-dots li.slick-active button:before {
+  color: #D4AF37;
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .hero-editorial-root {
+    padding-top: calc(58px + env(safe-area-inset-top, 0px));
+  }
 }

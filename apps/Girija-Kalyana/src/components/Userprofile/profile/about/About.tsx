@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   Box,
   Typography,
@@ -7,7 +7,7 @@ import {
   Stack,
   CircularProgress,
 } from "@mui/material";
-import toast from "react-hot-toast";
+import { toast } from "../../../../utils/toast";
 
 import TokenService from "../../../token/tokenService";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
@@ -18,7 +18,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs from "dayjs";
 import { calculateAge } from "../../../../utils/common";
 
-const About = () => {
+const About = ({ render }: any) => {
   const registerNo = TokenService.getRegistrationNo();
   const [formData, setFormData] = useState<any>({
     full_name: '',
@@ -27,9 +27,11 @@ const About = () => {
     date_of_birth: '',
     pincode: '',
     address: '',
+    city: '',
+    state: '',
+    country: '',
     occupation_country: '',
     mother_tounge: '',
-    state: '',
     mobile_no: '',
     email_id: '',
     age: ''
@@ -178,15 +180,16 @@ const About = () => {
           gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr' }}
           gap={3}
         >
-          {/* Location Details */}
+          {/* Native Address Details */}
           <Box>
             <Typography variant="h6" fontWeight={500} mb={2}>
-              Location Details
+              Native Address
             </Typography>
             <Stack spacing={2}>
-              <TextField label="State" name="state" value={formData.state} onChange={handleChange} disabled={isUpdating} fullWidth />
-              <TextField label="Pin Code" name="pincode" value={formData.pincode} onChange={handleChange} disabled={isUpdating} fullWidth />
-              <TextField label="Occupation Country" name="occupation_country" value={formData.occupation_country} onChange={handleChange} disabled={isUpdating} fullWidth />
+              <TextField label="Native City" name="city" value={formData.city || ""} onChange={handleChange} disabled={isUpdating} fullWidth placeholder="e.g. Hubballi" />
+              <TextField label="Native State" name="state" value={formData.state || ""} onChange={handleChange} disabled={isUpdating} fullWidth placeholder="e.g. Karnataka" />
+              <TextField label="Native Country" name="country" value={formData.country || ""} onChange={handleChange} disabled={isUpdating} fullWidth placeholder="e.g. India" />
+              <TextField label="Pin Code" name="pincode" value={formData.pincode || ""} onChange={handleChange} disabled={isUpdating} fullWidth />
             </Stack>
           </Box>
 
@@ -202,8 +205,7 @@ const About = () => {
         </Box>
       </Box>
 
-      {/* Buttons */}
-      <Box
+     <Box
         display="flex"
         justifyContent={{ xs: 'space-evenly', sm: 'flex-end' }}
         gap={2}
@@ -215,11 +217,12 @@ const About = () => {
           disabled={isUpdating}
           fullWidth={true}
           sx={{ 
-            color: "black",
+            color: "#1A1625",
+            border:'1px solid #EAE2D6',
             maxWidth: { xs: '160px', sm: 180 },
             textTransform: 'capitalize',
             "&:hover": {
-              backgroundColor: "transparent"
+              backgroundColor: "#FFFDF9"
             }
           }}
         >
@@ -233,10 +236,10 @@ const About = () => {
           sx={{ 
             maxWidth: { xs: '160px', sm: 200 },
             textTransform: 'capitalize', 
-            backgroundColor: "#34495e",
+            backgroundColor: "#881337",
             color: "#fff",
             "&:hover": {
-              backgroundColor: "#4b6074"
+              backgroundColor: "#9F1239"
             } 
           }}
           startIcon={isUpdating ? <CircularProgress size={20} /> : null}
@@ -244,6 +247,8 @@ const About = () => {
           {isUpdating ? 'Saving...' : 'Save Changes'}
         </Button>
       </Box>
+
+
 
       {isLoading && <LoadingComponent />}
     </Box>

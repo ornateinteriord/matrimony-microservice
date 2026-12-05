@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { debounce } from "lodash";
+﻿import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   Box,
@@ -12,126 +12,121 @@ import {
   IconButton,
   CircularProgress,
   Button,
-  useMediaQuery,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import { Close } from "@mui/icons-material";
 import {
   customStyles,
   getImageVerificationColumns,
 } from "../../../utils/DataTableColumnsProvider";
 import { getAllUserImageVerification, UpgradeUserStatus } from "../../api/Admin";
-import { useGetSearchProfiles } from "../../api/User";
+import { Close } from "@mui/icons-material";
 import { LoadingTextSpinner } from "../../../utils/common";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 
-const ImageVerificationData = () => {
-  // State management
+
+const ImageVerificationData = ({ embedded = false }: { embedded?: boolean }) => {
+  const [searchParams] = useSearchParams();
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
-  const [search, setSearch] = useState("");
-  const isMobile = useMediaQuery('(max-width:600px)');
 
-  // API calls
-  const { 
-    data, 
-    isPending: isLoading, 
-    isError, 
-    error, 
-    mutate: fetchUsers 
-  } = getAllUserImageVerification();
-  
-  const { 
-    data: searchedResult = [], 
-    isFetching: isSearchLoading, 
-    refetch: searchUser 
-  } = useGetSearchProfiles(search, true);
+  const { data, isPending: isLoading, isError, error, mutate: fetchUsers  } = getAllUserImageVerification();
 
-  const upgradeUserMutation = UpgradeUserStatus();
-
-  // Data handling
   const users = data?.content || [];
   const [localUsers, setLocalUsers] = useState(users);
-  const displayData = search ? searchedResult : localUsers;
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const upgradeUserMutation = UpgradeUserStatus();
 
-  // Debounced search
-  const debouncedSearch = useCallback(
-    debounce((searchValue) => {
-      if (searchValue) searchUser();
-    }, 500),
-    [searchUser]
-  );
-
-  // Effects
   useEffect(() => {
-    if (!search) {
-      fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize });
+    const qpSearch = searchParams.get("search");
+    if (qpSearch !== null) {
+      setSearch(qpSearch);
     }
-  }, [paginationModel.page, paginationModel.pageSize, fetchUsers, search]);
+  }, [searchParams]);
 
   useEffect(() => {
-    if (users.length) setLocalUsers(users);
+    fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize, search });
+  }, [paginationModel.page, paginationModel.pageSize, search]);
+
+  useEffect(() => {
+    if (users.length > 0) {
+      setLocalUsers(users);
+    }
   }, [users]);
 
   useEffect(() => {
-    if (isError) toast.error(error.message);
+    if (isError) {
+      toast.error(error.message);
+    }
   }, [isError, error]);
 
-  useEffect(() => {
-    return () => debouncedSearch.cancel();
-  }, [debouncedSearch]);
-
-  // Handlers
   const handleStatusUpdate = async (regno, currentStatus) => {
     try {
       const newStatus = currentStatus === "active" ? "pending" : "active";
       await upgradeUserMutation.mutateAsync(
-        { regno, image_verification: newStatus },
+        {
+          regno,
+          image_verification: newStatus,
+      
+        },
         {
           onSuccess: () => {
-            setLocalUsers(prev => prev.map(user => 
-              user.registration_no === regno 
-                ? { ...user, image_verification: newStatus } 
-                : user
-            ));
-            fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize });
+            setLocalUsers((prevUsers) =>
+              prevUsers.map((user) =>
+                user.registration_no === regno
+                  ? { ...user, image_verification: newStatus }
+                  : user
+              )
+            );
+
+                      fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize });
+
           },
-          onError: (error) => toast.error(error.message),
+          onError: (error) => {
+            console.error(error.message);
+          },
         }
       );
     } catch (err) {
-      toast.error(err.message);
+      console.error(err.message);
     }
   };
-
-  const handleSearch = (e) => {
-    const value = e.target.value;
-    setSearch(value);
-    debouncedSearch(value);
-  };
-
-  // Memoized columns
-  const columns = useMemo(
-    () => getImageVerificationColumns(upgradeUserMutation, handleStatusUpdate),
-    [upgradeUserMutation, handleStatusUpdate]
-  );
+  // Handle Search
+  const filteredRows = localUsers.filter((data) => {
+    const isAdmin = data?.user_role?.toLowerCase() === "admin";
+    const matchesSearch =
+      search === "" ||
+      data.registration_no?.toString().includes(search.toString()) ||
+      data.first_name?.toLowerCase().includes(search.toLowerCase()) ||
+      data.username?.toLowerCase().includes(search.toLowerCase()) ||
+      data.gender?.toLowerCase().includes(search.toLowerCase()) ||
+      data.user_role?.toLowerCase().includes(search.toLowerCase()) ||
+      data.image_verification?.toLowerCase().includes(search.toLowerCase());
+    return matchesSearch && !isAdmin;
+  });
 
   return (
-    <Box sx={{ p: { xs: 2, md: 6 }, mt: 6 }}>
-      <Typography
-        variant="h4"
-        fontWeight={600}
-        color="#34495e"
-        fontFamily="Outfit"
-        sx={{ textAlign: { xs: "center", sm: "left" }, mb: 2 }}
-      >
-        Image Verification
-      </Typography>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#881337",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
+        >
+          Image Verification
+        </Typography>
+      )}
 
-      <Box display="flex" alignItems="center" gap={2} mb={3}>
+      <Box display="flex" alignItems="center" gap={2}>
+        {/* Search Field */}
         <TextField
+          size="small"
           placeholder="Search record"
           value={search}
-          onChange={handleSearch}
+          onChange={(e) => setSearch(e.target.value)}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -139,27 +134,23 @@ const ImageVerificationData = () => {
               </InputAdornment>
             ),
           }}
-          sx={{ width: isMobile ? '100%' : 300 }}
+          sx={{ width: { xs: "100%", sm: 320 } }}
           variant="outlined"
         />
       </Box>
 
+      {/* Data Table */}
       <PaginationDataTable
-        columns={columns}
-        data={displayData}
+        columns={getImageVerificationColumns(upgradeUserMutation, handleStatusUpdate)}
+        data={filteredRows}
         customStyles={customStyles}
-        isLoading={isLoading || isSearchLoading}
-        totalRows={search ? searchedResult.length : data?.totalRecords || 0}
+        isLoading={isLoading}
+        totalRows={data?.totalRecords || 0}
         paginationModel={paginationModel}
         setPaginationModel={setPaginationModel}
         rowsPerPageOptions={[6, 10, 15, 20, 50]}
-        noDataComponent={
-          <Typography padding={3} textAlign="center">
-            No records found
-          </Typography>
-        }
+        noDataComponent={<Typography padding={3} textAlign="center">No records found</Typography>}
         progressComponent={<LoadingTextSpinner />}
-        disablePagination={!!search}
       />
     </Box>
   );
@@ -170,7 +161,6 @@ export const ViewImagesComponent = ({ image, id, loading }) => {
 
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
-
   return (
     <>
       <Button
@@ -180,7 +170,9 @@ export const ViewImagesComponent = ({ image, id, loading }) => {
         onClick={handleOpen}
         sx={{
           textTransform: "none",
-          "&:hover": { backgroundColor: "#2e7d32" },
+          "&:hover": {
+            backgroundColor: "#2e7d32",
+          },
         }}
       >
         View
@@ -208,18 +200,13 @@ export const ViewImagesComponent = ({ image, id, loading }) => {
               <CircularProgress />
             </Box>
           ) : (
-            <Box
-              component="img"
-              src={image}
-              alt={`User ${id} image`}
-              loading="lazy"
-              sx={{
-                width: "100%",
-                height: 500,
-                objectFit: "contain",
-                borderRadius: 1,
-              }}
-            />
+           <img
+                    src={image}
+                    alt={`Usr img`}
+                    loading="lazy"
+                    style={{ width: "100%",height: "500px", 
+    objectFit: "contain",  borderRadius: 4 }}
+                  />
           )}
         </DialogContent>
       </Dialog>

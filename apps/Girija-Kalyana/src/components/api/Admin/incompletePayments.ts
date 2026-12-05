@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "../authHooks";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 
 // Get all incomplete payments with pagination and filtering
 export const useAdminIncompletePayments = (params = {}) => {
