@@ -83,20 +83,21 @@ const MyMatches = () => {
   return (
     <Box
       sx={{
-        p: { xs: 2, sm: 3, md: 3.5 },
-        backgroundColor: "#F8FAFC",
+        p: { xs: 1.5, sm: 2.5, md: 3 },
+        backgroundColor: "#FAF6F0",
         minHeight: "100%",
       }}
     >
       {/* Executive Page Header Banner */}
       <Card
         sx={{
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
-          borderRadius: "16px",
-          p: { xs: 2.5, sm: 3 },
+          background: "linear-gradient(135deg, #542030 0%, #722F43 65%, #8C4055 100%)",
+          borderRadius: "18px",
+          border: "1px solid rgba(196, 154, 85, 0.45)",
+          p: { xs: 2.25, sm: 3 },
           mb: 3.5,
           color: "#ffffff",
-          boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
+          boxShadow: "0 10px 28px rgba(84, 32, 48, 0.16)",
           position: "relative",
           overflow: "hidden",
         }}
@@ -110,7 +111,7 @@ const MyMatches = () => {
             width: 180,
             height: 180,
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(212, 175, 55, 0.25) 0%, rgba(212, 175, 55, 0) 70%)",
+            background: "radial-gradient(circle, rgba(196, 154, 85, 0.25) 0%, rgba(196, 154, 85, 0) 70%)",
             pointerEvents: "none",
           }}
         />
@@ -128,13 +129,13 @@ const MyMatches = () => {
         >
           <Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 0.75 }}>
-              <AutoAwesome sx={{ color: "#D4AF37", fontSize: 28 }} />
+              <AutoAwesome sx={{ color: "#D6B77B", fontSize: 28 }} />
               <Typography
                 variant="h4"
                 sx={{
-                  fontWeight: 800,
-                  fontSize: { xs: "1.45rem", sm: "1.75rem", md: "2rem" },
-                  letterSpacing: "-0.5px",
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontWeight: 700,
+                  fontSize: { xs: "1.45rem", sm: "1.8rem", md: "2.05rem" },
                   color: "#ffffff !important",
                 }}
               >
@@ -178,20 +179,18 @@ const MyMatches = () => {
             <Button
               variant="contained"
               size="small"
-              onClick={() => navigate("/user/search")}
+              onClick={() => navigate("/user/profile")}
               startIcon={<Tune sx={{ fontSize: 16 }} />}
               sx={{
-                background: "#D4AF37",
-                color: "#1F2937",
+                background: "#C49A55",
+                color: "#292323",
                 fontWeight: 700,
                 fontSize: "0.82rem",
-                textTransform: "none",
-                borderRadius: "10px",
+                borderRadius: "9999px",
                 px: 2,
-                py: 0.8,
-                boxShadow: "0 3px 10px rgba(0, 0, 0, 0.2)",
+                minHeight: 38,
                 "&:hover": {
-                  background: "#F59E0B",
+                  background: "#D6B77B",
                 },
               }}
             >
@@ -220,7 +219,7 @@ const MyMatches = () => {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <Search sx={{ color: "#800000", fontSize: 20 }} />
+                <Search sx={{ color: "#722F43", fontSize: 20 }} />
               </InputAdornment>
             ),
           }}
@@ -352,31 +351,10 @@ const MyMatches = () => {
             page={currentPage}
             onChange={handlePageChange}
             shape="rounded"
-            sx={{
-              "& .MuiPaginationItem-root": {
-                fontWeight: 600,
-                fontSize: "0.88rem",
-                borderRadius: "8px",
-                border: "1px solid #E2E8F0",
-                color: "#334155",
-                transition: "all 0.2s ease",
-                "&:hover": {
-                  backgroundColor: "rgba(128, 0, 0, 0.08)",
-                  borderColor: "#800000",
-                  color: "#800000",
-                },
-                "&.Mui-selected": {
-                  backgroundColor: "#800000 !important",
-                  color: "#ffffff !important",
-                  borderColor: "#800000",
-                  fontWeight: 700,
-                  boxShadow: "0 2px 8px rgba(128, 0, 0, 0.35)",
-                  "&:hover": {
-                    backgroundColor: "#660000 !important",
-                  },
-                },
-              },
-            }}
+            color="primary"
+            siblingCount={0}
+            boundaryCount={1}
+            size="small"
           />
         </Card>
       )}

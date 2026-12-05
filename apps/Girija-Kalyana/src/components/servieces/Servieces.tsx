@@ -3,51 +3,50 @@ import { LuNewspaper, LuCoffee } from "react-icons/lu";
 import { IoSearchOutline, IoCallOutline } from "react-icons/io5";
 import { TbUsers } from "react-icons/tb";
 import { GrBook } from "react-icons/gr";
-import { FaArrowAltCircleRight } from "react-icons/fa";
 import Navbar from "../navbar/Navbar";
 import Footer from "../footer/Footer";
 import SEOHead from "../common/SEOHead";
+import OrnamentalDivider from "../UI/OrnamentalDivider";
 import "./Servieces.scss";
 
 const Services = () => {
-const services = [
-  {
-    icon: <LuNewspaper style={{ fontSize: "40px", color: "#fff" }} />,
-    title: "Share Your Responsibility",
-    description:
-      "A highly involved Relationship Manager understands your expectations and provides personalised assistance.",
-  },
-  {
-    icon: <IoSearchOutline style={{ fontSize: "40px", color: "#fff" }} />,
-    title: "Expert Search Within Reach",
-    description:
-      "Your Relationship Manager employs advanced tools and expert knowledge to find matching members from thousands of profiles.",
-  },
-  {
-    icon: <GrBook style={{ fontSize: "40px", color: "#fff" }} />,
-    title: "Shortlisted Matches",
-    description:
-      "Your Relationship Manager contacts prospects on your behalf and ensures effective communication between you and your matches.",
-  },
-  {
-    icon: <IoCallOutline style={{ fontSize: "40px", color: "#fff" }} />,
-    title: "Initiate Communication",
-    description:
-      "Your Relationship Manager carefully handpicks profiles that are most suitable for you and sends them for your review.",
-  },
-  {
-    icon: <LuCoffee style={{ fontSize: "40px", color: "#fff" }} />,
-    title: "Meet The Prospects",
-    description:
-      "Your Relationship Manager contacts prospects and facilitates a meeting based on mutual interest.",
-  },
-  {
-    icon: <TbUsers style={{ fontSize: "40px", color: "#fff" }} />,
-    title: "Happy Matches",
-    description: "Assistance Service will be Started Shortly!",
-  },
-];
-
+  const services = [
+    {
+      icon: <LuNewspaper style={{ fontSize: "28px", color: "#FAF6F0" }} />,
+      title: "Share Your Expectations",
+      description:
+        "A dedicated Relationship Manager understands your family values and partner preferences for personalized assistance.",
+    },
+    {
+      icon: <IoSearchOutline style={{ fontSize: "28px", color: "#FAF6F0" }} />,
+      title: "Expert Match Search",
+      description:
+        "Your Relationship Manager searches verified member profiles to identify strong matches across community and career criteria.",
+    },
+    {
+      icon: <GrBook style={{ fontSize: "28px", color: "#FAF6F0" }} />,
+      title: "Curated Shortlists",
+      description:
+        "Carefully reviewed profiles matching your criteria are curated and shared with your family.",
+    },
+    {
+      icon: <IoCallOutline style={{ fontSize: "28px", color: "#FAF6F0" }} />,
+      title: "Guided Communication",
+      description:
+        "Coordinated outreach to prospective families ensures respectful and timely communication.",
+    },
+    {
+      icon: <LuCoffee style={{ fontSize: "28px", color: "#FAF6F0" }} />,
+      title: "Facilitated Introductions",
+      description:
+        "Facilitated introductions and meetings arranged once mutual interest is confirmed.",
+    },
+    {
+      icon: <TbUsers style={{ fontSize: "28px", color: "#FAF6F0" }} />,
+      title: "Happy Assisted Matches",
+      description: "Personalized Assistance Service — reach out to our Bangalore desk for enrollment details.",
+    },
+  ];
 
   return (
     <>
@@ -58,23 +57,36 @@ const services = [
       />
       <Navbar />
       <div className="servicebody">
-      <h1 style={{ textTransform: "capitalize",
-        marginTop:'25px',fontWeight:700,color:'#881337',fontSize:'2rem' }}>Assisted Matrimonial Service Advantages</h1>
-        <div className="service-grid">
-          {services.map((service, index) => (
-            <div className="service-card" key={index}>
-              <div className="icon-wrapper">{service.icon}</div>
-              <h3 style={{textTransform: "capitalize",fontWeight:400,}}>{service.title}</h3>
-              <p style={{ color: '#fff', }}>{service.description}</p>
-              {index < services.length - 1 && (
-                <FaArrowAltCircleRight className="arrow-icon" />
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="happydiv">
-          <p id="happy">Happy Assisted Marriages</p>
-          <p>Assistance Service will be Started Shortly!</p>
+        <div className="service-inner">
+          <h1
+            style={{
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontWeight: 700,
+              color: "#292323",
+              fontSize: "clamp(1.85rem, 3vw, 2.5rem)",
+            }}
+          >
+            Assisted Matrimonial Service Advantages
+          </h1>
+          <OrnamentalDivider width={220} />
+          <p style={{ color: "#77716E", maxWidth: "620px", margin: "8px auto 0", lineHeight: 1.6 }}>
+            Thoughtful, family-oriented assistance for those seeking guided matchmaking support.
+          </p>
+
+          <div className="service-grid">
+            {services.map((service, index) => (
+              <div className="service-card" key={index}>
+                <div className="icon-wrapper">{service.icon}</div>
+                <h3>{service.title}</h3>
+                <p>{service.description}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="happydiv">
+            <p id="happy">Personalized Assisted Matrimony</p>
+            <p>Contact our team at +91 91488 24442 or ornateinteriord@gmail.com to learn more.</p>
+          </div>
         </div>
       </div>
       <Footer />

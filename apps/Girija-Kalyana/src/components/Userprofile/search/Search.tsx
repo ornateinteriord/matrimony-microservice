@@ -1,114 +1,125 @@
-import { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   Box,
   Typography,
   Button,
   Pagination,
   TextField,
+  Paper,
+  InputAdornment,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
 import { useGetSearchProfiles } from "../../api/User";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
-import AboutPop from "../viewAll/popupContent/abouPop/AboutPop";
-import FamilyPop from "../viewAll/popupContent/familyPop/FamilyPop";
-import EducationPop from "../viewAll/popupContent/educationPop/EducationPop";
-import LifeStylePop from "../viewAll/popupContent/lifeStylePop/LifeStylePop";
-import PreferencePop from "../viewAll/popupContent/preferencePop/PreferencePop";
 import { LoadingTextSpinner } from "../../../utils/common";
-import OthersPop from "../viewAll/popupContent/others/OthersPop";
 import UserCard from "../../common/UserCard";
 
 const itemsPerPage = 8;
 
-
 const Search = () => {
   const [openDialog, setOpenDialog] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [currentTab, setCurrentTab] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
-  const { data = [], isFetching,refetch,isFetched } = useGetSearchProfiles(searchTerm);
+  const { data = [], isFetching, refetch, isFetched } = useGetSearchProfiles(searchTerm);
 
-  const handleSearch = () => {
-   refetch()
+  const handleSearch = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!searchTerm.trim()) return;
+    setCurrentPage(1);
+    refetch();
   };
-  
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
-  };
-
 
   const paginatedUsers = useMemo(() => {
     return data.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   }, [data, currentPage]);
 
-  const handleOpenDialog = useCallback((user) => {
+  const handleOpenDialog = useCallback((user: any) => {
     setSelectedUser(user);
     setOpenDialog(true);
   }, []);
 
-  const renderDialogContent = () => {
-    if (!selectedUser) return null;
-    const contentMap = {
-      0: <AboutPop userDetails={selectedUser} />,
-      1: <FamilyPop userDetails={selectedUser} />,
-      2: <EducationPop userDetails={selectedUser} />,
-      3: <LifeStylePop userDetails={selectedUser} />,
-      4: <PreferencePop userDetails={selectedUser} />,
-      5: <OthersPop userDetails={selectedUser} />
-    };
-    return contentMap[currentTab] || null;
-  };
-
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 },  }}>
-         <Typography variant="h5" sx={{ fontSize: { xs: '21px', sm: '25px' }, color: '#34495e',
-                         mt:{xs:0},mb:{xs:1,md:2} }} fontWeight="500px">
-                             Search Profiles
-                           </Typography>
-      <Box
+    <Box sx={{ p: { xs: 1.5, sm: 2.5, md: 3 }, backgroundColor: "#FAF6F0", minHeight: "100%" }}>
+      <Paper
+        elevation={0}
         sx={{
-          display: "flex",
-          justifyContent: "space-around",
-          flexDirection: { xs: "column", sm: "row" },
-          alignItems: "center",
-          gap: 2,
+          background: "linear-gradient(135deg, #542030 0%, #722F43 65%, #8C4055 100%)",
+          borderRadius: "18px",
+          border: "1px solid rgba(196, 154, 85, 0.42)",
+          p: { xs: 2.25, sm: 3 },
           mb: 3,
+          color: "#FFFFFF",
         }}
       >
-        
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "'Playfair Display', Georgia, serif",
+            fontSize: { xs: "1.45rem", sm: "1.85rem" },
+            fontWeight: 700,
+            color: "#FFFFFF",
+            mb: 0.5,
+          }}
+        >
+          Search Profiles
+        </Typography>
+        <Typography variant="body2" sx={{ color: "rgba(250, 246, 240, 0.85)", mb: 2 }}>
+          Search by member name, registration ID (e.g., S6401), city, caste, occupation, or email.
+        </Typography>
 
-        <Box display="flex" gap={1} width={{ xs: "100%", sm: "70%" }}>
+        <Box
+          component="form"
+          onSubmit={handleSearch}
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            gap: 1.25,
+            maxWidth: 760,
+          }}
+        >
           <TextField
             size="medium"
             fullWidth
             variant="outlined"
-            placeholder="Search by name, email, or registeration number"
+            placeholder="Enter name, registration number, city, or caste..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleKeyDown}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <FaSearch color="#722F43" size={16} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "#FFFFFF",
+                borderRadius: "9999px",
+                minHeight: 46,
+              },
+            }}
           />
           <Button
+            type="submit"
             variant="contained"
-            color="primary"
-            onClick={handleSearch}
             disabled={isFetching || !searchTerm.trim()}
-            sx={{ 
-              whiteSpace: "nowrap", 
-              textTransform: "capitalize", 
-              width: "150px", 
-              fontSize: "18px",
-              position: 'relative'
+            sx={{
+              backgroundColor: "#C49A55",
+              color: "#292323",
+              borderRadius: "9999px",
+              minHeight: 46,
+              px: 3.5,
+              fontWeight: 700,
+              whiteSpace: "nowrap",
+              "&:hover": { backgroundColor: "#D6B77B" },
             }}
           >
-           
-                <FaSearch style={{ marginRight: 6 }} />
-                Search
+            Search
           </Button>
         </Box>
-      </Box>
+      </Paper>
 
       {isFetching ? (
         <LoadingTextSpinner />
@@ -117,27 +128,24 @@ const Search = () => {
           <Box
             sx={{
               display: "grid",
-              placeItems: "center",
-              mr:2,
               gridTemplateColumns: {
                 xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
-                lg: "repeat(4, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
               },
-              gap: { xs: 2, sm: 3 },
+              gap: { xs: 2, sm: 2.5 },
             }}
           >
-            {paginatedUsers?.length > 0 && paginatedUsers.map((user)=>{
-              return (
+            {paginatedUsers?.length > 0 &&
+              paginatedUsers.map((user: any) => (
                 <UserCard
-                  key={user._id}
+                  key={user._id || user.registration_no}
                   profile={user}
                   onViewMore={handleOpenDialog}
                   showCancelButton={false}
                 />
-              )
-            })}
+              ))}
           </Box>
 
           {selectedUser && (
@@ -148,28 +156,42 @@ const Search = () => {
               currentTab={currentTab}
               setCurrentTab={setCurrentTab}
               isLoading={false}
-              renderDialogContent={renderDialogContent}
             />
           )}
 
-          {data.length > 0 && (
-            <Box display="flex" justifyContent="end" my={3}>
+          {data.length > itemsPerPage && (
+            <Box display="flex" justifyContent="center" my={3}>
               <Pagination
                 count={Math.ceil(data.length / itemsPerPage)}
                 page={currentPage}
                 shape="rounded"
                 onChange={(_e, page) => setCurrentPage(page)}
                 color="primary"
-                  size={window.innerWidth < 600 ? "small" : "medium"}
+                siblingCount={0}
+                boundaryCount={1}
+                size="small"
               />
             </Box>
           )}
 
-          {/* Show message if no results found */}
           {isFetched && paginatedUsers?.length === 0 && (
-            <Box mt={4} textAlign="center">
-              <Typography color="red">No users found matching the input</Typography>
-            </Box>
+            <Paper
+              elevation={0}
+              sx={{
+                mt: 2,
+                p: 5,
+                textAlign: "center",
+                borderRadius: "16px",
+                border: "1px dashed #C49A55",
+              }}
+            >
+              <Typography variant="h6" sx={{ color: "#292323", fontWeight: 700, mb: 0.5 }}>
+                No matching profiles found
+              </Typography>
+              <Typography variant="body2" sx={{ color: "#77716E" }}>
+                Try another keyword, city, caste, or registration ID.
+              </Typography>
+            </Paper>
           )}
         </>
       )}

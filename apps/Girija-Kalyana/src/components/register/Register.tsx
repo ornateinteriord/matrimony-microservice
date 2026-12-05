@@ -556,39 +556,70 @@ const Register = () => {
 
 
 
+  const personalComplete = Boolean(
+    formData.marital_status &&
+      formData.profilefor &&
+      formData.gender &&
+      formData.date_of_birth &&
+      formData.educational_qualification
+  );
+  const familyComplete = Boolean(
+    formData.caste &&
+      formData.state &&
+      formData.city &&
+      (formData.parents?.[0]?.name || formData.parent_name)
+  );
+  const accountComplete = Boolean(
+    formData.full_name &&
+      formData.username &&
+      (formData.mobile_numbers?.[0] || formData.mobile_no) &&
+      formData.password &&
+      formData.confirmPassword &&
+      agreedToTerms
+  );
+
   return (
     <>
+      <SEOHead
+        title="Create Your Matrimony Profile"
+        description="Register free or choose Silver/Premium membership on Girija Kalyana Matrimony."
+        canonicalUrl="https://girijakalyana.com/register"
+      />
       <Navbar />
       {isPending && <LoadingComponent />}
       <Box
         sx={{
           minHeight: "100vh",
-          py: 4,
-          px: { xs: 1, sm: 2 },
-          mt: "10px",
-          width: isMobile ? "100%" : "85%",
+          backgroundColor: "#FAF6F0",
+          pt: { xs: 10.5, sm: 12, md: 13 },
+          pb: { xs: 7, md: 9 },
+          px: { xs: 1.5, sm: 3 },
           display: "flex",
           justifyContent: "center",
-          justifySelf: "center",
         }}
       >
         <Box
           component="form"
           onSubmit={handleSubmit}
           sx={{
-            p: { xs: 2, sm: 4, md: 6 },
-            borderRadius: 2,
+            backgroundColor: "#FFFFFF",
+            border: "1px solid rgba(196, 154, 85, 0.42)",
+            borderTop: "4px solid #722F43",
+            boxShadow: "0 14px 40px rgba(41, 35, 35, 0.06)",
+            p: { xs: 2.25, sm: 4, md: 5 },
+            borderRadius: "20px",
             width: "100%",
+            maxWidth: "1120px",
           }}
         >
           <Box
             sx={{
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "center",
-              mb: 2,
+              alignItems: { xs: "flex-start", sm: "center" },
+              mb: 2.5,
               flexDirection: { xs: "column", sm: "row" },
-              gap: 1,
+              gap: 1.5,
               width: "100%",
             }}
           >
@@ -596,42 +627,117 @@ const Register = () => {
               sx={{
                 display: "flex",
                 alignItems: "center",
-                gap: 2,
-                mt: isMobile ? "15px" : "",
+                gap: 1.75,
               }}
             >
-              <Avatar sx={{ bgcolor: "primary.main" }}>
+              <Avatar
+                sx={{
+                  bgcolor: "#722F43",
+                  color: "#FAF6F0",
+                  width: 46,
+                  height: 46,
+                  border: "1.5px solid #C49A55",
+                }}
+              >
                 <HowToRegIcon />
               </Avatar>
-              <Typography
-                variant={isMobile ? "h5" : "h4"}
-                component="h1"
-                sx={{ fontWeight: 500 }}
-              >
-                Register Here!
-              </Typography>
+              <Box>
+                <Typography
+                  variant={isMobile ? "h5" : "h4"}
+                  component="h1"
+                  sx={{
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontWeight: 700,
+                    color: "#292323",
+                  }}
+                >
+                  Create Your Profile
+                </Typography>
+                <Typography variant="body2" sx={{ color: "#77716E", fontSize: "0.86rem" }}>
+                  Begin your sacred matchmaking journey with verified family details
+                </Typography>
+              </Box>
             </Box>
 
             <Box
               sx={{
-                fontSize: { xs: "18px", sm: "22px" },
-                backgroundColor: "transparent",
-                color: "black",
-                py: 1,
-                borderRadius: 1,
-                fontWeight: 500,
+                fontSize: { xs: "0.88rem", sm: "0.95rem" },
+                backgroundColor: "#FAF6F0",
+                border: "1px solid #E8D8D0",
+                color: "#292323",
+                px: 2,
+                py: 0.9,
+                borderRadius: "9999px",
+                fontWeight: 600,
               }}
             >
               Registering as:{" "}
-              <Box
-                component="span"
-                sx={{
-                  color: "primary.main",
-                }}
-              >
+              <Box component="span" sx={{ color: "#722F43", fontWeight: 700 }}>
                 {getUserRole()}
               </Box>
             </Box>
+          </Box>
+
+          {/* 3-Step Registration Progress Indicator */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+              gap: 1.25,
+              mb: 3,
+              p: 1.5,
+              borderRadius: "14px",
+              backgroundColor: "#FAF6F0",
+              border: "1px solid #E8D8D0",
+            }}
+          >
+            {[
+              { step: 1, title: "Personal & Career", done: personalComplete },
+              { step: 2, title: "Family & Location", done: familyComplete },
+              { step: 3, title: "Account & Consent", done: accountComplete },
+            ].map((item) => (
+              <Box
+                key={item.step}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.25,
+                  px: 1.5,
+                  py: 0.9,
+                  borderRadius: "10px",
+                  backgroundColor: item.done ? "rgba(114, 47, 67, 0.08)" : "#FFFFFF",
+                  border: item.done ? "1px solid rgba(114, 47, 67, 0.28)" : "1px solid #E8D8D0",
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: "50%",
+                    backgroundColor: item.done ? "#722F43" : "#E8D8D0",
+                    color: item.done ? "#FFFFFF" : "#292323",
+                    fontSize: "0.78rem",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  {item.done ? "✓" : item.step}
+                </Box>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.84rem",
+                    color: item.done ? "#722F43" : "#292323",
+                  }}
+                >
+                  {item.title}
+                </Typography>
+              </Box>
+            ))}
           </Box>
 
           {/* Plan Info Banner — shown only for paid plans */}
@@ -640,12 +746,13 @@ const Register = () => {
               sx={{
                 mb: 3,
                 p: { xs: 2, sm: 3 },
-                borderRadius: 2,
+                borderRadius: "16px",
+                border: "1px solid rgba(196, 154, 85, 0.55)",
                 background: planType === "PremiumUser"
-                  ? "linear-gradient(135deg, #881337 0%, #9f1239 100%)"
-                  : "linear-gradient(135deg, #b45309 0%, #D97706 100%)",
+                  ? "linear-gradient(135deg, #542030 0%, #722F43 100%)"
+                  : "linear-gradient(135deg, #722F43 0%, #8C4055 100%)",
                 color: "#fff",
-                boxShadow: "0 4px 16px rgba(136, 19, 55, 0.2)",
+                boxShadow: "0 8px 24px rgba(84, 32, 48, 0.18)",
                 position: "relative",
                 overflow: "hidden",
               }}
@@ -766,7 +873,14 @@ const Register = () => {
             <Box sx={{ flex: 1 }}>
               <Typography
                 variant="h6"
-                sx={{ mb: 3, color: "primary.main", fontWeight: 600 }}
+                sx={{
+                  mb: 2.5,
+                  pb: 0.75,
+                  borderBottom: "2px solid #C49A55",
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  color: "#722F43",
+                  fontWeight: 700,
+                }}
               >
                 PERSONAL DETAILS
               </Typography>
@@ -936,7 +1050,14 @@ const Register = () => {
             <Box sx={{ flex: 1 }}>
               <Typography
                 variant="h6"
-                sx={{ mb: 3, color: "primary.main", fontWeight: 600 }}
+                sx={{
+                  mb: 2.5,
+                  pb: 0.75,
+                  borderBottom: "2px solid #C49A55",
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  color: "#722F43",
+                  fontWeight: 700,
+                }}
               >
                 FAMILY DETAILS
               </Typography>
@@ -1098,7 +1219,15 @@ const Register = () => {
 
           <Typography
             variant="h6"
-            sx={{ mt: 1, mb: 3, color: "primary.main", fontWeight: 600 }}
+            sx={{
+              mt: 2,
+              mb: 2.5,
+              pb: 0.75,
+              borderBottom: "2px solid #C49A55",
+              fontFamily: "'Playfair Display', Georgia, serif",
+              color: "#722F43",
+              fontWeight: 700,
+            }}
           >
             LOGIN DETAILS
           </Typography>
@@ -1392,14 +1521,14 @@ const Register = () => {
               onClick={handleClear}
               sx={{
                 fontWeight: 600,
-                width: { xs: "100%", sm: "50%", md: "20%" },
-                textTransform: "capitalize",
-                color: "#881337",
-                borderColor: "#881337",
-                borderRadius: "8px",
+                width: { xs: "100%", sm: "220px" },
+                minHeight: 48,
+                color: "#722F43",
+                borderColor: "#722F43",
+                borderRadius: "9999px",
                 "&:hover": {
-                  borderColor: "#70102e",
-                  backgroundColor: "rgba(136, 19, 55, 0.04)",
+                  borderColor: "#542030",
+                  backgroundColor: "rgba(114, 47, 67, 0.05)",
                 },
               }}
             >
@@ -1411,16 +1540,16 @@ const Register = () => {
               size="large"
               disabled={isPending || isProcessingPayment || !agreedToTerms}
               sx={{
-                backgroundColor: "#881337",
-                "&:hover": { backgroundColor: "#70102e" },
-                fontWeight: 600,
-                width: { xs: "100%", sm: "50%", md: "20%" },
-                textTransform: "capitalize",
-                borderRadius: "8px",
+                backgroundColor: "#722F43",
+                "&:hover": { backgroundColor: "#542030" },
+                fontWeight: 700,
+                width: { xs: "100%", sm: "240px" },
+                minHeight: 48,
+                borderRadius: "9999px",
                 opacity: agreedToTerms ? 1 : 0.6,
               }}
             >
-              {isProcessingPayment ? <CircularProgress size={24} color="inherit" /> : "Submit"}
+              {isProcessingPayment ? <CircularProgress size={24} color="inherit" /> : "Create My Profile"}
             </Button>
           </Box>
         </Box>

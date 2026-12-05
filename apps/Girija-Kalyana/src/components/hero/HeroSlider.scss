@@ -1,14 +1,53 @@
-.hero-slider {
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-  padding-top: 70px;
-  height: 100vh;
-  overflow: hidden;
-  font-family: 'Outfit', sans-serif;
-}
-
+/* ===== Royal Burgundy Hero ===== */
 .hero-main-container {
   width: 100%;
+  position: relative;
   overflow: hidden;
+  background-color: #292323;
+}
+
+.hero-bg-slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.hero-bg-slider .slick-slider,
+.hero-bg-slider .slick-list,
+.hero-bg-slider .slick-track,
+.hero-bg-slider .slick-slide > div {
+  height: 100%;
+}
+
+.hero-bg-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    95deg,
+    rgba(41, 20, 26, 0.82) 0%,
+    rgba(84, 32, 48, 0.56) 46%,
+    rgba(41, 20, 26, 0.28) 100%
+  );
+}
+
+@media (max-width: 900px) {
+  .hero-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(41, 20, 26, 0.58) 0%,
+      rgba(84, 32, 48, 0.72) 55%,
+      rgba(41, 20, 26, 0.88) 100%
+    );
+  }
 }

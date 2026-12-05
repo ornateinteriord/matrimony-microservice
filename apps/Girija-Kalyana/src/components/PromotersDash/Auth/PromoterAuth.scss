@@ -1,11 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Serif:wght@600;700&display=swap");
-
 .promoter-auth-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 10% 15%, rgba(212, 175, 55, 0.15) 0%, transparent 40%),
-              radial-gradient(circle at 90% 85%, rgba(128, 0, 0, 0.1) 0%, transparent 50%),
-              linear-gradient(180deg, #FFFFFF 0%, #FAF8F2 50%, #F5EFE1 100%);
-  font-family: "Outfit", sans-serif;
+  background: radial-gradient(circle at 10% 15%, rgba(196, 154, 85, 0.14) 0%, transparent 40%),
+              radial-gradient(circle at 90% 85%, rgba(114, 47, 67, 0.1) 0%, transparent 50%),
+              #FAF6F0;
+  font-family: var(--font-body);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -21,7 +19,7 @@
     left: 0;
     right: 0;
     height: 4px;
-    background: linear-gradient(90deg, #800000 0%, #D4AF37 50%, #800000 100%);
+    background: linear-gradient(90deg, #722F43 0%, #C49A55 50%, #722F43 100%);
   }
 
   .promoter-auth-container {
@@ -107,10 +105,10 @@
     .auth-title {
       font-size: 2rem;
       font-weight: 700;
-      color: #800000;
+      color: #722F43;
       margin: 0 0 10px;
       letter-spacing: -0.5px;
-      font-family: "Outfit", "Noto Serif", serif;
+      font-family: "Playfair Display", Georgia, serif;
 
       @media (max-width: 600px) {
         font-size: 1.7rem;
@@ -253,20 +251,20 @@
     }
 
     .submit-btn {
-      background: linear-gradient(135deg, #800000 0%, #991B1B 50%, #B91C1C 100%) !important;
-      color: #FFFDF9 !important;
+      background: #722F43 !important;
+      color: #FAF6F0 !important;
       font-weight: 700 !important;
       font-size: 1rem !important;
       padding: 13px 20px !important;
-      border-radius: 12px !important;
+      border-radius: 9999px !important;
       text-transform: none !important;
-      box-shadow: 0 4px 18px rgba(128, 0, 0, 0.3) !important;
-      transition: all 0.3s ease !important;
+      box-shadow: 0 6px 18px rgba(114, 47, 67, 0.25) !important;
+      transition: all 0.25s ease !important;
 
       &:hover {
-        background: linear-gradient(135deg, #660000 0%, #800000 100%) !important;
-        transform: translateY(-2px);
-        box-shadow: 0 6px 24px rgba(128, 0, 0, 0.45) !important;
+        background: #542030 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 24px rgba(84, 32, 48, 0.35) !important;
       }
 
       &:disabled {

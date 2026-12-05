@@ -110,14 +110,16 @@ const Sent = ({refetchCounts}) => {
           </Box>
 
           {totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "end", mt: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: { xs: "center", sm: "end" }, mt: 4 }}>
               <Pagination
                 count={totalPages}
                 page={currentPage}
                 onChange={(_, page) => setCurrentPage(page)}
                 color="primary"
                 shape="rounded"
-                 size={window.innerWidth < 600 ? "small" : "medium"}
+                siblingCount={0}
+                boundaryCount={1}
+                size={window.innerWidth < 600 ? "small" : "medium"}
               />
             </Box>
           )}

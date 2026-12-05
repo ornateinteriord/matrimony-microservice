@@ -14,11 +14,11 @@ import {
   Drawer,
   List,
   ListItem,
-  ListItemText,
   InputAdornment,
   CircularProgress,
   Checkbox,
   FormControlLabel,
+  Tooltip,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import {
@@ -30,8 +30,13 @@ import {
   HomeOutlined,
   HandshakeOutlined,
   InfoOutlined,
-  PolicyOutlined,
   ContactMailOutlined,
+  SearchOutlined,
+  WorkspacePremiumOutlined,
+  PeopleOutline,
+  PersonOutline,
+  LogoutOutlined,
+  DashboardOutlined,
 } from "@mui/icons-material";
 import CloseIcon from "@mui/icons-material/Close";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -39,11 +44,13 @@ import { toast } from "react-toastify";
 import { useLoginMutation, useResetPasswordMutation } from "../api/Auth";
 import useAuth from "../hook/UseAuth";
 import TokenService from "../token/tokenService";
+import BrandLogo from "../UI/BrandLogo";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [openForgotPassword, setOpenForgotPassword] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [rememberMe, setRememberMe] = useState(() => localStorage.getItem("remember_me") === "true");
   const [loginData, setLoginData] = useState(() => {
     const isRemember = localStorage.getItem("remember_me") === "true";
@@ -67,10 +74,24 @@ const Navbar = () => {
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { openDialog } = location.state || {};
+  const { openDialog } = (location.state as { openDialog?: boolean }) || {};
 
   const { mutate: login, isPending: isLoginPending } = useLoginMutation();
   const { mutate: resetPassword, isPending: isResettingPassword } = useResetPasswordMutation();
+
+  const userRole = TokenService.getRole()?.toLowerCase();
+  const dashboardPath =
+    userRole === "admin"
+      ? "/admin/dashboard"
+      : userRole === "promoter"
+      ? "/PromotAdmin"
+      : "/user/userDashboard";
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -84,6 +105,15 @@ const Navbar = () => {
       }
     }
   }, [open]);
+
+  useEffect(() => {
+    if (openDialog) {
+      setOpen(true);
+    }
+    const handleOpenLoginEvent = () => setOpen(true);
+    window.addEventListener("open-login-dialog", handleOpenLoginEvent);
+    return () => window.removeEventListener("open-login-dialog", handleOpenLoginEvent);
+  }, [openDialog]);
 
   const handleLogin = (e?: React.FormEvent | React.KeyboardEvent | React.MouseEvent) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -106,15 +136,6 @@ const Navbar = () => {
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
 
-  useEffect(() => {
-    if (openDialog) {
-      setOpen(true);
-    }
-    const handleOpenLoginEvent = () => setOpen(true);
-    window.addEventListener("open-login-dialog", handleOpenLoginEvent);
-    return () => window.removeEventListener("open-login-dialog", handleOpenLoginEvent);
-  }, [openDialog]);
-
   const handleOpenForgotPassword = () => {
     setOpenForgotPassword(true);
     setOtpSent(false);
@@ -135,20 +156,68 @@ const Navbar = () => {
     setForgotPasswordError("");
   };
 
-  const handleChangeLogin = (e) => {
+  const handleChangeLogin = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setLoginData((prev) => ({ ...prev, [name]: value }));
   };
 
   const toggleMobileMenu = () => setMobileMenuOpen((prev) => !prev);
 
-  const menuItems = [
-    { text: "Home", path: "/", icon: <HomeOutlined sx={{ fontSize: 22 }} /> },
-    { text: "Services", path: "/service", icon: <HandshakeOutlined sx={{ fontSize: 22 }} /> },
-    { text: "About Us", path: "/about", icon: <InfoOutlined sx={{ fontSize: 22 }} /> },
-    { text: "Privacy Policy", path: "/privacy-policy", icon: <PolicyOutlined sx={{ fontSize: 22 }} /> },
-    { text: "Contact Us", path: "/contact", icon: <ContactMailOutlined sx={{ fontSize: 22 }} /> },
+  const handleBrowseClick = () => {
+    setMobileMenuOpen(false);
+    if (isLoggedIn) {
+      navigate(userRole === "admin" ? "/admin/user-table" : userRole === "promoter" ? "/PromotAdmin/search-profiles" : "/user/viewAll");
+      return;
+    }
+    if (location.pathname === "/") {
+      document.getElementById("featured-profiles")?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate("/");
+      setTimeout(() => {
+        document.getElementById("featured-profiles")?.scrollIntoView({ behavior: "smooth" });
+      }, 200);
+    }
+  };
+
+  const handleSearchShortcut = () => {
+    setMobileMenuOpen(false);
+    if (isLoggedIn) {
+      navigate(userRole === "admin" ? "/admin/user-table" : userRole === "promoter" ? "/PromotAdmin/search-profiles" : "/user/search");
+      return;
+    }
+    setOpen(true);
+  };
+
+  const publicNavLinks: Array<{
+    text: string;
+    path: string;
+    icon: React.ReactNode;
+    action?: () => void;
+  }> = [
+    { text: "Home", path: "/", icon: <HomeOutlined sx={{ fontSize: 20 }} /> },
+    { text: "Services", path: "/service", icon: <HandshakeOutlined sx={{ fontSize: 20 }} /> },
+    { text: "Membership", path: "/membership", icon: <WorkspacePremiumOutlined sx={{ fontSize: 20 }} /> },
+    { text: "About Us", path: "/about", icon: <InfoOutlined sx={{ fontSize: 20 }} /> },
+    { text: "Contact", path: "/contact", icon: <ContactMailOutlined sx={{ fontSize: 20 }} /> },
   ];
+
+  const navLinks = isLoggedIn
+    ? [
+        { text: "Home", path: "/", icon: <HomeOutlined sx={{ fontSize: 20 }} /> },
+        { text: "Browse Profiles", action: handleBrowseClick, path: "#featured-profiles", icon: <PeopleOutline sx={{ fontSize: 20 }} /> },
+        { text: "Search", action: handleSearchShortcut, path: "#search", icon: <SearchOutlined sx={{ fontSize: 20 }} /> },
+        { text: "Membership", path: "/membership", icon: <WorkspacePremiumOutlined sx={{ fontSize: 20 }} /> },
+        { text: "About Us", path: "/about", icon: <InfoOutlined sx={{ fontSize: 20 }} /> },
+        { text: "Contact", path: "/contact", icon: <ContactMailOutlined sx={{ fontSize: 20 }} /> },
+      ]
+    : publicNavLinks;
+
+  const drawerExtraLinks = isLoggedIn
+    ? [
+        ...navLinks,
+        { text: "Assisted Services", path: "/service", icon: <HandshakeOutlined sx={{ fontSize: 20 }} /> },
+      ]
+    : publicNavLinks;
 
   const handleLogout = () => {
     navigate("/");
@@ -163,17 +232,20 @@ const Navbar = () => {
     }
     setForgotPasswordError("");
 
-    resetPassword({ username: email }, {
-      onSuccess: (response) => {
-        if (response.success) {
-          setOtpSent(true);
-          toast.success("OTP sent successfully");
-        }
-      },
-      onError: (error) => {
-        toast.error(error.response?.data?.message || "Failed to send OTP");
+    resetPassword(
+      { username: email },
+      {
+        onSuccess: (response: any) => {
+          if (response.success) {
+            setOtpSent(true);
+            toast.success("OTP sent successfully");
+          }
+        },
+        onError: (error: any) => {
+          toast.error(error.response?.data?.message || "Failed to send OTP");
+        },
       }
-    });
+    );
   };
 
   const handleResetPassword = () => {
@@ -186,111 +258,83 @@ const Navbar = () => {
       return;
     }
 
-    resetPassword({
-      username: email,
-      otp,
-      newPassword,
-    }, {
-      onSuccess: () => {
-        toast.success("Password reset successfully");
-        handleCloseForgotPassword();
+    resetPassword(
+      {
+        username: email,
+        otp,
+        newPassword,
       },
-      onError: (error) => {
-        toast.error(error.response?.data?.message);
+      {
+        onSuccess: () => {
+          toast.success("Password reset successfully");
+          handleCloseForgotPassword();
+        },
+        onError: (error: any) => {
+          toast.error(error.response?.data?.message || "Failed to reset password");
+        },
       }
-    });
+    );
   };
 
   return (
     <div className="navbar-main-container">
-      <div className="navbar-container">
-        <div className="navbar">
-          {/* Mobile Menu Button */}
-          <IconButton
-            className="menu-button"
-            onClick={toggleMobileMenu}
-            sx={{
-              display: { xs: "flex", md: "none" },
-              color: "#fff",
-            }}
-          >
-            {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
-          </IconButton>
+      <header className={`navbar-container ${scrolled ? "scrolled" : ""}`}>
+        <div className="navbar-pill">
+          {/* Left: Brand Logo */}
+          <BrandLogo variant="dark" compact={isMobile} />
 
-          {/* Logo/Brand Name */}
-          <Typography
-            variant="h5"
-            component={Link}
-            to="/"
-            sx={{
-              fontWeight: "bold",
-              fontSize: { xs: "1.5rem", sm: "1.5rem", md: "1.75rem" },
-              whiteSpace: "nowrap",
-              textDecoration: "none",
-              color: "#fff",
-              textAlign: 'center',
-              [theme.breakpoints.up('md')]: {
-                margin: "0",
-                marginRight: "auto"
-              }
-            }}
-          >
-            Girija Kalyana
-          </Typography>
-
-          {/* Desktop Menu */}
+          {/* Center: Desktop Nav Links */}
           <Box
+            component="nav"
+            aria-label="Primary Navigation"
             sx={{
-              display: { xs: "none", md: "flex" },
-              flexGrow: 1,
-              justifyContent: "center",
-              marginLeft: "20px"
+              display: { xs: "none", lg: "flex" },
+              alignItems: "center",
+              gap: 0.5,
             }}
           >
-            {menuItems.map((item) => {
-              // Get the current path (assuming you're using React Router)
-              const currentPath = window.location.pathname;
-              // Check if this item is active
-              const isActive = currentPath === item.path;
-
-              return (
+            {navLinks.map((item) => {
+              const isActive = item.path === location.pathname;
+              return item.action ? (
+                <Button
+                  key={item.text}
+                  onClick={item.action}
+                  sx={{
+                    color: "#292323",
+                    fontWeight: 600,
+                    fontSize: "0.9rem",
+                    px: 1.5,
+                    py: 0.8,
+                    minHeight: 40,
+                    borderRadius: "9999px",
+                    "&:hover": {
+                      color: "#722F43",
+                      backgroundColor: "rgba(114, 47, 67, 0.06)",
+                      boxShadow: "none",
+                    },
+                  }}
+                >
+                  {item.text}
+                </Button>
+              ) : (
                 <Button
                   key={item.text}
                   component={Link}
                   to={item.path}
                   sx={{
-                    color: "#fff",
-                    fontWeight: 600,
-                    fontSize: "1rem",
-                    textTransform: "capitalize",
-                    margin: "0 8px",
-                    position: "relative",
+                    color: isActive ? "#722F43" : "#292323",
+                    fontWeight: isActive ? 700 : 600,
+                    fontSize: "0.9rem",
+                    px: 1.5,
+                    py: 0.8,
+                    minHeight: 40,
+                    borderRadius: "9999px",
+                    backgroundColor: isActive ? "rgba(114, 47, 67, 0.09)" : "transparent",
                     "&:hover": {
-                      color: "#fff",
-                      backgroundColor: "transparent",
-                      "&::after": {
-                        content: '""',
-                        position: "absolute",
-                        bottom: "4px",
-                        left: "8px",
-                        right: "8px",
-                        height: "2px",
-                        backgroundColor: "#fff",
-                        transform: "scaleX(1)",
-                        transition: "transform 0.3s ease"
-                      }
+                      color: "#722F43",
+                      backgroundColor: "rgba(114, 47, 67, 0.07)",
+                      boxShadow: "none",
                     },
-                    "&::after": {
-                      content: '""',
-                      position: "absolute",
-                      bottom: "4px",
-                      left: "8px",
-                      right: "8px",
-                      height: "2px",
-                      backgroundColor: "#fff",
-                      transform: isActive ? "scaleX(1)" : "scaleX(0)",
-                      transition: "transform 0.3s ease"
-                    }
                   }}
                 >
                   {item.text}
@@ -299,127 +343,196 @@ const Navbar = () => {
             })}
           </Box>
 
-          {/* Auth Buttons */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            {isLoggedIn ? (
-              <Button
-                variant="contained"
-                size={isMobile ? "medium" : "large"}
-                onClick={handleLogout}
+          {/* Right: Desktop Auth CTAs + Mobile Shortcuts */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1 } }}>
+            {/* Mobile Compact Shortcuts */}
+            <Box sx={{ display: { xs: "flex", lg: "none" }, alignItems: "center", gap: 0.5 }}>
+              {isLoggedIn && (
+                <Tooltip title="Search Profiles">
+                  <IconButton
+                    onClick={handleSearchShortcut}
+                    aria-label="Search profiles"
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      color: "#722F43",
+                      "&:hover": { backgroundColor: "rgba(114, 47, 67, 0.08)" },
+                    }}
+                  >
+                    <SearchOutlined fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
+
+              {isLoggedIn ? (
+                <Tooltip title="My Dashboard">
+                  <IconButton
+                    onClick={() => navigate(dashboardPath)}
+                    aria-label="Go to dashboard"
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      color: "#722F43",
+                      backgroundColor: "rgba(114, 47, 67, 0.08)",
+                      "&:hover": { backgroundColor: "rgba(114, 47, 67, 0.14)" },
+                    }}
+                  >
+                    <DashboardOutlined fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              ) : (
+                <Tooltip title="Member Login">
+                  <IconButton
+                    onClick={handleOpen}
+                    aria-label="Member login"
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      color: "#722F43",
+                      "&:hover": { backgroundColor: "rgba(114, 47, 67, 0.08)" },
+                    }}
+                  >
+                    <PersonOutline fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
+
+              <IconButton
+                onClick={toggleMobileMenu}
+                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                 sx={{
-                  backgroundColor: "black",
-                  minWidth: "120px",
-                  color: "#fff",
-                  fontWeight: 700,
-                  height: { xs: "36px", md: "42px" },
-                  textTransform: "capitalize",
-                  display: { xs: "none", sm: "inline-flex" },
-                  "&:hover": {
-                    backgroundColor: "#333333",
-                  },
+                  width: 44,
+                  height: 44,
+                  color: "#722F43",
+                  "&:hover": { backgroundColor: "rgba(114, 47, 67, 0.08)" },
                 }}
               >
-                Logout
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="contained"
-                  size={isMobile ? "medium" : "large"}
-                  onClick={handleOpen}
-                  sx={{
-                    backgroundColor: "#FFFF",
-                    minWidth: "120px",
-                    color: "#000",
-                    fontWeight: 700,
-                    height: { xs: "36px", md: "42px" },
-                    textTransform: "capitalize",
-                    display: { xs: "none", sm: "inline-flex" },
-                    "&:hover": {
-                      backgroundColor: "#eee",
-                    },
-                  }}
-                >
-                  Login
-                </Button>
-              </>
-            )}
+                {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
+              </IconButton>
+            </Box>
+
+            {/* Desktop Auth Buttons */}
+            <Box sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center", gap: 1.25 }}>
+              {isLoggedIn ? (
+                <>
+                  <Button
+                    variant="contained"
+                    onClick={() => navigate(dashboardPath)}
+                    startIcon={<DashboardOutlined sx={{ fontSize: 18 }} />}
+                    sx={{
+                      backgroundColor: "#722F43",
+                      color: "#FFFFFF",
+                      borderRadius: "9999px",
+                      px: 2.25,
+                      height: 42,
+                      fontWeight: 600,
+                      "&:hover": { backgroundColor: "#542030" },
+                    }}
+                  >
+                    Dashboard
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    onClick={handleLogout}
+                    startIcon={<LogoutOutlined sx={{ fontSize: 17 }} />}
+                    sx={{
+                      borderColor: "rgba(114, 47, 67, 0.35)",
+                      color: "#722F43",
+                      borderRadius: "9999px",
+                      px: 2,
+                      height: 42,
+                      fontWeight: 600,
+                      "&:hover": {
+                        borderColor: "#722F43",
+                        backgroundColor: "rgba(114, 47, 67, 0.06)",
+                        boxShadow: "none",
+                      },
+                    }}
+                  >
+                    Logout
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="text"
+                    onClick={handleOpen}
+                    sx={{
+                      color: "#292323",
+                      fontWeight: 700,
+                      fontSize: "0.92rem",
+                      px: 2,
+                      height: 42,
+                      borderRadius: "9999px",
+                      "&:hover": {
+                        color: "#722F43",
+                        backgroundColor: "rgba(114, 47, 67, 0.06)",
+                        boxShadow: "none",
+                      },
+                    }}
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    variant="contained"
+                    onClick={() => navigate("/register")}
+                    sx={{
+                      backgroundColor: "#722F43",
+                      color: "#FFFFFF",
+                      borderRadius: "9999px",
+                      px: 2.6,
+                      height: 42,
+                      fontWeight: 600,
+                      fontSize: "0.92rem",
+                      boxShadow: "0 4px 14px rgba(114, 47, 67, 0.25)",
+                      "&:hover": {
+                        backgroundColor: "#542030",
+                      },
+                    }}
+                  >
+                    Register
+                  </Button>
+                </>
+              )}
+            </Box>
           </Box>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Menu Drawer — Luxury Temple Modern Theme */}
+      {/* Mobile Navigation Drawer — Royal Burgundy */}
       <Drawer
-        anchor="left"
+        anchor="right"
         open={mobileMenuOpen}
         onClose={toggleMobileMenu}
         PaperProps={{
           sx: {
-            width: "300px",
-            background: "linear-gradient(180deg, #420000 0%, #680000 45%, #350000 100%)",
-            color: "#ffffff",
-            boxShadow: "8px 0 32px rgba(0, 0, 0, 0.4)",
+            width: "min(310px, 86vw)",
+            background: "linear-gradient(180deg, #542030 0%, #722F43 60%, #542030 100%)",
+            color: "#FFFFFF",
+            boxShadow: "-8px 0 32px rgba(41, 35, 35, 0.35)",
             display: "flex",
             flexDirection: "column",
           },
         }}
       >
-        <Box sx={{ p: 2.5, display: "flex", flexDirection: "column", height: "100%" }}>
-          {/* Header with Emblem */}
+        <Box sx={{ p: 2.5, pb: "92px", display: "flex", flexDirection: "column", height: "100%", overflowY: "auto" }}>
           <Box
             sx={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               pb: 2,
-              borderBottom: "1px solid rgba(212, 175, 55, 0.25)",
+              borderBottom: "1px solid rgba(196, 154, 85, 0.3)",
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-              <Box
-                sx={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: "12px",
-                  background: "linear-gradient(135deg, #D4AF37 0%, #AA7C11 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
-                }}
-              >
-                <Favorite sx={{ color: "#420000", fontSize: 22 }} />
-              </Box>
-              <Box>
-                <Typography
-                  variant="h6"
-                  sx={{
-                    fontWeight: 800,
-                    fontSize: "1.2rem",
-                    color: "#FFF8E7",
-                    letterSpacing: "0.5px",
-                    lineHeight: 1.1,
-                  }}
-                >
-                  Girija Kalyana
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: "#D4AF37",
-                    fontSize: "0.72rem",
-                    fontWeight: 600,
-                    letterSpacing: "0.4px",
-                  }}
-                >
-                  Sacred Matrimonial Portal
-                </Typography>
-              </Box>
-            </Box>
+            <BrandLogo variant="light" compact />
             <IconButton
               onClick={toggleMobileMenu}
+              aria-label="Close navigation drawer"
               sx={{
-                color: "#D4AF37",
+                width: 44,
+                height: 44,
+                color: "#D6B77B",
                 backgroundColor: "rgba(255, 255, 255, 0.08)",
                 "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.16)" },
               }}
@@ -428,23 +541,21 @@ const Navbar = () => {
             </IconButton>
           </Box>
 
-          {/* Navigation Links with Icons */}
-          <List sx={{ py: 1.5 }}>
-            {menuItems.map((item) => {
-              const isActive = location.pathname === item.path;
+          <List sx={{ py: 1 }}>
+            {drawerExtraLinks.map((item) => {
+              const isActive = item.path === location.pathname;
               return (
-                <ListItem key={item.text} disablePadding sx={{ my: 0.5 }}>
+                <ListItem key={item.text} disablePadding sx={{ my: 0.4 }}>
                   <Button
-                    component={Link}
-                    to={item.path}
-                    onClick={toggleMobileMenu}
+                    {...(item.action
+                      ? { onClick: item.action }
+                      : { component: Link, to: item.path, onClick: toggleMobileMenu })}
                     fullWidth
                     startIcon={
                       <Box
                         sx={{
-                          color: isActive ? "#D4AF37" : "rgba(255, 255, 255, 0.75)",
+                          color: isActive ? "#D6B77B" : "rgba(255, 255, 255, 0.78)",
                           display: "flex",
-                          mr: 0.5,
                         }}
                       >
                         {item.icon}
@@ -453,23 +564,18 @@ const Navbar = () => {
                     sx={{
                       justifyContent: "flex-start",
                       px: 2,
-                      py: 1,
+                      py: 1.15,
+                      minHeight: 46,
                       borderRadius: "12px",
-                      backgroundColor: isActive
-                        ? "rgba(212, 175, 55, 0.18)"
-                        : "transparent",
-                      borderLeft: isActive
-                        ? "4px solid #D4AF37"
-                        : "4px solid transparent",
-                      color: isActive ? "#FFF8E7" : "rgba(255, 255, 255, 0.88)",
+                      backgroundColor: isActive ? "rgba(196, 154, 85, 0.2)" : "transparent",
+                      borderLeft: isActive ? "3px solid #D6B77B" : "3px solid transparent",
+                      color: isActive ? "#FAF6F0" : "rgba(255, 255, 255, 0.9)",
                       fontWeight: isActive ? 700 : 500,
                       fontSize: "0.95rem",
-                      textTransform: "none",
-                      letterSpacing: "0.2px",
-                      transition: "all 0.2s ease",
                       "&:hover": {
                         backgroundColor: "rgba(255, 255, 255, 0.1)",
-                        color: "#ffffff",
+                        color: "#FFFFFF",
+                        boxShadow: "none",
                       },
                     }}
                   >
@@ -480,28 +586,22 @@ const Navbar = () => {
             })}
           </List>
 
-          {/* Action CTAs in Drawer */}
-          <Box sx={{ pt: 2, mt: 1, borderTop: "1px solid rgba(255, 255, 255, 0.12)" }}>
+          <Box sx={{ pt: 2, borderTop: "1px solid rgba(196, 154, 85, 0.25)", display: "flex", flexDirection: "column", gap: 1.25 }}>
             {isLoggedIn ? (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+              <>
                 <Button
                   variant="contained"
                   fullWidth
                   component={Link}
-                  to="/user/userDashboard"
+                  to={dashboardPath}
                   onClick={toggleMobileMenu}
                   sx={{
-                    background: "linear-gradient(135deg, #D4AF37 0%, #F5E07B 50%, #B38F26 100%)",
-                    color: "#3B0000",
+                    backgroundColor: "#C49A55",
+                    color: "#292323",
                     fontWeight: 700,
-                    height: "46px",
-                    borderRadius: "24px",
-                    textTransform: "none",
-                    fontSize: "0.95rem",
-                    boxShadow: "0 4px 16px rgba(212, 175, 55, 0.35)",
-                    "&:hover": {
-                      background: "linear-gradient(135deg, #F5E07B 0%, #D4AF37 100%)",
-                    },
+                    minHeight: 46,
+                    borderRadius: "9999px",
+                    "&:hover": { backgroundColor: "#D6B77B" },
                   }}
                 >
                   My Dashboard
@@ -514,24 +614,18 @@ const Navbar = () => {
                     toggleMobileMenu();
                   }}
                   sx={{
-                    borderColor: "rgba(255, 255, 255, 0.3)",
-                    color: "#ffffff",
-                    fontWeight: 600,
-                    height: "42px",
-                    borderRadius: "24px",
-                    textTransform: "none",
-                    "&:hover": {
-                      borderColor: "#D4AF37",
-                      backgroundColor: "rgba(255, 255, 255, 0.08)",
-                    },
+                    borderColor: "rgba(255, 255, 255, 0.35)",
+                    color: "#FFFFFF",
+                    minHeight: 44,
+                    borderRadius: "9999px",
+                    "&:hover": { borderColor: "#D6B77B", backgroundColor: "rgba(255,255,255,0.08)" },
                   }}
                 >
                   Logout
                 </Button>
-              </Box>
+              </>
             ) : (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                {/* Modern Gold Login Button */}
+              <>
                 <Button
                   variant="contained"
                   fullWidth
@@ -540,60 +634,55 @@ const Navbar = () => {
                     toggleMobileMenu();
                   }}
                   sx={{
-                    background: "linear-gradient(135deg, #D4AF37 0%, #F5E07B 50%, #B38F26 100%)",
-                    color: "#3B0000",
-                    fontWeight: 800,
-                    height: "46px",
-                    borderRadius: "24px",
-                    textTransform: "none",
-                    fontSize: "1rem",
-                    letterSpacing: "0.3px",
-                    boxShadow: "0 6px 20px rgba(212, 175, 55, 0.4)",
-                    "&:hover": {
-                      background: "linear-gradient(135deg, #F5E07B 0%, #D4AF37 100%)",
-                    },
+                    backgroundColor: "#C49A55",
+                    color: "#292323",
+                    fontWeight: 700,
+                    minHeight: 46,
+                    borderRadius: "9999px",
+                    "&:hover": { backgroundColor: "#D6B77B" },
                   }}
                 >
                   Member Login
                 </Button>
-              </Box>
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  component={Link}
+                  to="/register"
+                  onClick={toggleMobileMenu}
+                  sx={{
+                    borderColor: "rgba(214, 183, 123, 0.7)",
+                    color: "#FAF6F0",
+                    fontWeight: 600,
+                    minHeight: 46,
+                    borderRadius: "9999px",
+                    "&:hover": { borderColor: "#D6B77B", backgroundColor: "rgba(255,255,255,0.08)" },
+                  }}
+                >
+                  Create Free Profile
+                </Button>
+              </>
             )}
 
-            {/* Trust Footer inside Drawer */}
             <Box
               sx={{
-                mt: 2,
+                mt: 1,
                 p: 1.5,
                 borderRadius: "12px",
-                backgroundColor: "rgba(0, 0, 0, 0.2)",
-                border: "1px solid rgba(212, 175, 55, 0.2)",
+                backgroundColor: "rgba(0, 0, 0, 0.22)",
+                border: "1px solid rgba(196, 154, 85, 0.25)",
                 textAlign: "center",
               }}
             >
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "#D4AF37",
-                  fontWeight: 700,
-                  display: "block",
-                  fontSize: "0.75rem",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                100% VERIFIED PROFILES
-              </Typography>
-              <Typography
-                variant="caption"
-                sx={{ color: "rgba(255, 255, 255, 0.65)", fontSize: "0.7rem" }}
-              >
-                Need assistance? Call: +91 99000 00000
+              <Typography variant="caption" sx={{ color: "#D6B77B", fontWeight: 700, display: "block", letterSpacing: "0.06em" }}>
+                ADMIN-VERIFIED PROFILES
               </Typography>
             </Box>
           </Box>
         </Box>
       </Drawer>
 
-      {/* Login Dialog — Premium Redesign */}
+      {/* Member Login Dialog — Royal Burgundy */}
       <Dialog
         open={open}
         onClose={handleClose}
@@ -601,51 +690,65 @@ const Navbar = () => {
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: "16px",
+            borderRadius: "18px",
             overflow: "hidden",
-            boxShadow: "0 20px 60px rgba(128,0,0,0.25)",
-          }
+            border: "1px solid rgba(196, 154, 85, 0.4)",
+            boxShadow: "0 24px 60px rgba(41, 35, 35, 0.28)",
+          },
         }}
       >
-        {/* Gradient Header */}
         <Box
           sx={{
-            background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
-            py: 3.5,
+            background: "linear-gradient(135deg, #542030 0%, #722F43 100%)",
+            py: 3.25,
             px: 3,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 1,
+            gap: 0.75,
             position: "relative",
+            borderBottom: "2px solid #C49A55",
           }}
         >
           <IconButton
             onClick={handleClose}
-            sx={{ position: "absolute", top: 8, right: 8, color: "rgba(255,255,255,0.7)" }}
+            aria-label="Close login modal"
+            sx={{ position: "absolute", top: 10, right: 10, color: "rgba(255,255,255,0.8)", width: 40, height: 40 }}
           >
             <CloseIcon fontSize="small" />
           </IconButton>
           <Box
             sx={{
-              width: 56, height: 56, borderRadius: "50%",
-              background: "rgba(255,255,255,0.15)",
-              backdropFilter: "blur(8px)",
-              display: "flex", alignItems: "center", justifyContent: "center",
+              width: 52,
+              height: 52,
+              borderRadius: "50%",
+              backgroundColor: "rgba(196, 154, 85, 0.18)",
+              border: "1.5px solid #D6B77B",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
               mb: 0.5,
             }}
           >
-            <Favorite sx={{ color: "#fff", fontSize: 20 }} />
+            <Favorite sx={{ color: "#D6B77B", fontSize: 22 }} />
           </Box>
-          {/* <Typography variant="h5" sx={{ color: "#fff", fontWeight: 700, letterSpacing: 0.5 }}>
+          <Typography
+            variant="h5"
+            sx={{
+              fontFamily: "'Playfair Display', Georgia, serif",
+              color: "#FFFFFF",
+              fontWeight: 700,
+              textAlign: "center",
+            }}
+          >
             Welcome Back
-          </Typography> */}
-          <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.8)",fontSize:"1rem" }}>
+          </Typography>
+          <Typography variant="body2" sx={{ color: "rgba(250, 246, 240, 0.85)", fontSize: "0.9rem" }}>
             Sign in to your Girija Kalyana account
           </Typography>
         </Box>
 
-        <DialogContent sx={{ px: 3, pt: 3, pb: 1 }}>
+        <DialogContent sx={{ px: 3, pt: 3, pb: 1.5, backgroundColor: "#FAF6F0" }}>
           <Box
             component="form"
             id="login-form"
@@ -654,7 +757,7 @@ const Navbar = () => {
           >
             <TextField
               fullWidth
-              label="Email Address"
+              label="Email / Username"
               name="username"
               value={loginData.username}
               onChange={handleChangeLogin}
@@ -666,20 +769,9 @@ const Navbar = () => {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Email sx={{ color: "#800000", fontSize: 20 }} />
+                    <Email sx={{ color: "#722F43", fontSize: 20 }} />
                   </InputAdornment>
                 ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "10px",
-                  "&:hover fieldset": { borderColor: "#800000" },
-                  "&.Mui-focused fieldset": {
-                    borderColor: "#800000",
-                    boxShadow: "0 0 0 3px rgba(128,0,0,0.1)",
-                  },
-                },
-                "& label.Mui-focused": { color: "#800000" },
               }}
             />
             <TextField
@@ -697,32 +789,28 @@ const Navbar = () => {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Lock sx={{ color: "#800000", fontSize: 20 }} />
+                    <Lock sx={{ color: "#722F43", fontSize: 20 }} />
                   </InputAdornment>
                 ),
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton onClick={() => setShowLoginPassword(!showLoginPassword)} edge="end" size="small">
-                      {showLoginPassword
-                        ? <VisibilityOff sx={{ fontSize: 20, color: "#999" }} />
-                        : <Visibility sx={{ fontSize: 20, color: "#999" }} />}
+                    <IconButton
+                      onClick={() => setShowLoginPassword(!showLoginPassword)}
+                      aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                      edge="end"
+                      size="small"
+                    >
+                      {showLoginPassword ? (
+                        <VisibilityOff sx={{ fontSize: 20, color: "#77716E" }} />
+                      ) : (
+                        <Visibility sx={{ fontSize: 20, color: "#77716E" }} />
+                      )}
                     </IconButton>
                   </InputAdornment>
                 ),
               }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "10px",
-                  "&:hover fieldset": { borderColor: "#800000" },
-                  "&.Mui-focused fieldset": {
-                    borderColor: "#800000",
-                    boxShadow: "0 0 0 3px rgba(128,0,0,0.1)",
-                  },
-                },
-                "& label.Mui-focused": { color: "#800000" },
-              }}
             />
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 0.5 }}>
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <FormControlLabel
                 control={
                   <Checkbox
@@ -738,19 +826,18 @@ const Navbar = () => {
                     }}
                     size="small"
                     sx={{
-                      color: "#800000",
-                      "&.Mui-checked": { color: "#800000" },
-                      padding: "4px 8px 4px 4px",
+                      color: "#722F43",
+                      "&.Mui-checked": { color: "#722F43" },
                     }}
                   />
                 }
-                label={<Typography variant="body2" sx={{ color: "#4B5563", fontSize: "0.85rem" }}>Remember me</Typography>}
+                label={<Typography variant="body2" sx={{ color: "#292323", fontSize: "0.85rem" }}>Remember me</Typography>}
               />
               <Typography
                 variant="body2"
                 sx={{
                   cursor: "pointer",
-                  color: "#800000",
+                  color: "#722F43",
                   fontWeight: 600,
                   fontSize: "0.85rem",
                   "&:hover": { textDecoration: "underline" },
@@ -763,7 +850,7 @@ const Navbar = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 3, flexDirection: "column", gap: 1.5 }}>
+        <DialogActions sx={{ px: 3, pb: 3, pt: 1.5, flexDirection: "column", gap: 1.25, backgroundColor: "#FAF6F0" }}>
           <Button
             variant="contained"
             fullWidth
@@ -772,48 +859,50 @@ const Navbar = () => {
             onClick={handleLogin}
             disabled={isLoginPending}
             sx={{
-              height: "48px",
-              borderRadius: "10px",
+              minHeight: 46,
+              borderRadius: "9999px",
               fontWeight: 700,
-              textTransform: "none",
-              fontSize: "1rem",
-              background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
-              boxShadow: "0 4px 15px rgba(128,0,0,0.35)",
-              transition: "all 0.3s ease",
-              "&:hover": {
-                background: "linear-gradient(135deg, #660000 0%, #800000 100%)",
-                boxShadow: "0 6px 20px rgba(128,0,0,0.45)",
-                transform: "translateY(-1px)",
-              },
-              "&:disabled": { background: "#ccc" },
+              fontSize: "0.98rem",
+              backgroundColor: "#722F43",
+              "&:hover": { backgroundColor: "#542030" },
             }}
           >
-            {isLoginPending ? <CircularProgress size={24} color="inherit" /> : "Sign In"}
+            {isLoginPending ? <CircularProgress size={22} color="inherit" /> : "Sign In"}
           </Button>
 
-          <Typography variant="body2" sx={{ textAlign: "center", color: "text.secondary" }}>
-            Don't have an account?{" "}
+          <Typography variant="body2" sx={{ textAlign: "center", color: "#77716E", mt: 0.5 }}>
+            Don&apos;t have an account?{" "}
             <Box
               component="span"
               sx={{
-                color: "#800000", cursor: "pointer", fontWeight: 600,
-                "&:hover": { textDecoration: "underline" }
+                color: "#722F43",
+                cursor: "pointer",
+                fontWeight: 700,
+                "&:hover": { textDecoration: "underline" },
               }}
-              onClick={() => { handleClose(); navigate("/membership"); }}
+              onClick={() => {
+                handleClose();
+                navigate("/register");
+              }}
             >
-              Register here
+              Register Free
             </Box>
           </Typography>
 
-          <Typography variant="body2" sx={{ textAlign: "center", color: "#64748B", fontSize: "0.85rem", mt: 0.5 }}>
+          <Typography variant="body2" sx={{ textAlign: "center", color: "#77716E", fontSize: "0.84rem" }}>
             Are you a Promoter / Partner?{" "}
             <Box
               component="span"
               sx={{
-                color: "#D4AF37", cursor: "pointer", fontWeight: 700,
-                "&:hover": { textDecoration: "underline", color: "#B45309" }
+                color: "#9B7435",
+                cursor: "pointer",
+                fontWeight: 700,
+                "&:hover": { textDecoration: "underline", color: "#722F43" },
               }}
-              onClick={() => { handleClose(); navigate("/promoter/login"); }}
+              onClick={() => {
+                handleClose();
+                navigate("/promoter/login");
+              }}
             >
               Promoter Login
             </Box>
@@ -821,7 +910,7 @@ const Navbar = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Forgot Password Dialog */}
+      {/* Forgot Password Dialog — Royal Burgundy */}
       <Dialog
         open={openForgotPassword}
         onClose={handleCloseForgotPassword}
@@ -829,16 +918,15 @@ const Navbar = () => {
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: "16px",
+            borderRadius: "18px",
             overflow: "hidden",
-            boxShadow: "0 20px 60px rgba(128,0,0,0.25)",
-          }
+            border: "1px solid rgba(196, 154, 85, 0.4)",
+          },
         }}
       >
-        {/* Gradient Header */}
         <Box
           sx={{
-            background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
+            background: "linear-gradient(135deg, #542030 0%, #722F43 100%)",
             py: 3,
             px: 3,
             display: "flex",
@@ -846,67 +934,46 @@ const Navbar = () => {
             alignItems: "center",
             gap: 0.5,
             position: "relative",
+            borderBottom: "2px solid #C49A55",
           }}
         >
           <IconButton
             onClick={handleCloseForgotPassword}
-            sx={{ position: "absolute", top: 8, right: 8, color: "rgba(255,255,255,0.7)" }}
+            aria-label="Close forgot password modal"
+            sx={{ position: "absolute", top: 10, right: 10, color: "rgba(255,255,255,0.8)" }}
           >
             <CloseIcon fontSize="small" />
           </IconButton>
-          <Typography variant="h6" sx={{ color: "#fff", fontWeight: 700 }}>
-            {otpSent ? "🔑 Reset Password" : "🔒 Forgot Password"}
+          <Typography
+            variant="h6"
+            sx={{ fontFamily: "'Playfair Display', Georgia, serif", color: "#FFFFFF", fontWeight: 700 }}
+          >
+            {otpSent ? "Reset Your Password" : "Forgot Password"}
           </Typography>
-          <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.8)" }}>
-            {otpSent ? "Enter your OTP and new password" : "We'll send an OTP to your email"}
+          <Typography variant="body2" sx={{ color: "rgba(250, 246, 240, 0.85)", textAlign: "center" }}>
+            {otpSent ? "Enter your OTP and new password" : "We'll send a verification OTP to your registered email"}
           </Typography>
         </Box>
-        <DialogContent>
-          <Box
-            component="form"
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 2,
-              paddingTop: "16px",
-            }}
-          >
+        <DialogContent sx={{ backgroundColor: "#FAF6F0", pt: 3 }}>
+          <Box component="form" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {!otpSent ? (
-              <>
-                <Typography variant="body2" color="text.secondary">
-                  Enter your registered email to receive a password reset OTP.
-                </Typography>
-                <TextField
-                  fullWidth
-                  label="Email Address"
-                  variant="outlined"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: "8px",
-                    },
-                  }}
-                />
-              </>
+              <TextField
+                fullWidth
+                label="Registered Email Address"
+                variant="outlined"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
             ) : (
               <>
-                <Typography variant="body2" color="text.secondary">
-                  Enter the OTP sent to your email and your new password.
-                </Typography>
                 <TextField
                   fullWidth
-                  label="OTP"
+                  label="6-Digit OTP"
                   variant="outlined"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                   required
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: "8px",
-                    },
-                  }}
                 />
                 <TextField
                   fullWidth
@@ -919,19 +986,11 @@ const Navbar = () => {
                   InputProps={{
                     endAdornment: (
                       <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => setShowNewPassword(!showNewPassword)}
-                          edge="end"
-                        >
+                        <IconButton onClick={() => setShowNewPassword(!showNewPassword)} edge="end">
                           {showNewPassword ? <VisibilityOff /> : <Visibility />}
                         </IconButton>
                       </InputAdornment>
                     ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: "8px",
-                    },
                   }}
                 />
                 <TextField
@@ -945,19 +1004,11 @@ const Navbar = () => {
                   InputProps={{
                     endAdornment: (
                       <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          edge="end"
-                        >
+                        <IconButton onClick={() => setShowConfirmPassword(!showConfirmPassword)} edge="end">
                           {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
                         </IconButton>
                       </InputAdornment>
                     ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: "8px",
-                    },
                   }}
                 />
               </>
@@ -969,55 +1020,27 @@ const Navbar = () => {
             )}
           </Box>
         </DialogContent>
-        <DialogActions
-          sx={{
-            padding: "6px 14px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "12px",
-          }}
-        >
+        <DialogActions sx={{ px: 3, pb: 3, pt: 1, flexDirection: "column", gap: 1.25, backgroundColor: "#FAF6F0" }}>
           <Button
             variant="contained"
             fullWidth
             onClick={otpSent ? handleResetPassword : handleSendOtp}
             disabled={isResettingPassword}
             sx={{
-              height: "44px",
-              borderRadius: "8px",
-              fontWeight: 500,
-              textTransform: "capitalize",
-              fontSize: "1rem",
-              backgroundColor: '#800000',
-              "&:hover": {
-                background: '#660000'
-              }
+              minHeight: 46,
+              borderRadius: "9999px",
+              fontWeight: 700,
+              backgroundColor: "#722F43",
+              "&:hover": { backgroundColor: "#542030" },
             }}
           >
-            {isResettingPassword ? (
-              <CircularProgress size={24} color="inherit" />
-            ) : otpSent ? (
-              "Reset Password"
-            ) : (
-              "Send OTP"
-            )}
+            {isResettingPassword ? <CircularProgress size={22} color="inherit" /> : otpSent ? "Reset Password" : "Send OTP"}
           </Button>
           <Button
             variant="outlined"
             fullWidth
             onClick={handleCloseForgotPassword}
-            sx={{
-              height: "44px",
-              mr: 1,
-              mb: 2.5,
-              borderRadius: "8px",
-              fontWeight: 500,
-              textTransform: "capitalize",
-              fontSize: "1rem",
-              "&:hover": {
-                background: 'transparent'
-              }
-            }}
+            sx={{ minHeight: 44, borderRadius: "9999px", borderColor: "#E8D8D0", color: "#292323" }}
           >
             Cancel
           </Button>

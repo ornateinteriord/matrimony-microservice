@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import {
+  Box,
   AppBar,
   Toolbar,
   Typography,
   ListItemIcon,
-  Box,
   Avatar,
   Divider,
   IconButton,
@@ -12,7 +12,6 @@ import {
   useMediaQuery,
   Menu,
   MenuItem,
-  Badge,
 } from "@mui/material";
 import {
   Logout,
@@ -21,8 +20,6 @@ import {
   ArrowDropDown as ArrowDropDownIcon,
   Settings,
   Lock,
-  Notifications,
-  Email,
 } from "@mui/icons-material";
 import sidebarData from "./sidebar/data";
 import AdminProfileDialog from "../Adminprofile/AdminProfile";
@@ -58,14 +55,14 @@ const PromotersDashboard = () => {
 
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh" }}>
+    <Box sx={{ display: "flex", minHeight: "100vh", backgroundColor: "#FAF6F0" }}>
       <AppBar
         position="fixed"
         sx={{
           zIndex: (theme) => theme.zIndex.drawer + 1,
-          background: "linear-gradient(135deg, #800000 0%, #991B1B 100%)",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.2)",
-          borderBottom: "1.5px solid rgba(212, 175, 55, 0.35)",
+          background: "linear-gradient(135deg, #542030 0%, #722F43 100%)",
+          boxShadow: "0 4px 16px rgba(84, 32, 48, 0.18)",
+          borderBottom: "2px solid #C49A55",
         }}
       >
         <Toolbar>
@@ -74,7 +71,7 @@ const PromotersDashboard = () => {
             aria-label="open drawer"
             onClick={toggleDrawer}
             edge="start"
-            sx={{ mr: 2, display: { xs: "inline-flex", sm: "none" } }}
+            sx={{ mr: 2, display: { xs: "inline-flex", sm: "none" }, width: 44, height: 44 }}
           >
             <MenuIcon />
           </IconButton>
@@ -82,28 +79,18 @@ const PromotersDashboard = () => {
             variant="h6"
             noWrap
             component="div"
-            sx={{ flexGrow: 1, fontWeight: "bold", color: "#FFFDF9", letterSpacing: "0.5px" }}
+            sx={{
+              flexGrow: 1,
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontWeight: 700,
+              color: "#FAF6F0",
+              letterSpacing: "0.02em",
+            }}
           >
-            Girija Kalyana <span style={{ color: "#D4AF37", fontSize: "0.9em" }}>Partner Portal</span>
+            Girija Kalyana <span style={{ color: "#D6B77B", fontSize: "0.85em" }}>Partner Portal</span>
           </Typography>
 
           <Box sx={{ display: "flex", alignItems: "center" }}>
-            <IconButton
-              color="inherit"
-              sx={{ mr: 1, display: { xs: "none", sm: "inline-flex" } }}
-            >
-              <Badge badgeContent={4} color="error">
-                <Notifications />
-              </Badge>
-            </IconButton>
-            <IconButton
-              color="inherit"
-              sx={{ mr: 2, display: { xs: "none", sm: "inline-flex" } }}
-            >
-              <Badge badgeContent={3} color="error">
-                <Email />
-              </Badge>
-            </IconButton>
 
             <Box
               sx={{

@@ -49,23 +49,23 @@ export const CookieConsentBanner: React.FC = () => {
         elevation={8}
         sx={{
           p: 2.5,
-          borderRadius: "8px",
-          backgroundColor: "#ffffff",
-          border: "1px solid rgba(136, 19, 55, 0.2)",
-          boxShadow: "0 8px 30px rgba(136, 19, 55, 0.15)",
+          borderRadius: "16px",
+          backgroundColor: "#FAF6F0",
+          border: "1px solid rgba(196, 154, 85, 0.45)",
+          boxShadow: "0 12px 32px rgba(41, 35, 35, 0.16)",
         }}
       >
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 1.5 }}>
-          <Cookie sx={{ color: "#D97706", fontSize: 28, mt: 0.2 }} />
+          <Cookie sx={{ color: "#C49A55", fontSize: 28, mt: 0.2 }} />
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#881337" }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#722F43" }}>
               Cookie & Data Privacy Notice
             </Typography>
-            <Typography variant="body2" sx={{ color: "#4b5563", fontSize: "0.82rem", mt: 0.5, lineHeight: 1.5 }}>
+            <Typography variant="body2" sx={{ color: "#292323", fontSize: "0.82rem", mt: 0.5, lineHeight: 1.5 }}>
               We use essential cookies to maintain secure sessions, remember matrimonial search preferences, and ensure DPDP Act 2023 compliance.{" "}
               <Link
                 to="/cookie-policy"
-                style={{ color: "#881337", fontWeight: 600, textDecoration: "underline" }}
+                style={{ color: "#722F43", fontWeight: 600, textDecoration: "underline" }}
               >
                 Learn more
               </Link>
@@ -79,12 +79,11 @@ export const CookieConsentBanner: React.FC = () => {
             variant="outlined"
             onClick={handleDecline}
             sx={{
-              color: "#6b7280",
-              borderColor: "#d1d5db",
-              textTransform: "none",
+              color: "#77716E",
+              borderColor: "#E8D8D0",
               fontSize: "0.8rem",
-              borderRadius: "6px",
-              "&:hover": { borderColor: "#9ca3af", backgroundColor: "#f9fafb" },
+              borderRadius: "9999px",
+              "&:hover": { borderColor: "#722F43", backgroundColor: "#FFFFFF" },
             }}
           >
             Decline Non-Essential
@@ -95,13 +94,12 @@ export const CookieConsentBanner: React.FC = () => {
             variant="contained"
             onClick={handleAccept}
             sx={{
-              backgroundColor: "#881337",
+              backgroundColor: "#722F43",
               color: "#ffffff",
-              textTransform: "none",
               fontSize: "0.8rem",
               fontWeight: 600,
-              borderRadius: "6px",
-              "&:hover": { backgroundColor: "#70102e" },
+              borderRadius: "9999px",
+              "&:hover": { backgroundColor: "#542030" },
             }}
           >
             Accept All

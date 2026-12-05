@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import {
   Avatar,
   Box,
+  Button,
+  Card,
   Chip,
   Divider,
+  LinearProgress,
   Stack,
   Tooltip,
   Typography,
@@ -11,16 +14,27 @@ import {
   useMediaQuery,
   useTheme
 } from "@mui/material";
-import { Star, LocationOn } from "@mui/icons-material";
+import {
+  Star,
+  LocationOn,
+  Favorite,
+  Inbox,
+  Send,
+  Search,
+  Person,
+  AutoAwesome,
+} from "@mui/icons-material";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import TokenService from "../../token/tokenService";
 import HomeUserTable from "../../userupgrade/HomeUserTable";
 import { LoadingComponent, } from "../../../App";
-import { isSilverOrPremiumUser, LoadingTextSpinner } from "../../../utils/common";
+import { isSilverOrPremiumUser } from "../../../utils/common";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import UserCard from "../../common/UserCard";
 import PageBlurLoader from "../../common/PageBlurLoader";
 import { useGetConnections, useGetMemberDetails } from "../../api/User";
+import { get } from "../../api/authHooks";
 
 const UserDashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -30,7 +44,24 @@ const UserDashboard = () => {
   const itemsPerPage = 8; 
  const theme = useTheme();
 const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
+  const navigate = useNavigate();
+  const [interestCounts, setInterestCounts] = useState({ received: 0, sent: 0, accepted: 0 });
   const registerNo = TokenService.getRegistrationNo();
+
+  useEffect(() => {
+    if (!registerNo) return;
+    get(`/api/user/interest-counts/${registerNo}`)
+      .then((res: any) => {
+        if (res) {
+          setInterestCounts({
+            received: Number(res.received || 0),
+            sent: Number(res.sent || 0),
+            accepted: Number(res.accepted || 0),
+          });
+        }
+      })
+      .catch(() => {});
+  }, [registerNo]);
 
   const {
     data: userProfile,
@@ -328,28 +359,46 @@ useEffect(() => {
 
   if (isLoadingProfile) return <LoadingComponent />;
 
+  // Compute real profile completion percentage from existing profile fields
+  const completionFields = [
+    userProfile?.first_name || userProfile?.full_name,
+    userProfile?.date_of_birth,
+    userProfile?.height,
+    userProfile?.city,
+    userProfile?.educational_qualification,
+    userProfile?.occupation,
+    userProfile?.caste,
+    userProfile?.gotra,
+    userProfile?.rashi,
+    userProfile?.nakshatra,
+    userProfile?.image,
+    userProfile?.from_age_preference,
+  ];
+  const filledCount = completionFields.filter((v) => v && String(v).trim() !== "").length;
+  const profileCompletion = Math.round((filledCount / completionFields.length) * 100);
+
   return (
     <Box
       sx={{
         minHeight: "100vh",
         padding: {
-          xs: "10px 9px",
-          sm: "10px 16px",
-          md: "10px ",
+          xs: "12px 10px",
+          sm: "16px 12px",
+          md: "18px 8px",
         },
         mt: "0",
       }}
     >
-      {/* Welcome & Profile Card Banner */}
+      {/* Welcome & Profile Card Banner — Royal Burgundy */}
       <Box sx={{
         width: "100%",
-        mb: 3.5,
-        mt: 1,
-        background: "linear-gradient(135deg, #800000 0%, #991B1B 60%, #700B10 100%)",
-        borderRadius: "16px",
-        border: "1px solid rgba(255, 255, 255, 0.12)",
-        padding: { xs: "20px 20px", sm: "24px 28px" },
-        boxShadow: "0 8px 24px rgba(128, 0, 0, 0.16)",
+        mb: 3,
+        mt: 0.5,
+        background: "linear-gradient(135deg, #542030 0%, #722F43 60%, #8C4055 100%)",
+        borderRadius: "20px",
+        border: "1px solid rgba(196, 154, 85, 0.45)",
+        padding: { xs: "20px 18px", sm: "26px 28px" },
+        boxShadow: "0 12px 32px rgba(84, 32, 48, 0.18)",
         position: "relative",
         overflow: "hidden",
       }}>
@@ -362,7 +411,7 @@ useEffect(() => {
             width: 220,
             height: 220,
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0) 70%)",
+            background: "radial-gradient(circle, rgba(196, 154, 85, 0.24) 0%, rgba(196, 154, 85, 0) 70%)",
             pointerEvents: "none",
           }}
         />
@@ -386,10 +435,11 @@ useEffect(() => {
                 sx={{
                   width: { xs: 68, sm: 80 },
                   height: { xs: 68, sm: 80 },
-                  border: "3px solid #D4AF37",
-                  boxShadow: "0 0 16px rgba(212, 175, 55, 0.45)",
-                  backgroundColor: "#5c0000",
-                  color: "#ffffff",
+                  border: "3px solid #C49A55",
+                  boxShadow: "0 0 18px rgba(196, 154, 85, 0.4)",
+                  backgroundColor: "#542030",
+                  color: "#FAF6F0",
+                  fontFamily: "'Playfair Display', Georgia, serif",
                   fontWeight: 700,
                   fontSize: { xs: "1.6rem", sm: "1.9rem" },
                 }}
@@ -403,37 +453,36 @@ useEffect(() => {
                       position: "absolute",
                       bottom: -2,
                       right: -2,
-                      backgroundColor: "#D4AF37",
+                      backgroundColor: "#C49A55",
                       borderRadius: "50%",
                       width: 24,
                       height: 24,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      border: "2px solid #800000",
-                      boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
+                      border: "2px solid #542030",
                     }}
                   >
-                    <Star sx={{ fontSize: 14, color: "#800000" }} />
+                    <Star sx={{ fontSize: 14, color: "#292323" }} />
                   </Box>
                 </Tooltip>
               )}
             </Box>
 
             {/* Welcome & Member Details */}
-            <Box sx={{ flex: 1 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography
                 variant={isSmallScreen ? "h5" : "h4"}
-                fontWeight="800"
-                color="#ffffff"
                 sx={{
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontWeight: 700,
+                  color: "#FFFFFF",
                   fontSize: { xs: "1.35rem", sm: "1.75rem" },
-                  letterSpacing: "-0.3px",
                   mb: 0.75,
                 }}
               >
                 Welcome back,{" "}
-                <span style={{ color: '#FDE68A' }}>
+                <span style={{ color: "#D6B77B" }}>
                   {userProfile?.full_name || userProfile?.fullname || `${userProfile?.first_name || "User"} ${userProfile?.last_name || ""}`.trim()}
                 </span>
               </Typography>
@@ -443,7 +492,7 @@ useEffect(() => {
                   display: "flex",
                   alignItems: "center",
                   flexWrap: "wrap",
-                  gap: 1.2,
+                  gap: 1,
                 }}
               >
                 <Chip
@@ -451,12 +500,11 @@ useEffect(() => {
                   size="small"
                   sx={{
                     height: 24,
-                    fontSize: "0.76rem",
+                    fontSize: "0.75rem",
                     fontWeight: 700,
-                    backgroundColor: "#FDE68A",
-                    color: "#5B0000",
-                    borderRadius: "6px",
-                    letterSpacing: "0.5px",
+                    backgroundColor: "#FAF6F0",
+                    color: "#722F43",
+                    borderRadius: "9999px",
                     fontFamily: "monospace",
                   }}
                 />
@@ -466,11 +514,11 @@ useEffect(() => {
                     sx={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 0.5,
-                      color: "rgba(255, 255, 255, 0.85)",
+                      gap: 0.4,
+                      color: "rgba(250, 246, 240, 0.9)",
                     }}
                   >
-                    <LocationOn sx={{ fontSize: 15, color: "#D4AF37" }} />
+                    <LocationOn sx={{ fontSize: 15, color: "#D6B77B" }} />
                     <Typography variant="body2" sx={{ fontSize: "0.84rem" }}>
                       {[userProfile?.city, userProfile?.state].filter(Boolean).join(", ")}
                     </Typography>
@@ -485,10 +533,9 @@ useEffect(() => {
                       height: 24,
                       fontSize: "0.74rem",
                       fontWeight: 700,
-                      background: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
-                      color: "#1F2937",
-                      border: "1px solid rgba(255, 255, 255, 0.4)",
-                      borderRadius: "12px",
+                      backgroundColor: "#C49A55",
+                      color: "#292323",
+                      borderRadius: "9999px",
                       px: 0.75,
                     }}
                   />
@@ -500,105 +547,191 @@ useEffect(() => {
           {/* Quick Stats Card */}
           <Box
             sx={{
-              backgroundColor: "rgba(255, 255, 255, 0.10)",
+              backgroundColor: "rgba(255, 255, 255, 0.1)",
               backdropFilter: "blur(8px)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              borderRadius: "12px",
-              padding: "14px 22px",
+              border: "1px solid rgba(214, 183, 123, 0.38)",
+              borderRadius: "14px",
+              padding: "14px 20px",
               display: "flex",
               alignItems: "center",
-              gap: 3,
+              gap: { xs: 2, sm: 3 },
               width: { xs: "100%", lg: "auto" },
-              justifyContent: { xs: "space-around", sm: "flex-start" },
+              justifyContent: "space-around",
             }}
           >
-            <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography
-                sx={{
-                  color: "#fecdd3",
-                  fontSize: "0.72rem",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  mb: 0.25,
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Interests Sent
+            <Box sx={{ textAlign: "center", px: 0.5 }}>
+              <Typography sx={{ color: "#E8D8D0", fontSize: "0.7rem", textTransform: "uppercase", fontWeight: 700, mb: 0.25 }}>
+                Connections
               </Typography>
-              <Typography sx={{ color: "#ffffff", fontSize: "1.4rem", fontWeight: 800 }}>
+              <Typography sx={{ color: "#ffffff", fontSize: "1.35rem", fontWeight: 800 }}>
                 {connectionsData?.totalRecords || 0}
               </Typography>
             </Box>
-            <Divider
-              orientation="vertical"
-              flexItem
-              sx={{ borderColor: "rgba(255, 255, 255, 0.22)" }}
-            />
-            <Box sx={{ textAlign: "center", px: 1 }}>
-              <Typography
-                sx={{
-                  color: "#fecdd3",
-                  fontSize: "0.72rem",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  mb: 0.25,
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Membership Tier
+            <Divider orientation="vertical" flexItem sx={{ borderColor: "rgba(214, 183, 123, 0.28)" }} />
+            <Box sx={{ textAlign: "center", px: 0.5 }}>
+              <Typography sx={{ color: "#E8D8D0", fontSize: "0.7rem", textTransform: "uppercase", fontWeight: 700, mb: 0.25 }}>
+                Membership
               </Typography>
-              <Typography
-                sx={{
-                  color: isSilverOrPremiumUser(userProfile?.type_of_user) ? "#FDE68A" : "#ffffff",
-                  fontSize: "1.15rem",
-                  fontWeight: 800,
-                }}
-              >
-                {isSilverOrPremiumUser(userProfile?.type_of_user) ? 'Premium' : 'Free Member'}
+              <Typography sx={{ color: isSilverOrPremiumUser(userProfile?.type_of_user) ? "#D6B77B" : "#ffffff", fontSize: "1.08rem", fontWeight: 700 }}>
+                {userProfile?.type_of_user?.replace("User", "") || "Free"}
               </Typography>
             </Box>
           </Box>
         </Box>
       </Box>
 
+      {/* Dashboard Quick Overview Row: Profile Completion + Real Interest Counts + Quick Shortcuts */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" },
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        {/* Profile Completion Card */}
+        <Card
+          className="gk-ornate-card"
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)" }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#722F43" }}>
+              Profile Completion
+            </Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#292323" }}>
+              {profileCompletion}%
+            </Typography>
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={profileCompletion}
+            sx={{
+              height: 8,
+              borderRadius: 999,
+              backgroundColor: "#E8D8D0",
+              mb: 1.5,
+              "& .MuiLinearProgress-bar": { backgroundColor: "#722F43", borderRadius: 999 },
+            }}
+          />
+          <Button
+            size="small"
+            startIcon={<Person fontSize="small" />}
+            onClick={() => navigate("/user/profile")}
+            sx={{ color: "#722F43", fontWeight: 700, p: 0, minHeight: 28 }}
+          >
+            {profileCompletion < 100 ? "Complete Profile →" : "View My Profile →"}
+          </Button>
+        </Card>
+
+        {/* Interests Received */}
+        <Card
+          className="gk-ornate-card"
+          onClick={() => navigate("/user/myintrest")}
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)", cursor: "pointer" }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#77716E" }}>
+              Interests Received
+            </Typography>
+            <Inbox sx={{ color: "#C49A55" }} />
+          </Box>
+          <Typography sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "1.85rem", fontWeight: 700, color: "#722F43" }}>
+            {interestCounts.received}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "#77716E" }}>
+            Tap to review requests
+          </Typography>
+        </Card>
+
+        {/* Interests Sent */}
+        <Card
+          className="gk-ornate-card"
+          onClick={() => navigate("/user/myintrest")}
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)", cursor: "pointer" }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#77716E" }}>
+              Interests Sent
+            </Typography>
+            <Send sx={{ color: "#722F43" }} />
+          </Box>
+          <Typography sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "1.85rem", fontWeight: 700, color: "#722F43" }}>
+            {interestCounts.sent}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "#77716E" }}>
+            {interestCounts.accepted} accepted connections
+          </Typography>
+        </Card>
+
+        {/* Recommended Matches Shortcut */}
+        <Card
+          className="gk-ornate-card"
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#292323" }}>
+              Discover Matches
+            </Typography>
+            <AutoAwesome sx={{ color: "#C49A55" }} />
+          </Box>
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<Favorite fontSize="small" />}
+              onClick={() => navigate("/user/MyMatches")}
+              sx={{ borderRadius: "9999px", fontSize: "0.78rem", minHeight: 34 }}
+            >
+              My Matches
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Search fontSize="small" />}
+              onClick={() => navigate("/user/viewAll")}
+              sx={{ borderRadius: "9999px", fontSize: "0.78rem", minHeight: 34 }}
+            >
+              Browse All
+            </Button>
+          </Box>
+        </Card>
+      </Box>
+
       <Stack spacing={3}>
         {!isSilverOrPremiumUser(userProfile?.type_of_user) && (
-          <Box sx={{ 
-            width: "100%",
-            overflowX: isSmallScreen ? "auto" : "visible",
-          }}>
+          <Box sx={{ width: "100%" }}>
             <HomeUserTable />
           </Box>
         )}
 
         <Box>
-          <Box 
-            gap={isSmallScreen ? 1 : 0}
-           mb={2}
-          >
- <Typography  
- variant="h5"
-    sx={{fontSize:{ xs: "22px" },color:'#34495E',textAlign:{xs:'left',md:'left'} }} 
-  >
-    Interested Profiles
-  </Typography>
+          <Box mb={2}>
+            <Typography
+              variant="h5"
+              sx={{
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontWeight: 700,
+                fontSize: { xs: "1.35rem", sm: "1.6rem" },
+                color: "#292323",
+                textAlign: "left",
+              }}
+            >
+              Connected Profiles
+            </Typography>
           </Box>
-<Box
-  sx={{
-    display: "grid",
-    justifySelf: "center",
-    alignSelf: "center",
-    mr: 2,
-    gridTemplateColumns: {
-      xs: "1fr",
-      sm: "repeat(2, 1fr)",
-      md: "repeat(3, 1fr)",
-      lg: "repeat(4, 1fr)",
-    },
-    gap: { xs: 2, sm: 3 },
-    minHeight: 300,
-  }}
->
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: { xs: 2, sm: 2.5 },
+              minHeight: 220,
+            }}
+          >
  {isLoadingConnections ? (
   <Box sx={{ gridColumn: "1 / -1" }}>
     <PageBlurLoader message="Loading interested profiles..." />
@@ -629,13 +762,15 @@ useEffect(() => {
   )}
 </Box>
 
-          <Box display="flex" justifyContent="end" mt={3}>
+          <Box display="flex" justifyContent={{ xs: "center", sm: "end" }} mt={3}>
             <Pagination
               count={Math.ceil((connectionsData?.totalRecords || 0) / itemsPerPage)}
               page={currentPage}
               onChange={handlePageChange}
               color="primary"
               shape="rounded"
+              siblingCount={0}
+              boundaryCount={1}
               size={isSmallScreen ? "small" : "medium"}
               sx={{
                 visibility: connectionsData?.totalRecords > 0 ? 'visible' : 'hidden'

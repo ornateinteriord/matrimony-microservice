@@ -4,14 +4,33 @@ import { del, get, post, put } from "../authHooks";
 import TokenService from "../../token/tokenService";
 import axios from "axios";
 
-// Get all user profiles
+// Get all user profiles (supports optional backend filters)
 export const useGetAllUsersProfiles = () => {
   return useMutation({
-    mutationFn: async ({ page, pageSize }) => {
-      const response = await post("/api/user/all-users-profiles", {
-        page,
-        pageSize,
-      });
+    mutationFn: async (params: {
+      page: number;
+      pageSize: number;
+      gender?: string;
+      city?: string;
+      caste?: string;
+      education?: string;
+      maritalStatus?: string;
+      verifiedOnly?: boolean;
+      search?: string;
+    }) => {
+      const payload: Record<string, any> = {
+        page: params.page,
+        pageSize: params.pageSize,
+      };
+      if (params.gender && params.gender !== "all") payload.gender = params.gender;
+      if (params.city?.trim()) payload.city = params.city.trim();
+      if (params.caste?.trim()) payload.caste = params.caste.trim();
+      if (params.education?.trim()) payload.education = params.education.trim();
+      if (params.maritalStatus && params.maritalStatus !== "all") payload.maritalStatus = params.maritalStatus;
+      if (params.verifiedOnly) payload.verifiedOnly = true;
+      if (params.search?.trim()) payload.search = params.search.trim();
+
+      const response = await post("/api/user/all-users-profiles", payload);
 
       if (response?.success) {
         return response;

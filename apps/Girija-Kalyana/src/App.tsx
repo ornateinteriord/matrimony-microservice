@@ -111,7 +111,7 @@ const App = () => {
                   display: 'flex',
                   flexDirection: 'column',
                   position: 'relative',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: '#FAF6F0',
                 }}
               >
                 <Suspense fallback={<PageBlurLoader message="Loading..." />}>
