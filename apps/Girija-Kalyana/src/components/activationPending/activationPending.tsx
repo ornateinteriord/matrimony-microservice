@@ -102,7 +102,7 @@ const ActivationPending = () => {
           </Avatar>
 
           <Typography
-            variant={isMobile ? "h6" : "h5"}
+            variant="h5"
             gutterBottom
             sx={{
               fontFamily: "'Playfair Display', Georgia, serif",
@@ -112,6 +112,8 @@ const ActivationPending = () => {
           >
             Welcome to Girija Kalyana
           </Typography>
+
+          <OrnamentalDivider width={170} sx={{ my: 0.75 }} />
 
           <Typography
             variant="subtitle1"

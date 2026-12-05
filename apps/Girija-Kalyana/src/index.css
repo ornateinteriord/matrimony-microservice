@@ -70,7 +70,27 @@ body {
 }
 
 ::-webkit-scrollbar {
-  display: none;
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--gk-ivory);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(114, 47, 67, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(114, 47, 67, 0.45);
+}
+
+/* Keep MUI & DataTable pagination on a single horizontal line across mobile breakpoints */
+.MuiPagination-ul {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
 }
 
 button:not([class]) {

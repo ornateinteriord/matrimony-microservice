@@ -3,9 +3,6 @@ import {
   Box,
   Typography,
   Button,
-  Grid,
-  Card,
-  CardContent,
   Divider,
   Container,
   useTheme,
@@ -19,7 +16,6 @@ import {
   CreditCard,
   Shield,
   VerifiedUser,
-  CheckCircle,
   Star,
   Favorite,
   Lock,
@@ -28,7 +24,7 @@ import {
 } from '@mui/icons-material';
 import Navbar from '../navbar/Navbar';
 import Footer from '../footer/Footer';
-import { membershipOptions } from "../../assets/memberShipOptions/MemberShipPlans";
+import SEOHead from '../common/SEOHead';
 import { useNavigate } from 'react-router-dom';
 
 
@@ -40,17 +36,17 @@ const MembershipPlans = () => {
 
 
   const benefits = [
-    { icon: <Star color="primary" />, text: 'Premium quality matches' },
-    { icon: <Favorite color="error" />, text: 'Higher response rates' },
-    { icon: <Lock color="warning" />, text: 'Enhanced privacy controls' },
-    { icon: <Public color="info" />, text: 'Nationwide reach' },
-    { icon: <PhoneAndroid color="success" />, text: 'Dedicated mobile app' }
+    { icon: <Star sx={{ color: '#C49A55' }} />, text: 'Verified quality matches' },
+    { icon: <Favorite sx={{ color: '#722F43' }} />, text: 'Express interest directly' },
+    { icon: <Lock sx={{ color: '#C49A55' }} />, text: 'Granular photo privacy controls' },
+    { icon: <Public sx={{ color: '#722F43' }} />, text: 'Community & global reach' },
+    { icon: <PhoneAndroid sx={{ color: '#C49A55' }} />, text: 'Mobile-first member portal' },
   ];
 
-  const handlePlanSelection = (planName) => {
-    const planRoles = {
+  const handlePlanSelection = (planName: string) => {
+    const planRoles: Record<string, string> = {
       'PREMIUM MEMBERSHIP': 'PremiumUser',
-      'SILVER MEMBERSHIP': 'SilverUser'
+      'SILVER MEMBERSHIP': 'SilverUser',
     };
 
     const planType = planRoles[planName] || 'FreeUser';
@@ -59,6 +55,11 @@ const MembershipPlans = () => {
 
   return (
     <>
+      <SEOHead
+        title="Membership Plans"
+        description="Compare Girija Kalyana Free, Silver, and Premium matrimonial membership plans with transparent pricing and referral promocode discounts."
+        canonicalUrl="https://girijakalyana.com/membership"
+      />
       <Navbar />
       <Box sx={{
         background: '#ffff',
@@ -98,7 +99,7 @@ const MembershipPlans = () => {
             {/* Left Side - Description Container */}
             <Box sx={{ minWidth: 0 }}>
               <Paper
-                elevation={3}
+                elevation={0}
                 sx={{
                   mt: isMobile ? 2 : { xs: 0, md: 6 },
                   p: { xs: 2.5, sm: 3.5 },
@@ -106,9 +107,12 @@ const MembershipPlans = () => {
                   background: 'linear-gradient(145deg, #ffffff, #fdf8ed)',
                   borderLeft: '6px solid #D4AF37',
                   height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
                 }}
               >
                 <Typography
+                  variant="h5"
                   sx={{
                     fontSize: isMobile ? "18px" : "23px",
                     mb: 0,
@@ -117,22 +121,24 @@ const MembershipPlans = () => {
                     textAlign: 'left',
                   }}
                 >
-                  Why Choose Our Membership?
+                  Why Upgrade Your Membership?
                 </Typography>
 
-                <List>
+                <List sx={{ flexGrow: 1 }}>
                   {benefits.map((item, index) => (
-                    <ListItem key={index} sx={{ px: 0 }}>
+                    <ListItem key={index} sx={{ px: 0, py: 0.75 }}>
                       <ListItemIcon sx={{ minWidth: 36 }}>{item.icon}</ListItemIcon>
-                      <Typography variant="body1" color='#000'>{item.text}</Typography>
+                      <Typography variant="body2" sx={{ color: '#292323', fontWeight: 500 }}>
+                        {item.text}
+                      </Typography>
                     </ListItem>
                   ))}
                 </List>
 
-                <Divider sx={{ height: '1px', my: isMobile ? 1 : 1 }} />
+                <Divider sx={{ my: 2, borderColor: '#E8D8D0' }} />
 
-                <Typography variant="body1" sx={{ mb: 2, textAlign: 'start', color: '#000' }}>
-                  Our membership plans are designed to help you find your perfect match with premium features and exclusive benefits.
+                <Typography variant="body2" sx={{ mb: 2, color: '#77716E', lineHeight: 1.65 }}>
+                  Our plans are designed to help families connect directly and securely while preserving privacy.
                 </Typography>
 
                 <Box
@@ -353,29 +359,29 @@ const MembershipPlans = () => {
             </Box>
           </Box>
 
-
-          {/* Trust and Security Section */}
-          <Box sx={{
-            mt: isMobile ? 4 : 8,
-            textAlign: 'center',
-            bgcolor: 'Background.paper',
-            p: 4,
-            borderRadius: 3,
-            boxShadow: 2,
-            border: `1px solid ${theme.palette.divider}`
-          }}>
+          {/* Trust & Payment Options */}
+          <Paper
+            elevation={0}
+            sx={{
+              mt: { xs: 5, md: 7 },
+              p: { xs: 3, sm: 4 },
+              borderRadius: '20px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E8D8D0',
+              textAlign: 'center',
+            }}
+          >
             <Typography
               variant="h5"
               sx={{
-                mb: isMobile ? 0 : 3,
-                fontWeight: 500,
-                color: '#000',
-                display: 'flex',
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontWeight: 700,
+                color: '#292323',
+                mb: 3,
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: 1,
-                flexDirection: { xs: 'column', sm: 'row' },
-                textAlign: 'center',
+                gap: 1.25,
+                flexDirection: isMobile ? 'column' : 'row',
               }}
             >
               <VerifiedUser sx={{ fontSize: 40, color: '#881337' }} />
@@ -462,12 +468,51 @@ const MembershipPlans = () => {
                     </Box>
                   ))}
                 </Box>
-              </Box>
-            </Box>
+              </Grid>
 
-          </Box>
-        </Box>
+              <Grid item xs={12} md={4}>
+                <Box sx={{ p: 2.5, borderRadius: '14px', backgroundColor: '#FAF6F0', height: '100%', border: '1px solid #E8D8D0' }}>
+                  <VerifiedUser sx={{ fontSize: 38, color: '#722F43', mb: 1 }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.75, fontSize: '1.05rem' }}>
+                    Verified Profiles
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: '#77716E' }}>
+                    Profiles and photos undergo manual admin review before full activation.
+                  </Typography>
+                </Box>
+              </Grid>
+
+              <Grid item xs={12} md={4}>
+                <Box sx={{ p: 2.5, borderRadius: '14px', backgroundColor: '#FAF6F0', height: '100%', border: '1px solid #E8D8D0' }}>
+                  <CreditCard sx={{ fontSize: 38, color: '#722F43', mb: 1 }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.75, fontSize: '1.05rem' }}>
+                    Payment Options
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: '#77716E', mb: 1.5 }}>
+                    Supported payment methods:
+                  </Typography>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    {['UPI / QR', 'Visa', 'Mastercard', 'RuPay'].map((type) => (
+                      <Chip
+                        key={type}
+                        label={type}
+                        size="small"
+                        sx={{
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid #E8D8D0',
+                          color: '#292323',
+                          fontWeight: 600,
+                        }}
+                      />
+                    ))}
+                  </Box>
+                </Box>
+              </Grid>
+            </Grid>
+          </Paper>
+        </Container>
       </Box>
+
       <Footer />
     </>
   );

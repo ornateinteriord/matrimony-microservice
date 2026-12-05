@@ -46,6 +46,21 @@ const UserDashboard = () => {
   const navigate = useNavigate();
   const outletCtx = useOutletContext<UserLayoutContext | null>();
 
+  useEffect(() => {
+    if (!registerNo) return;
+    get(`/api/user/interest-counts/${registerNo}`)
+      .then((res: any) => {
+        if (res) {
+          setInterestCounts({
+            received: Number(res.received || 0),
+            sent: Number(res.sent || 0),
+            accepted: Number(res.accepted || 0),
+          });
+        }
+      })
+      .catch(() => {});
+  }, [registerNo]);
+
   const {
     data: userProfile,
     isLoading: isLoadingProfile,
@@ -254,6 +269,123 @@ const UserDashboard = () => {
           </Box>
         </Box>
       </Paper>
+
+      {/* Dashboard Quick Overview Row: Profile Completion + Real Interest Counts + Quick Shortcuts */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" },
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        {/* Profile Completion Card */}
+        <Card
+          className="gk-ornate-card"
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)" }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#722F43" }}>
+              Profile Completion
+            </Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#292323" }}>
+              {profileCompletion}%
+            </Typography>
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={profileCompletion}
+            sx={{
+              height: 8,
+              borderRadius: 999,
+              backgroundColor: "#E8D8D0",
+              mb: 1.5,
+              "& .MuiLinearProgress-bar": { backgroundColor: "#722F43", borderRadius: 999 },
+            }}
+          />
+          <Button
+            size="small"
+            startIcon={<Person fontSize="small" />}
+            onClick={() => navigate("/user/profile")}
+            sx={{ color: "#722F43", fontWeight: 700, p: 0, minHeight: 28 }}
+          >
+            {profileCompletion < 100 ? "Complete Profile →" : "View My Profile →"}
+          </Button>
+        </Card>
+
+        {/* Interests Received */}
+        <Card
+          className="gk-ornate-card"
+          onClick={() => navigate("/user/myintrest")}
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)", cursor: "pointer" }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#77716E" }}>
+              Interests Received
+            </Typography>
+            <Inbox sx={{ color: "#C49A55" }} />
+          </Box>
+          <Typography sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "1.85rem", fontWeight: 700, color: "#722F43" }}>
+            {interestCounts.received}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "#77716E" }}>
+            Tap to review requests
+          </Typography>
+        </Card>
+
+        {/* Interests Sent */}
+        <Card
+          className="gk-ornate-card"
+          onClick={() => navigate("/user/myintrest")}
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)", cursor: "pointer" }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#77716E" }}>
+              Interests Sent
+            </Typography>
+            <Send sx={{ color: "#722F43" }} />
+          </Box>
+          <Typography sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "1.85rem", fontWeight: 700, color: "#722F43" }}>
+            {interestCounts.sent}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "#77716E" }}>
+            {interestCounts.accepted} accepted connections
+          </Typography>
+        </Card>
+
+        {/* Recommended Matches Shortcut */}
+        <Card
+          className="gk-ornate-card"
+          sx={{ p: 2.25, borderRadius: "16px", border: "1px solid rgba(196, 154, 85, 0.36)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#292323" }}>
+              Discover Matches
+            </Typography>
+            <AutoAwesome sx={{ color: "#C49A55" }} />
+          </Box>
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<Favorite fontSize="small" />}
+              onClick={() => navigate("/user/MyMatches")}
+              sx={{ borderRadius: "9999px", fontSize: "0.78rem", minHeight: 34 }}
+            >
+              My Matches
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Search fontSize="small" />}
+              onClick={() => navigate("/user/viewAll")}
+              sx={{ borderRadius: "9999px", fontSize: "0.78rem", minHeight: 34 }}
+            >
+              Browse All
+            </Button>
+          </Box>
+        </Card>
+      </Box>
 
       <Stack spacing={3}>
         {/* Profile Strength Progress Bar & Deep-Links */}

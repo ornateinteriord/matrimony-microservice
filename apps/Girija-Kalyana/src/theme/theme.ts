@@ -106,6 +106,7 @@ export const sacredRosewoodTheme = createTheme({
     button: {
       textTransform: 'none',
       fontWeight: 600,
+      fontFamily: "'Inter', sans-serif",
     },
   },
   shape: {

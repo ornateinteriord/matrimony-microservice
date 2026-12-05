@@ -18,3 +18,11 @@ if (rootElement) {
 } else {
   console.error("Root element not found!");
 }
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Service worker registration failure should never block app usage
+    });
+  });
+}

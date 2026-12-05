@@ -472,6 +472,7 @@ const Register = () => {
             maxWidth: 1220,
             mx: "auto",
             width: "100%",
+            maxWidth: "1120px",
           }}
         >
           {/* Editorial Header Strip */}

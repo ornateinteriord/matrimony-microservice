@@ -114,11 +114,11 @@ export const ProfileTable: React.FC = () => {
         }}
       >
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: "#1F2937", letterSpacing: "-0.2px" }}>
+          <Typography variant="h5" sx={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 700, color: "#722F43" }}>
             Member Directory
           </Typography>
-          <Typography variant="body2" sx={{ color: "#4B5563", mt: 0.5 }}>
-            Explore verified matchmaking profiles with direct contact & compatibility details
+          <Typography variant="body2" sx={{ color: "#77716E", mt: 0.5 }}>
+            Explore verified matchmaking profiles with direct contact &amp; compatibility details
           </Typography>
         </Box>
 
@@ -140,9 +140,9 @@ export const ProfileTable: React.FC = () => {
               py: 0.5,
               color: "#4B5563",
               "&.Mui-selected": {
-                backgroundColor: "#800000",
+                backgroundColor: "#722F43",
                 color: "#FFFFFF",
-                "&:hover": { backgroundColor: "#660000" },
+                "&:hover": { backgroundColor: "#542030" },
               },
             },
           }}
@@ -206,9 +206,9 @@ export const ProfileTable: React.FC = () => {
             sx={{
               fontWeight: 600,
               fontSize: "0.82rem",
-              backgroundColor: genderFilter === "all" ? "#800000" : "#F3F4F6",
-              color: genderFilter === "all" ? "#FFFFFF" : "#4B5563",
-              "&:hover": { backgroundColor: genderFilter === "all" ? "#660000" : "#E5E7EB" },
+              backgroundColor: genderFilter === "all" ? "#722F43" : "#FAF6F0",
+              color: genderFilter === "all" ? "#FFFFFF" : "#292323",
+              "&:hover": { backgroundColor: genderFilter === "all" ? "#542030" : "#E8D8D0" },
             }}
           />
           <Chip
@@ -219,9 +219,9 @@ export const ProfileTable: React.FC = () => {
             sx={{
               fontWeight: 600,
               fontSize: "0.82rem",
-              backgroundColor: genderFilter === "female" ? "#800000" : "#F3F4F6",
-              color: genderFilter === "female" ? "#FFFFFF" : "#4B5563",
-              "&:hover": { backgroundColor: genderFilter === "female" ? "#660000" : "#E5E7EB" },
+              backgroundColor: genderFilter === "female" ? "#722F43" : "#FAF6F0",
+              color: genderFilter === "female" ? "#FFFFFF" : "#292323",
+              "&:hover": { backgroundColor: genderFilter === "female" ? "#542030" : "#E8D8D0" },
             }}
           />
           <Chip
@@ -232,9 +232,9 @@ export const ProfileTable: React.FC = () => {
             sx={{
               fontWeight: 600,
               fontSize: "0.82rem",
-              backgroundColor: genderFilter === "male" ? "#800000" : "#F3F4F6",
-              color: genderFilter === "male" ? "#FFFFFF" : "#4B5563",
-              "&:hover": { backgroundColor: genderFilter === "male" ? "#660000" : "#E5E7EB" },
+              backgroundColor: genderFilter === "male" ? "#722F43" : "#FAF6F0",
+              color: genderFilter === "male" ? "#FFFFFF" : "#292323",
+              "&:hover": { backgroundColor: genderFilter === "male" ? "#542030" : "#E8D8D0" },
             }}
           />
         </Box>
@@ -350,15 +350,14 @@ export const ProfileTable: React.FC = () => {
                           startIcon={<ViewIcon sx={{ fontSize: "16px !important" }} />}
                           onClick={() => handleOpenDialog(user)}
                           sx={{
-                            backgroundColor: "#800000",
+                            backgroundColor: "#722F43",
                             color: "#FFFFFF",
                             fontWeight: 600,
-                            textTransform: "none",
-                            borderRadius: "6px",
-                            px: 1.5,
+                            borderRadius: "9999px",
+                            px: 2,
                             py: 0.5,
                             fontSize: "0.8rem",
-                            "&:hover": { backgroundColor: "#660000" },
+                            "&:hover": { backgroundColor: "#542030" },
                           }}
                         >
                           View
