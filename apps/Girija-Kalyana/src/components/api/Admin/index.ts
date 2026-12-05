@@ -1,11 +1,13 @@
 // hooks/useUserProfileQuery.js
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { get, post, put } from "../authHooks";
-import { toast } from "react-toastify";
+import { get, post, put, del } from "../authHooks";
+import { toast } from "../../../utils/toast";
+
 
 export const useUpgradeUserType = () => {
-   return useMutation({
+  const queryClient = useQueryClient();
+  return useMutation<any, any, any>({
     mutationFn: async ({ userType, amountPaid, paidType, referenceNumber, registration_no }) => {
       const response = await post(`/api/admin/upgrade-user-type/${registration_no}`, {
         userType, amountPaid, paidType, referenceNumber
@@ -13,45 +15,28 @@ export const useUpgradeUserType = () => {
       if (response?.success) {
         return response;
       } else {
-        throw new Error(response?.message || "Failed to fetch users");
+        throw new Error(response?.message || "Failed to upgrade user");
       }
     },
-  });
-};
-export const getAllUserImageVerification = () => {
-   return useMutation({
-    mutationFn: async ({ page, pageSize }) => {
-      const response = await post("/api/admin/image-verification", {
-        page,
-        pageSize,
-      });
+    onSuccess: (response) => {
       if (response?.success) {
-        return response;
-      
+        toast.success(response?.message || "User upgraded successfully");
+        queryClient.invalidateQueries({ queryKey: ["profiles"] });
+        queryClient.invalidateQueries({ queryKey: ["renewalProfiles"] });
+        queryClient.invalidateQueries({ queryKey: ["allUsers"] });
       } else {
-        throw new Error(response?.message || "Failed to fetch users");
+        toast.error(response?.message || "Failed to upgrade user");
       }
+    },
+    onError: (err) => {
+      const errorMessage = err?.response?.data?.message || err?.message || "Upgrade failed";
+      toast.error(errorMessage);
     },
   });
 };
-export const getAllUserProfiles = () => {
-   return useMutation({
-    mutationFn: async ({ page, pageSize }) => {
-      const response = await post("/api/admin/all-user-details", {
-        page,
-        pageSize,
-      });
-      if (response?.success) {
-        return response;
-      
-      } else {
-        throw new Error(response?.message || "Failed to fetch users");
-      }
-    },
-  });
-};
+
 export const getRenewalProfiles = () => {
-  return useMutation({
+  return useMutation<any, any, any>({
     mutationFn: async ({ page, pageSize, search = "" }) => {
       const response = await get("/api/admin/renewal-profiles", {
         page,
@@ -68,9 +53,43 @@ export const getRenewalProfiles = () => {
   });
 };
 
+export const getAllUserImageVerification = () => {
+   return useMutation<any, any, any>({
+    mutationFn: async ({ page, pageSize, search }) => {
+      const payload: Record<string, any> = { page, pageSize };
+      if (search && String(search).trim()) payload.search = String(search).trim();
+      const response = await post("/api/admin/image-verification", payload);
+      if (response?.success) {
+        return response;
+
+      } else {
+        throw new Error(response?.message || "Failed to fetch users");
+      }
+    },
+  });
+};
+
+export const getAllUserProfiles = () => {
+   return useMutation<any, any, any>({
+    mutationFn: async ({ page, pageSize, status, userType, fromDate, toDate }) => {
+      const payload: Record<string, any> = { page, pageSize };
+      if (status && status !== "all" && status !== "status") payload.status = status;
+      if (userType && userType !== "all") payload.userType = userType;
+      if (fromDate) payload.fromDate = fromDate;
+      if (toDate) payload.toDate = toDate;
+      const response = await post("/api/admin/all-user-details", payload);
+      if (response?.success) {
+        return response;
+      } else {
+        throw new Error(response?.message || "Failed to fetch users");
+      }
+    },
+  });
+};
+
 export const UpgradeUserStatus = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<any, any, any>({
     mutationFn: async ({ regno, status, image_verification,isProfileUpdate }) => {
       const response = await put(`/api/admin/upgrade-user/${regno}`, {
         status,
@@ -96,7 +115,7 @@ export const UpgradeUserStatus = () => {
 
 export const UserResetPassword = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<any, any, any>({
     mutationFn: async ({ regno, password }) => {
       const response = await put(`/api/admin/reset-password/${regno}`, {
         password,
@@ -145,7 +164,7 @@ export const getAllUserCounts = () => {
   });
 };
 export const getAllAssistancePending = () => {
- return useMutation({
+ return useMutation<any, any, any>({
     mutationFn: async ({ page, pageSize }) => {
       const response = await post("/api/admin/assistance-pending", {
         page,
@@ -161,7 +180,7 @@ export const getAllAssistancePending = () => {
   });
 };
 export const getAllAssistanceSuccess = () => {
-   return useMutation({
+   return useMutation<any, any, any>({
     mutationFn: async ({ page, pageSize }) => {
       const response = await post("/api/admin/assistance-success", {
         page,
@@ -188,7 +207,41 @@ export const useOnlineTransactions = () => {
         );
       }
 
+      console.log("API response:", response);
       return response.data; // This should be your array of transactions
+    },
+  });
+};
+
+export const useUpdateOnlineTransactionStatus = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, any, any>({
+    mutationFn: async ({ id, status, activateUser, usertype }) => {
+      const response = await put(`/api/admin/online-transactions/${id}/update-status`, {
+        status,
+        activateUser,
+        usertype,
+      });
+      if (response?.success) {
+        return response;
+      } else {
+        throw new Error(response?.message || "Failed to update transaction status");
+      }
+    },
+    onSuccess: (response) => {
+      if (response?.success) {
+        toast.success(response?.message || "Transaction updated successfully");
+        queryClient.invalidateQueries({ queryKey: ["online-transactions"] });
+        queryClient.invalidateQueries({ queryKey: ["profiles"] });
+        queryClient.invalidateQueries({ queryKey: ["renewalProfiles"] });
+        queryClient.invalidateQueries({ queryKey: ["allUsers"] });
+      } else {
+        toast.error(response?.message || "Failed to update transaction");
+      }
+    },
+    onError: (err) => {
+      const errorMessage = err?.response?.data?.message || err?.message || "Update failed";
+      toast.error(errorMessage);
     },
   });
 };
@@ -252,7 +305,7 @@ export const usePromoters = () => {
 export const useUpdatePromoterStatus = () => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useMutation<any, any, any>({
     mutationFn: async ({ id, status }) => {
       const response = await put(`/api/admin/promoters/${id}/status`, { status });
       return response;
@@ -267,6 +320,32 @@ export const useUpdatePromoterStatus = () => {
     },
     onError: (error) => {
       toast.error(error?.response?.data?.message || "Error updating status");
+    },
+  });
+};
+
+export const useAddPromoter = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<any, any, any>({
+    mutationFn: async (data) => {
+      const response = await post("/api/admin/add-promoter", data);
+      if (!response?.success) {
+        throw new Error(response?.message || "Failed to add promoter");
+      }
+      return response;
+    },
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success(data.message || "Promoter added successfully");
+        queryClient.invalidateQueries({ queryKey: ["promoters"] });
+      } else {
+        toast.error(data.message || "Failed to add promoter");
+      }
+    },
+    onError: (error) => {
+      const errorMessage = error?.response?.data?.message || error?.message || "Error adding promoter";
+      toast.error(errorMessage);
     },
   });
 };
@@ -316,7 +395,7 @@ export const getAllNews = () => {
 
 export const useAddNews = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<any, any, any>({
     mutationFn: async (formData) => {
       const response = await post("/api/admin/add-news",formData);
       return response;
@@ -336,59 +415,124 @@ export const useAddNews = () => {
   });
 };
 
-// Add these new exports for incomplete payment admin functionality
-export const useAdminIncompletePayments = () => {
-  return useQuery({
-    queryKey: ['admin-incomplete-payments'],
-    queryFn: async ({ page = 1, limit = 10, resolved = null, ticketRaised = null }) => {
-      let url = `/api/admin/incomplete-payments?page=${page}&limit=${limit}`;
-      if (resolved !== null) {
-        url += `&resolved=${resolved}`;
-      }
-      if (ticketRaised !== null) {
-        url += `&ticketRaised=${ticketRaised}`;
-      }
-      const response = await get(url);
-      if (!response.success) {
-        throw new Error(response.message || 'Failed to fetch incomplete payments');
-      }
-      return response;
-    },
-  });
-};
+export interface AdminNotificationItem {
+  _id: string;
+  type: string;
+  category: "users" | "payments" | "verification" | "promoters" | string;
+  title: string;
+  message: string;
+  target_reg_no?: string;
+  target_name?: string;
+  actor_role?: string;
+  actor_id?: string;
+  action_route?: string;
+  metadata?: Record<string, any>;
+  is_read: boolean;
+  read_at?: string;
+  createdAt?: string;
+}
 
-export const useAdminIncompletePayment = (orderId) => {
+export interface AdminNotificationsParams {
+  page?: number;
+  pageSize?: number;
+  category?: string;
+  type?: string;
+  status?: "unread" | "read" | "all";
+  search?: string;
+}
+
+export const useAdminNotifications = (params: AdminNotificationsParams = {}, enabled = true) => {
   return useQuery({
-    queryKey: ['admin-incomplete-payment', orderId],
+    queryKey: ["admin-notifications", params],
     queryFn: async () => {
-      const response = await get(`/api/admin/incomplete-payment/${orderId}`);
-      if (!response.success) {
-        throw new Error(response.message || 'Failed to fetch incomplete payment');
+      const cleanParams: Record<string, any> = {};
+      if (params.page !== undefined) cleanParams.page = params.page;
+      if (params.pageSize !== undefined) cleanParams.pageSize = params.pageSize;
+      if (params.category && params.category !== "all") cleanParams.category = params.category;
+      if (params.type && params.type !== "all") cleanParams.type = params.type;
+      if (params.status && params.status !== "all") cleanParams.status = params.status;
+      if (params.search?.trim()) cleanParams.search = params.search.trim();
+      const response = await get("/api/admin/notifications", cleanParams);
+      if (response?.success) {
+        return response;
       }
-      return response.data;
+      return {
+        success: true,
+        notifications: [],
+        unreadCount: 0,
+        totalRecords: 0,
+        currentPage: params.page ?? 0,
+        pageSize: params.pageSize ?? 20,
+      };
     },
-    enabled: !!orderId,
+    enabled,
   });
 };
 
-export const useResolveIncompletePayment = () => {
+export const useAdminUnreadNotificationCount = (enabled = true) => {
+  return useQuery({
+    queryKey: ["admin-notifications-unread-count"],
+    queryFn: async () => {
+      const response = await get("/api/admin/notifications/unread-count");
+      return Number(response?.unreadCount ?? 0);
+    },
+    enabled,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
+  });
+};
+
+export const useMarkNotificationRead = () => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ orderId, data }) => {
-      const response = await post(`/api/admin/resolve-incomplete-payment/${orderId}`, data);
-      return response;
+  return useMutation<any, any, string>({
+    mutationFn: async (id: string) => {
+      return await put(`/api/admin/notifications/${id}/read`, {});
     },
-    onSuccess: (response) => {
-      if (response?.success) {
-        toast.success(response.message);
-        queryClient.invalidateQueries({ queryKey: ['admin-incomplete-payments'] });
-      } else {
-        toast.error(response?.message);
-      }
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["user-counts"] });
     },
-    onError: (err) => {
-      const errorMessage = err.response?.data?.message;
-      toast.error(errorMessage);
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to mark alert as read");
     },
   });
 };
+
+export const useMarkAllNotificationsRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, any, { category?: string; ids?: string[] } | void>({
+    mutationFn: async (payload) => {
+      return await put("/api/admin/notifications/mark-all-read", payload || {});
+    },
+    onSuccess: (res: any) => {
+      toast.success(res?.message || "Notifications marked as read");
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["user-counts"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to mark all as read");
+    },
+  });
+};
+
+export const useDeleteNotification = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, any, string>({
+    mutationFn: async (id: string) => {
+      return await del(`/api/admin/notifications/${id}`);
+    },
+    onSuccess: () => {
+      toast.success("Alert removed");
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["user-counts"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to remove alert");
+    },
+  });
+};
+
+export * from "./incompletePayments";

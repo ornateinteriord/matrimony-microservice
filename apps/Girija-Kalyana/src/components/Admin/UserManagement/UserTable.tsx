@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { debounce } from "lodash";
+import { useSearchParams } from "react-router-dom";
 import PaginationDataTable from "../../common/PaginationDataTable";
 import {
   TextField,
@@ -10,310 +11,360 @@ import {
   Box,
   Stack,
   InputAdornment,
-  useTheme,
-  useMediaQuery,
+  Paper,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import { getAllUserProfiles, UpgradeUserStatus } from "../../api/Admin";
-import toast from "react-hot-toast";
-import { customStyles, getUserDataColumns, getUserTableColumns } from "../../../utils/DataTableColumnsProvider";
+import { getAllUserProfiles, UpgradeUserStatus, UserResetPassword } from "../../api/Admin";
+import { toast } from "../../../utils/toast";
+import { customStyles, getUserTableColumns } from "../../../utils/DataTableColumnsProvider";
 import { LoadingTextSpinner } from "../../../utils/common";
-import { useGetSearchProfiles } from "../../api/User";
+import { SANGAM_TOKENS } from "../../../theme/theme";
+import UserUpgradeDialog from "../userData/UserUpgradeDialog";
 
-const UserTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  
-  // State management
-  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUserType, setSelectedUserType] = useState("all");
-  const [selectedStatus, setSelectedStatus] = useState("status");
+interface UserTableProps {
+  embedded?: boolean;
+}
 
-  // API calls
-  const { 
-    data, 
-    isPending: isLoading, 
-    isError, 
-    error, 
-    mutate: fetchUsers 
+const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
+  const [searchParams] = useSearchParams();
+  const initialUserType = searchParams.get("userType") || "all";
+  const initialStatus = searchParams.get("status") || "status";
+  const initialSearch = searchParams.get("search") || "";
+
+  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 20 });
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const [selectedUserType, setSelectedUserType] = useState(initialUserType);
+  const [selectedStatus, setSelectedStatus] = useState(initialStatus);
+  const [updatingRegno, setUpdatingRegno] = useState<string | null>(null);
+
+  const [upgradeUserRow, setUpgradeUserRow] = useState<any>(null);
+  const [resetUserRow, setResetUserRow] = useState<any>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const {
+    data,
+    isPending: isLoading,
+    isError,
+    error,
+    mutate: fetchUsers,
   } = getAllUserProfiles();
-  
-  const { 
-    data: searchedResult = [], 
-    isFetching: isSearchLoading, 
-    refetch: searchUser 
-  } = useGetSearchProfiles(searchTerm, true);
 
-  const upgradeUserMutation = UpgradeUserStatus()
+  const upgradeUserMutation = UpgradeUserStatus();
+  const { mutateAsync: resetPassword, isPending: isResetting } = UserResetPassword();
 
-  const users = data?.content || [];
-  const [filteredUsers, setFilteredUsers] = useState(users);
-
-  // Debounced search function
-  const debouncedSearch = useCallback(
-    debounce((searchValue) => {
-      if (searchValue) {
-        searchUser();
-      } else {
-        fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize });
-      }
-    }, 500),
-    [searchUser, fetchUsers, paginationModel]
+  const loadUsers = useCallback(
+    (opts?: { page?: number; pageSize?: number; status?: string; userType?: string; search?: string }) => {
+      fetchUsers({
+        page: opts?.page ?? paginationModel.page,
+        pageSize: opts?.pageSize ?? paginationModel.pageSize,
+        status: opts?.status ?? selectedStatus,
+        userType: opts?.userType ?? selectedUserType,
+        search: opts?.search ?? searchTerm,
+      });
+    },
+    [fetchUsers, paginationModel.page, paginationModel.pageSize, selectedStatus, selectedUserType, searchTerm]
   );
 
-  // Cleanup debounce on unmount
-  useEffect(() => {
-    return () => {
-      debouncedSearch.cancel();
-    };
-  }, [debouncedSearch]);
+  const debouncedFetch = useMemo(
+    () =>
+      debounce((nextSearch: string, nextStatus: string, nextType: string) => {
+        fetchUsers({
+          page: 0,
+          pageSize: paginationModel.pageSize,
+          status: nextStatus,
+          userType: nextType,
+          search: nextSearch,
+        });
+      }, 400),
+    [fetchUsers, paginationModel.pageSize]
+  );
 
-  // Fetch users when pagination changes
   useEffect(() => {
-    if (!searchTerm) {
-      fetchUsers({ page: paginationModel.page, pageSize: paginationModel.pageSize });
-    }
-  }, [paginationModel.page, paginationModel.pageSize, fetchUsers, searchTerm, upgradeUserMutation.isSuccess , upgradeUserMutation.isError]);
+    return () => debouncedFetch.cancel();
+  }, [debouncedFetch]);
 
-  // Handle API errors
   useEffect(() => {
-    if (isError) {
-      toast.error(error.message);
+    const qpSearch = searchParams.get("search");
+    const qpType = searchParams.get("userType");
+    const qpStatus = searchParams.get("status");
+    if (qpSearch !== null) setSearchTerm(qpSearch);
+    if (qpType) setSelectedUserType(qpType);
+    if (qpStatus) setSelectedStatus(qpStatus);
+  }, [searchParams]);
+
+  useEffect(() => {
+    loadUsers();
+  }, [paginationModel.page, paginationModel.pageSize, selectedStatus, selectedUserType, upgradeUserMutation.isSuccess]);
+
+  useEffect(() => {
+    if (isError && error) {
+      toast.error((error as any)?.message || "Failed to load users");
     }
   }, [isError, error]);
 
-  // Filter users based on search and filters
-  useEffect(() => {
-    if (users && users.length > 0) {
-      if (!searchTerm) {
-        filterUsers(searchTerm, selectedUserType, selectedStatus);
-      }
-    } else {
-      setFilteredUsers([]);
-    }
-  }, [users, searchTerm, selectedUserType, selectedStatus]);
-
-  const handleSearch = (value) => {
+  const handleSearch = (value: string) => {
     setSearchTerm(value);
-    debouncedSearch(value);
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+    debouncedFetch(value, selectedStatus, selectedUserType);
   };
 
-  const handleUserTypeChange = (event) => {
-    setSelectedUserType(event.target.value);
-  };
-
-  const formatUserRole = (role) => {
-    if (!role) return '';
+  const formatUserRole = useCallback((role?: string) => {
+    if (!role) return "Free";
     if (role.toLowerCase() === "assistance") return "Assistance";
-    return role.replace('User', '').replace(/^\w/, c => c.toUpperCase());
+    return role.replace("User", "").replace(/^\w/, (c) => c.toUpperCase());
+  }, []);
+
+  const handleToggleStatus = useCallback(
+    async (regno: string, currentStatus: string) => {
+      if (!regno) return;
+      const newStatus = (currentStatus || "").toLowerCase() === "active" ? "inactive" : "active";
+      setUpdatingRegno(regno);
+      try {
+        await upgradeUserMutation.mutateAsync({
+          regno,
+          status: newStatus,
+          isProfileUpdate: newStatus === "active",
+        });
+        loadUsers();
+      } catch (err: any) {
+        toast.error(err?.message || "Failed to update user status");
+      } finally {
+        setUpdatingRegno(null);
+      }
+    },
+    [upgradeUserMutation, loadUsers]
+  );
+
+  const handleOpenResetDialog = useCallback((row: any) => {
+    setResetUserRow(row);
+    setNewPassword("");
+    setConfirmPassword("");
+  }, []);
+
+  const handleConfirmResetPassword = async () => {
+    if (!resetUserRow) return;
+    if (!newPassword || newPassword !== confirmPassword) {
+      toast.error("Passwords must match");
+      return;
+    }
+    try {
+      await resetPassword({
+        regno: resetUserRow.registration_no || resetUserRow.ref_no,
+        password: newPassword,
+      });
+      setResetUserRow(null);
+    } catch {
+      // handled by mutation toast
+    }
   };
 
-  const filterUsers = (search, userType, status) => {
-    let filtered = users.filter(user => {
-      const isAdmin = user?.user_role?.toLowerCase() === "admin";
-      return !isAdmin;
-    });
+  const filteredUsers = useMemo(() => {
+    const raw: any[] = data?.content || [];
+    return raw.filter((user) => (user?.user_role || "").toLowerCase() !== "admin");
+  }, [data]);
 
-    // Apply search filter if not using API search
-    if (!searchTerm && search) {
-      filtered = filtered.filter(user => {
-        const username = user?.username?.toLowerCase() || '';
-        const registration_no = user?.registration_no?.toLowerCase() || '';
-        const searchLower = search.toLowerCase();
-        return username.includes(searchLower) || registration_no.includes(searchLower);
-      });
-    }
-
-    // Apply status filter
-    if (status !== "status") {
-      filtered = filtered.filter(user => {
-        const userStatus = user?.status?.toLowerCase();
-        switch (status.toLowerCase()) {
-          case "active":
-            return userStatus === "active";
-          case "inactive":
-            return userStatus === "inactive";
-          case "pending":
-            return userStatus === "pending";
-          case "expires":
-            return userStatus === "expires";
-          default:
-            return true;
-        }
-      });
-    }
-
-    // Apply user type filter
-    if (userType !== "all") {
-      filtered = filtered.filter(user => {
-        const userRole = user?.user_role?.toLowerCase();
-        switch (userType.toLowerCase()) {
-          case "assistance":
-            return userRole === "assistance";
-          case "premium":
-            return userRole === "premiumuser";
-          case "silver":
-            return userRole === "silveruser";
-          case "free":
-            return userRole === "freeuser";
-          default:
-            return true;
-        }
-      });
-    }
-
-    setFilteredUsers(filtered);
-  };
-
-  const handleUpgrade = useCallback(
-      async (regno, currentStatus) => {
-        try {
-          const newStatus = currentStatus === "active" ? "inactive" : "active";
-          await upgradeUserMutation.mutateAsync(
-            {
-              regno,
-              status: newStatus,
-              isProfileUpdate: newStatus === "active",
-            },
-            {
-              onSuccess: () => {
-                setLocalUsers((prev) =>
-                  Array.isArray(prev)
-                    ? prev.map((user) =>
-                        user?.registration_no === regno
-                          ? { ...user, status: newStatus }
-                          : user
-                      )
-                    : []
-                );
-              },
-              onError: (err) => {
-                toast.error(err?.message || "Failed to update user status");
-              },
-            }
-          );
-        } catch (err) {
-          toast.error(err?.message || "An error occurred");
-        }
-      },
-      [upgradeUserMutation]
-    );
-
-  // Determine which data to display
-  const displayData = searchTerm ? searchedResult : filteredUsers;
-  const isLoadingData = isLoading || isSearchLoading;
-
-   const columns = useMemo(
-      () => getUserDataColumns(upgradeUserMutation, handleUpgrade),
-      [upgradeUserMutation, handleUpgrade]
-    );
+  const columns = useMemo(
+    () =>
+      getUserTableColumns(formatUserRole, {
+        onUpgrade: (row) => setUpgradeUserRow(row),
+        onResetPassword: handleOpenResetDialog,
+        onToggleStatus: handleToggleStatus,
+        updatingRegno,
+      }),
+    [formatUserRole, handleOpenResetDialog, handleToggleStatus, updatingRegno]
+  );
 
   return (
-    <Box sx={{ 
-      padding: { xs: 2, sm: 3, md: 4 },
-      marginTop: { xs: '60px', sm: '60px' },
-      fontFamily: "Outfit, sans-serif",
-      marginLeft: { xs: 0, sm: '20px' },
-      width: '100%',
-      boxSizing: 'border-box'
-    }}>
-      <Typography 
-        variant="h4"
-        fontWeight={600} 
-        color="#34495e" 
-        fontFamily={"Outfit sans-serif"} 
-        marginBottom={3}
-        sx={{ textAlign: isMobile ? 'center' : 'left' }}
+    <Box
+      sx={{
+        p: embedded ? 0 : { xs: 1.5, sm: 2.5 },
+        fontFamily: "'Outfit', sans-serif",
+        width: "100%",
+        boxSizing: "border-box",
+      }}
+    >
+      {!embedded && (
+        <Typography
+          variant="h4"
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: SANGAM_TOKENS.midnightInk,
+            mb: 2.5,
+          }}
+        >
+          All Users
+        </Typography>
+      )}
+
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 1.75, sm: 2 },
+          borderRadius: "14px",
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          backgroundColor: SANGAM_TOKENS.card,
+        }}
       >
-        User Table
-      </Typography>
-      
-      {/* Filter Options */}
-      <Stack 
-        direction={{ xs: "column", md: "row" }} 
-        spacing={2} 
-        mb={2} 
-        justifyContent={'space-between'}
-        alignItems={{ xs: 'stretch', md: 'center' }}
-      >
-        <Box sx={{ width: { xs: '100%', md: 'auto' } }}>
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          spacing={1.5}
+          justifyContent="space-between"
+          alignItems={{ xs: "stretch", md: "center" }}
+        >
           <TextField
-            fullWidth={isMobile}
-            placeholder="Search by username or reference"
-            label="Search"
+            size="small"
+            fullWidth
+            name="member-search"
+            autoComplete="off"
+            placeholder="Search by name, email, or registration no..."
+            label="Search Member"
             variant="outlined"
             value={searchTerm}
             onChange={(e) => handleSearch(e.target.value)}
+            sx={{ maxWidth: { md: 360 } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <FaSearch />
+                  <FaSearch color={SANGAM_TOKENS.inkMuted} />
                 </InputAdornment>
               ),
             }}
-            sx={{ 
-              width: { xs: '100%', sm: '300px' },
-              marginBottom: { xs: 0, md: 0 }
-            }}
           />
-        </Box>
-        
-        <Box sx={{ 
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          width: { xs: '100%', md: 'auto' }
-        }}>
-          <FormControl sx={{ minWidth: { xs: '100%', sm: 200 } }}>
-            <Select 
-              value={selectedStatus} 
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              sx={{ height: '50px' }}
-              fullWidth={isMobile}
-            >
-              <MenuItem value="status">Status</MenuItem>
-              <MenuItem value="active">Active</MenuItem>
-              <MenuItem value="inactive">Inactive</MenuItem>
-              <MenuItem value="pending">Pending</MenuItem>
-              <MenuItem value="expires">Expires</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl sx={{ minWidth: { xs: '100%', sm: 200 } }}>
-            <Select 
-              value={selectedUserType} 
-              onChange={handleUserTypeChange}
-              sx={{ height: '50px' }}
-              fullWidth={isMobile}
-            >
-              <MenuItem value="all">All Users</MenuItem>
-              <MenuItem value="premium">Premium Users</MenuItem>
-              <MenuItem value="silver">Silver Users</MenuItem>
-              <MenuItem value="Assistance">Assistance Users</MenuItem>
-              <MenuItem value="free">Free Users</MenuItem>
-            </Select>
-          </FormControl>
-        </Box>
-      </Stack>
-      
-      {/* DataTable */}
+
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 170 } }}>
+              <Select
+                value={selectedStatus}
+                onChange={(e) => {
+                  setSelectedStatus(e.target.value);
+                  setPaginationModel((prev) => ({ ...prev, page: 0 }));
+                }}
+              >
+                <MenuItem value="status">All Statuses</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+                <MenuItem value="pending">Pending</MenuItem>
+                <MenuItem value="expires">Expired</MenuItem>
+              </Select>
+            </FormControl>
+
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 185 } }}>
+              <Select
+                value={selectedUserType}
+                onChange={(e) => {
+                  setSelectedUserType(e.target.value);
+                  setPaginationModel((prev) => ({ ...prev, page: 0 }));
+                }}
+              >
+                <MenuItem value="all">All Plans</MenuItem>
+                <MenuItem value="premium">Premium Users</MenuItem>
+                <MenuItem value="silver">Silver Users</MenuItem>
+                <MenuItem value="Assistance">Assistance Users</MenuItem>
+                <MenuItem value="free">Free Users</MenuItem>
+              </Select>
+            </FormControl>
+          </Stack>
+        </Stack>
+      </Paper>
+
       <PaginationDataTable
         columns={columns}
-        data={displayData}
+        data={filteredUsers}
         customStyles={customStyles}
-        isLoading={isLoadingData}
-        totalRows={searchTerm ? searchedResult.length : data?.totalRecords || 0}
+        isLoading={isLoading}
+        totalRows={data?.totalRecords || filteredUsers.length}
         paginationModel={paginationModel}
         setPaginationModel={setPaginationModel}
-        rowsPerPageOptions={[6, 10, 15, 20, 50, 1000]}
+        rowsPerPageOptions={[10, 20, 50, 100]}
         noDataComponent={
-          <Typography padding={3} textAlign="center" fontFamily="Outfit">
-            No users found matching your criteria.
+          <Typography padding={3} textAlign="center" sx={{ color: SANGAM_TOKENS.inkMuted }}>
+            No members found matching your filters.
           </Typography>
         }
         progressComponent={<LoadingTextSpinner />}
-        disablePagination={!!searchTerm} // Disable pagination when searching
       />
+
+      <UserUpgradeDialog
+        open={Boolean(upgradeUserRow)}
+        handleClose={() => {
+          setUpgradeUserRow(null);
+          loadUsers();
+        }}
+        defaultUserType={upgradeUserRow?.type_of_user || upgradeUserRow?.user_role}
+        userId={upgradeUserRow?.registration_no}
+        key={`inline-upgrade-${upgradeUserRow?.registration_no || "none"}`}
+      />
+
+      <Dialog
+        open={Boolean(resetUserRow)}
+        onClose={() => setResetUserRow(null)}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: "16px",
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            fontWeight: 700,
+            color: SANGAM_TOKENS.midnightInk,
+          }}
+        >
+          Reset Password — {resetUserRow?.username || resetUserRow?.registration_no}
+        </DialogTitle>
+        <DialogContent>
+          <TextField
+            label="New Password"
+            type="password"
+            fullWidth
+            margin="normal"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            disabled={isResetting}
+          />
+          <TextField
+            label="Confirm Password"
+            type="password"
+            fullWidth
+            margin="normal"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            disabled={isResetting}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button
+            onClick={() => setResetUserRow(null)}
+            disabled={isResetting}
+            variant="outlined"
+            sx={{ borderColor: SANGAM_TOKENS.sandBorder, color: SANGAM_TOKENS.inkPrimary }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmResetPassword}
+            variant="contained"
+            disabled={isResetting || !newPassword || newPassword !== confirmPassword}
+            sx={{
+              backgroundColor: SANGAM_TOKENS.midnightInk,
+              "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+            }}
+          >
+            {isResetting ? "Updating..." : "Update Password"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

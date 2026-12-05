@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Box,
   List,
@@ -6,45 +6,23 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Collapse,
   Drawer,
   Toolbar,
+  Typography,
 } from '@mui/material';
 import {
   Dashboard,
   Person,
   Share,
   Search,
-  ManageSearch,
   ImageSearch,
-  TrendingUp,
-  ArrowDropDown as ArrowDropDownIcon,
-  Pending,
-  CheckCircle,
-  TimerOff,
   Groups,
-  HowToReg,
-  SupportAgent,
-  Autorenew,
-  Send,
-  Inbox,
-  AttachMoney,
-  AccountBalanceWallet,
-  Favorite,
-  GroupAdd,
-  PersonOff,
-  PendingActions,
-  TaskAlt,
-  Event,
-  Settings,
-  Lock,
-  Notifications,
-  Email,
   Logout,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
-import defaultSidebarData, { promoterSidebarConfig } from './data';
+import defaultSidebarData from './data';
 import TokenService from '../../token/tokenService';
+import { SANGAM_TOKENS } from '../../../theme/theme';
 
 interface SidebarProps {
   isMobile?: boolean;
@@ -53,6 +31,8 @@ interface SidebarProps {
   sidebarData?: typeof defaultSidebarData;
   onLogout?: () => void;
 }
+
+const DRAWER_WIDTH = 256;
 
 const Sidebar: React.FC<SidebarProps> = ({
   isMobile = false,
@@ -63,7 +43,6 @@ const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
   const handleLogoutAction = () => {
     if (isMobile && toggleDrawer) {
@@ -79,27 +58,14 @@ const Sidebar: React.FC<SidebarProps> = ({
     navigate('/', { replace: true });
   };
 
-  const handleItemClick = (text: string, hasSubItems = false, path?: string) => {
-    if (text.toLowerCase() === 'logout') {
+  const handleItemClick = (text: string, path?: string) => {
+    const lower = text.toLowerCase();
+    if (lower === 'logout' || lower === 'sign out') {
       handleLogoutAction();
       return;
     }
-    if (hasSubItems) {
-      setOpenSubmenus((prev) => ({
-        ...prev,
-        [text]: !prev[text],
-      }));
-    } else if (path) {
+    if (path) {
       navigate(path);
-      if (isMobile && toggleDrawer) {
-        toggleDrawer();
-      }
-    }
-  };
-
-  const handleSubItemClick = (parentText: string, subItem: { text: string; path?: string }) => {
-    if (subItem.path) {
-      navigate(subItem.path);
       if (isMobile && toggleDrawer) {
         toggleDrawer();
       }
@@ -113,31 +79,8 @@ const Sidebar: React.FC<SidebarProps> = ({
       Person,
       Share,
       Search,
-      ManageSearch,
       ImageSearch,
-      TrendingUp,
-      ArrowDropDown: ArrowDropDownIcon,
-      Pending,
-      CheckCircle,
-      TimerOff,
       Groups,
-      HowToReg,
-      SupportAgent,
-      Autorenew,
-      Send,
-      Inbox,
-      AttachMoney,
-      AccountBalanceWallet,
-      Favorite,
-      GroupAdd,
-      PersonOff,
-      PendingActions,
-      TaskAlt,
-      Event,
-      Settings,
-      Lock,
-      Notifications,
-      Email,
     };
 
     const IconComponent = iconComponents[iconName];
@@ -146,118 +89,101 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   const isPathActive = (path?: string) => {
     if (!path) return false;
-    return location.pathname === path;
+    if (path === '/PromotAdmin') {
+      return location.pathname === '/PromotAdmin' || location.pathname === '/PromotAdmin/';
+    }
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
-
-  const renderSubItems = (subItems: { text: string; path?: string }[], parentText: string) => (
-    <Collapse in={openSubmenus[parentText]} timeout="auto" unmountOnExit>
-      <List component="div" disablePadding>
-        {subItems.map((item, index) => {
-          const active = isPathActive(item.path);
-          return (
-            <ListItem key={index} disablePadding sx={{ my: 0.25 }}>
-              <ListItemButton
-                onClick={() => handleSubItemClick(parentText, item)}
-                sx={{
-                  pl: 4,
-                  py: 0.6,
-                  borderRadius: '4px',
-                  mx: 1,
-                  backgroundColor: active ? 'rgba(212, 175, 55, 0.2)' : 'transparent',
-                  borderLeft: active ? '3px solid #D4AF37' : '3px solid transparent',
-                  color: active ? '#D4AF37' : '#FFFFFF',
-                  '&:hover': {
-                    backgroundColor: 'rgba(212, 175, 55, 0.12)',
-                    color: '#D4AF37',
-                  },
-                }}
-              >
-                <ListItemText
-                  primary={item.text}
-                  sx={{
-                    color: 'inherit',
-                  }}
-                  primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: active ? 700 : 500 }}
-                />
-              </ListItemButton>
-            </ListItem>
-          );
-        })}
-      </List>
-    </Collapse>
-  );
 
   return (
     <Drawer
-      variant={isMobile ? 'temporary' : 'persistent'}
-      open={open}
+      variant={isMobile ? 'temporary' : 'permanent'}
+      open={isMobile ? open : true}
       onClose={toggleDrawer}
+      ModalProps={isMobile ? { keepMounted: true } : undefined}
       sx={{
-        width: 250,
+        width: { xs: 0, md: DRAWER_WIDTH },
         flexShrink: 0,
         '& .MuiDrawer-paper': {
-          width: 250,
+          width: DRAWER_WIDTH,
           boxSizing: 'border-box',
-          background: 'linear-gradient(180deg, #542030 0%, #722F43 100%)',
+          backgroundColor: SANGAM_TOKENS.midnightInk,
           color: '#FFFFFF',
-          borderRight: '1px solid rgba(196, 154, 85, 0.3)',
+          borderRight: '1px solid rgba(212, 175, 55, 0.25)',
         },
       }}
     >
-      <Toolbar />
-      <Box sx={{ overflow: 'auto', py: 1 }}>
-        <List sx={{ mt: '10px' }}>
+      <Toolbar sx={{ minHeight: { xs: 58, md: 64 } }} />
+      <Box
+        sx={{
+          px: 2,
+          py: 1.5,
+          borderBottom: '1px solid rgba(212, 175, 55, 0.18)',
+        }}
+      >
+        <Typography
+          variant="caption"
+          sx={{
+            color: SANGAM_TOKENS.champagneGold,
+            fontWeight: 700,
+            letterSpacing: '0.09em',
+            textTransform: 'uppercase',
+            fontSize: '0.68rem',
+          }}
+        >
+          Partner Console
+        </Typography>
+      </Box>
+      <Box
+        sx={{
+          overflow: 'auto',
+          py: 1.5,
+          pb: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+          flex: 1,
+        }}
+      >
+        <List>
           {sidebarData.menuItems.map((item, index) => {
-            const hasSub = Boolean(item.subItems && item.subItems.length > 0);
             const active = isPathActive(item.path);
-            const isOpen = Boolean(openSubmenus[item.text]);
-
             return (
-              <Box key={index}>
-                <ListItem disablePadding sx={{ my: 0.3 }}>
-                  <ListItemButton
-                    onClick={() => handleItemClick(item.text, hasSub, item.path)}
+              <ListItem key={index} disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton
+                  onClick={() => handleItemClick(item.text, item.path)}
+                  sx={{
+                    minHeight: 46,
+                    cursor: 'pointer',
+                    px: 1.75,
+                    mx: 1.25,
+                    borderRadius: '10px',
+                    backgroundColor: active ? 'rgba(212, 175, 55, 0.16)' : 'transparent',
+                    borderLeft: active
+                      ? `3px solid ${SANGAM_TOKENS.champagneGold}`
+                      : '3px solid transparent',
+                    color: active ? '#FFFFFF' : 'rgba(248, 250, 252, 0.8)',
+                    '&:hover': {
+                      backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                      color: '#FFFFFF',
+                    },
+                  }}
+                >
+                  <ListItemIcon
                     sx={{
-                      cursor: 'pointer',
-                      px: 2,
-                      py: 0.9,
-                      mx: 1,
-                      borderRadius: '6px',
-                      backgroundColor: active ? 'rgba(212, 175, 55, 0.2)' : 'transparent',
-                      borderLeft: active ? '3px solid #D4AF37' : '3px solid transparent',
-                      color: active ? '#D4AF37' : '#FFFFFF',
-                      '&:hover': {
-                        backgroundColor: 'rgba(212, 175, 55, 0.12)',
-                        color: '#D4AF37',
-                      },
+                      minWidth: 38,
+                      color: active ? SANGAM_TOKENS.champagneGold : 'rgba(255, 255, 255, 0.72)',
                     }}
                   >
-                    <ListItemIcon sx={{ minWidth: 35, color: active ? '#D4AF37' : 'rgba(255, 255, 255, 0.85)' }}>
-                      {getIconComponent(item.icon)}
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={item.text}
-                      sx={{ color: 'inherit' }}
-                      primaryTypographyProps={{ fontSize: '0.95rem', fontWeight: active ? 700 : 500 }}
-                    />
-                    {hasSub && (
-                      <ArrowDropDownIcon
-                        sx={{
-                          color: active ? '#D4AF37' : '#FFFFFF',
-                          transform: isOpen ? 'rotate(180deg)' : 'none',
-                          transition: 'transform 0.3s',
-                        }}
-                      />
-                    )}
-                  </ListItemButton>
-                </ListItem>
-
-                {hasSub && item.subItems && (
-                  <Box sx={{ ml: 1 }}>
-                    {renderSubItems(item.subItems, item.text)}
-                  </Box>
-                )}
-              </Box>
+                    {getIconComponent(item.icon)}
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={item.text}
+                    primaryTypographyProps={{
+                      fontFamily: "'Outfit', sans-serif",
+                      fontSize: '0.94rem',
+                      fontWeight: active ? 700 : 500,
+                    }}
+                  />
+                </ListItemButton>
+              </ListItem>
             );
           })}
         </List>

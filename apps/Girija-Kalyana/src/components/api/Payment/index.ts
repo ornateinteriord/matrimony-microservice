@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { post } from "../authHooks";
 
 // Hook for creating payment order

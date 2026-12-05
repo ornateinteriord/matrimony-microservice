@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   Box,
   Stack,
@@ -14,13 +14,13 @@ import {
   Select,
   MenuItem,
 } from "@mui/material";
-import { Add as AddIcon, DeleteOutline as DeleteIcon, Person as PersonIcon } from "@mui/icons-material";
-import toast from "react-hot-toast";
+import { Add as AddIcon, DeleteOutline as DeleteIcon } from "@mui/icons-material";
+import { toast } from "../../../../utils/toast";
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
 
-const FamilyReligious = () => {
+const FamilyReligious = ({ render }: any) => {
   const registerNo = TokenService.getRegistrationNo();
   const [formData, setFormData] = useState<any>({
     religion: '',
@@ -108,11 +108,8 @@ const FamilyReligious = () => {
 
     updateProfile(payload, {
       onSuccess: () => {
-        toast.success("Details updated successfully");
+        render?.();
       },
-      onError: () => {
-        toast.error("Failed to update details");
-      }
     });
   };
 
@@ -181,12 +178,12 @@ const FamilyReligious = () => {
               startIcon={<AddIcon />}
               onClick={handleAddParent}
               sx={{
-                borderColor: "#700F2B",
-                color: "#700F2B",
+                borderColor: "#881337",
+                color: "#881337",
                 textTransform: "none",
                 fontWeight: 600,
-                borderRadius: "4px",
-                "&:hover": { borderColor: "#590a21", backgroundColor: "rgba(112, 15, 43, 0.04)" }
+                borderRadius: "10px",
+                "&:hover": { borderColor: "#9F1239", backgroundColor: "#FFFDF9" }
               }}
             >
               Add Parent / Guardian
@@ -210,9 +207,9 @@ const FamilyReligious = () => {
                 }}
               >
                 <FormControl size="small" sx={{ minWidth: 160 }}>
-                  <InputLabel id={`relation-label-${pIdx}`}>Relation</InputLabel>
+                  <InputLabel id={`relation-label-ss-${pIdx}`}>Relation</InputLabel>
                   <Select
-                    labelId={`relation-label-${pIdx}`}
+                    labelId={`relation-label-ss-${pIdx}`}
                     label="Relation"
                     value={p.relation}
                     onChange={(e) => handleParentChange(pIdx, "relation", e.target.value)}
@@ -306,15 +303,15 @@ const FamilyReligious = () => {
           disabled={isUpdating}
           fullWidth={true}
           sx={{ 
-            color: "#475569",
-            borderColor: "#cbd5e1",
+            color: "#1A1625",
+            borderColor: "#EAE2D6",
             maxWidth: { xs: '160px', sm: 180 },
             textTransform: 'none',
             fontWeight: 600,
-            borderRadius: "4px",
+            borderRadius: "10px",
             "&:hover": {
-              backgroundColor: "#f8fafc",
-              borderColor: "#94a3b8"
+              backgroundColor: "#FFFDF9",
+              borderColor: "#881337"
             }
           }}
         >
@@ -329,11 +326,11 @@ const FamilyReligious = () => {
             maxWidth: { xs: '160px', sm: 200 },
             textTransform: 'none', 
             fontWeight: 600,
-            borderRadius: "4px",
-            backgroundColor: "#700F2B",
+            borderRadius: "10px",
+            backgroundColor: "#881337",
             color: "#fff",
             "&:hover": {
-              backgroundColor: "#590a21"
+              backgroundColor: "#9F1239"
             } 
           }}
           startIcon={isUpdating ? <CircularProgress size={20} color="inherit" /> : null}

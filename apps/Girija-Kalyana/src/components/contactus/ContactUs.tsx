@@ -4,8 +4,7 @@ import Navbar from "../navbar/Navbar";
 import Footer from "../footer/Footer";
 import SEOHead from "../common/SEOHead";
 import { FaMapMarkerAlt, FaEnvelope, FaPhoneAlt } from "react-icons/fa";
-import { toast } from "react-toastify";
-import OrnamentalDivider from "../UI/OrnamentalDivider";
+import { toast } from "../../utils/toast";
 
 const ContactUs = () => {
   const [consentChecked, setConsentChecked] = useState(false);
@@ -33,21 +32,23 @@ const ContactUs = () => {
       <Navbar />
 
       <div className="contact-container">
+        {/* Header Section */}
         <div className="contact-header">
-          <h1>Contact Us — Get In Touch</h1>
-          <OrnamentalDivider width={200} />
+          <h1>Contact Us - Get In Touch</h1>
           <p>
-            We&apos;re here to assist your family. Reach out with any questions, profile verification requests, or membership inquiries.
+            We're here to assist you! Feel free to reach out to us with any
+            questions, concerns, or sacred matchmaking inquiries.
           </p>
         </div>
 
         <div className="contact-content-wrapper">
           <div className="contact-columns">
+            {/* Right Column - Contact Details + Map */}
             <div className="contact-details-column">
               <div className="contact-details">
                 <div className="contact-card">
                   <div className="icon-wrapper">
-                    <FaMapMarkerAlt />
+                    <FaMapMarkerAlt className="icon" />
                   </div>
                   <div className="card-content">
                     <h3>Our Office</h3>
@@ -57,7 +58,7 @@ const ContactUs = () => {
 
                 <div className="contact-card">
                   <div className="icon-wrapper">
-                    <FaEnvelope />
+                    <FaEnvelope className="icon" />
                   </div>
                   <div className="card-content">
                     <h3>Email Us</h3>
@@ -67,7 +68,7 @@ const ContactUs = () => {
 
                 <div className="contact-card">
                   <div className="icon-wrapper">
-                    <FaPhoneAlt />
+                    <FaPhoneAlt className="icon" />
                   </div>
                   <div className="card-content">
                     <h3>Call Us</h3>
@@ -76,13 +77,14 @@ const ContactUs = () => {
                 </div>
               </div>
 
+              {/* Map Embed */}
               <div className="map-container">
                 <iframe
                   title="Office Location"
                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3887.8962451381395!2d77.53483931482202!3d12.978474990851412!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae3ddb4a037b3f%3A0x6b77d6f5f3e0980!2sVijaynagar%2C%20Bengaluru%2C%20Karnataka!5e0!3m2!1sen!2sin!4v1620000000000!5m2!1sen!2sin"
                   width="100%"
                   height="250"
-                  style={{ border: 0, display: "block" }}
+                  style={{ border: 0 }}
                   allowFullScreen={false}
                   loading="lazy"
                 ></iframe>
@@ -115,22 +117,23 @@ const ContactUs = () => {
                   <textarea id="message" placeholder="Type your message here..." rows={5} required></textarea>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", margin: "14px 0" }}>
+                {/* Mandatory Consent Checkbox */}
+                <div className="form-group consent-group" style={{ display: "flex", alignItems: "flex-start", gap: "10px", margin: "16px 0" }}>
                   <input
                     type="checkbox"
                     id="contactConsent"
                     required
                     checked={consentChecked}
                     onChange={(e) => setConsentChecked(e.target.checked)}
-                    style={{ marginTop: "3px", width: "18px", height: "18px", accentColor: "#722F43" }}
+                    style={{ marginTop: "4px", width: "18px", height: "18px", accentColor: "#881337" }}
                   />
-                  <label htmlFor="contactConsent" style={{ fontSize: "0.85rem", color: "#77716E", lineHeight: 1.45 }}>
+                  <label htmlFor="contactConsent" style={{ fontSize: "0.85rem", color: "#4b5563", lineHeight: 1.4 }}>
                     I consent to Girija Kalyana collecting and processing my contact details in accordance with the{" "}
-                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: "#722F43", textDecoration: "underline" }}>
+                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: "#881337", textDecoration: "underline" }}>
                       Privacy Policy (DPDP Act 2023)
                     </a>{" "}
                     and{" "}
-                    <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#722F43", textDecoration: "underline" }}>
+                    <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#881337", textDecoration: "underline" }}>
                       Terms and Conditions
                     </a>.
                   </label>
@@ -139,24 +142,22 @@ const ContactUs = () => {
                 <div className="button-group">
                   <button
                     type="submit"
+                    className="subbtn"
                     disabled={!consentChecked}
                     style={{
                       opacity: consentChecked ? 1 : 0.6,
                       cursor: consentChecked ? "pointer" : "not-allowed",
-                      backgroundColor: "#722F43",
-                      color: "#FFFFFF",
+                      backgroundColor: "#881337",
+                      color: "#fff",
                     }}
                   >
                     Send Message
                   </button>
                   <button
                     type="reset"
+                    className="clear-btn"
                     onClick={() => setConsentChecked(false)}
-                    style={{
-                      backgroundColor: "transparent",
-                      color: "#722F43",
-                      border: "1px solid #722F43",
-                    }}
+                    style={{ backgroundColor: "transparent", color: "#881337", border: "1px solid #881337" }}
                   >
                     Clear Form
                   </button>

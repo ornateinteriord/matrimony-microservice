@@ -1,59 +1,92 @@
-@import "./styles/tokens.css";
+:root {
+  --ss-bg-parchment: #FFFDF9;
+  --ss-surface-card: #FFFFFF;
+  --ss-border-sand: #EAE2D6;
+  --ss-sand-soft: #F7F1E8;
+  --ss-ink-primary: #1A1625;
+  --ss-ink-muted: #5E576B;
+  --ss-navy: #881337;
+  --ss-navy-light: #9F1239;
+  --ss-gold: #D4AF37;
+  --ss-gold-soft: #FDF3DC;
+  --ss-sindoor: #991B1B;
+  --ss-sindoor-tint: #FBE9ED;
+  --ss-jade: #0F6B4A;
+  --ss-jade-tint: #E6F5EF;
+  --ss-stone: #655E6F;
+  --ss-sat: env(safe-area-inset-top, 0px);
+  --ss-sab: env(safe-area-inset-bottom, 0px);
+  --ss-sal: env(safe-area-inset-left, 0px);
+  --ss-sar: env(safe-area-inset-right, 0px);
+}
 
-/* === Base Reset === */
 *,
 *::before,
 *::after {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-html,
-body,
-#root {
-  width: 100%;
-  min-height: 100%;
+html {
+  scroll-behavior: smooth;
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
+}
+
+body {
   margin: 0;
   padding: 0;
-  background-color: var(--gk-ivory);
-  color: var(--gk-charcoal);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  width: 100%;
+  min-height: 100dvh;
+  background-color: var(--ss-bg-parchment);
+  color: var(--ss-ink-primary);
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3, .gk-serif {
-  font-family: var(--font-heading);
+.ss-display-font {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-a {
-  color: inherit;
+.ss-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-/* === Scrollbar Subtle Styling === */
+.ss-swipe-deck-surface {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior-y: contain;
+}
+
+.ss-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.ss-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  display: none;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--gk-ivory);
+button:not([class]) {
+  cursor: pointer;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(114, 47, 67, 0.28);
-  border-radius: 999px;
-}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(114, 47, 67, 0.45);
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
-
-/* Keep MUI & DataTable pagination on a single horizontal line across mobile breakpoints */
-.MuiPagination-ul {
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-}
-

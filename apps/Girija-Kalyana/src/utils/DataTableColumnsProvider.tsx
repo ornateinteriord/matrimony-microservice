@@ -1,27 +1,30 @@
 import React from "react";
-import { Button, Chip, Typography, Tooltip, Box } from "@mui/material";
+import { Button, Typography, Chip, Tooltip, Box } from "@mui/material";
 import { getRelativeTime } from "./common/date";
 import { ViewImagesComponent } from "../components/Admin/imageVarify/ImageVerificationdata";
+import { SANGAM_TOKENS } from "../theme/theme";
 
 
 export const customStyles = {
   headCells: {
     style: {
-      fontFamily: "Outfit sans-serif",
-      fontSize: "14px",
-      fontWeight: "600",
-      color: "#1e293b",
-      backgroundColor: "#f8fafc",
+      fontFamily: "'Outfit', sans-serif",
+      fontSize: "12.5px",
+      fontWeight: "700",
+      textTransform: "uppercase" as const,
+      letterSpacing: "0.05em",
+      color: SANGAM_TOKENS.midnightInk,
+      backgroundColor: SANGAM_TOKENS.sandSoft,
       paddingLeft: "16px",
       paddingRight: "16px",
-      borderBottom: "1px solid #e2e8f0",
+      borderBottom: `1px solid ${SANGAM_TOKENS.sandBorder}`,
     },
   },
   cells: {
     style: {
-      fontFamily: "Outfit sans-serif",
-      fontSize: "14px",
-      color: "#334155",
+      fontFamily: "'Outfit', sans-serif",
+      fontSize: "13.5px",
+      color: SANGAM_TOKENS.inkPrimary,
       paddingLeft: "16px",
       paddingRight: "16px",
     },
@@ -29,9 +32,18 @@ export const customStyles = {
   rows: {
     style: {
       minHeight: "56px",
+      borderBottomColor: SANGAM_TOKENS.sandBorder,
       "&:hover": {
-        backgroundColor: "#f8fafc",
+        backgroundColor: SANGAM_TOKENS.parchment,
       },
+    },
+  },
+  pagination: {
+    style: {
+      fontFamily: "'Outfit', sans-serif",
+      color: SANGAM_TOKENS.inkMuted,
+      borderTop: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+      backgroundColor: SANGAM_TOKENS.card,
     },
   },
 };
@@ -72,7 +84,17 @@ export const getPromoterTableColumns = (handleDetailsClick) => [
         }}
         variant="contained"
         size="small"
-        sx={{ textTransform: 'capitalize' }}
+        sx={{
+          textTransform: 'none',
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          fontSize: '0.76rem',
+          fontWeight: 600,
+          borderRadius: '6px',
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          '&:hover': { backgroundColor: SANGAM_TOKENS.midnightLight },
+        }}
       >
         Details
       </Button>
@@ -83,6 +105,12 @@ export const getPromoterUserListTable = () => [
   {
     name: "Registration No",
     selector: row => row.registration_no,
+    sortable: true,
+    width: '10%'
+  },
+  {
+    name: "Promoter ID",
+    selector: row => row.refered_by || "-",
     sortable: true,
     width: '10%'
   },
@@ -113,7 +141,7 @@ export const getPromoterUserListTable = () => [
   {
     name: "Status",
     cell: row => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -125,6 +153,11 @@ export const getPendingandSuccessUserDataColumns = () => [
   {
     name: "Registration No",
     selector: (row) => row.id,
+    sortable: true,
+  },
+  {
+    name: "Promoter ID",
+    selector: (row) => row.refered_by || "-",
     sortable: true,
   },
   {
@@ -252,12 +285,12 @@ export const getImageVerificationColumns = (upgradeUserMutation, handleStatusUpd
           size="small"
           variant="outlined"
           sx={{
-            fontWeight: 500,
+            fontWeight: 600,
             fontSize: "12px",
-            fontFamily: "Outfit sans-serif",
-            borderColor: isPremium ? "#8b5cf6" : isSilver ? "#0284c7" : "#cbd5e1",
-            color: isPremium ? "#7c3aed" : isSilver ? "#0369a1" : "#475569",
-            backgroundColor: isPremium ? "#f5f3ff" : isSilver ? "#f0f9ff" : "#f8fafc",
+            fontFamily: "'Outfit', sans-serif",
+            borderColor: isPremium ? SANGAM_TOKENS.champagneGold : isSilver ? SANGAM_TOKENS.midnightInk : SANGAM_TOKENS.sandBorder,
+            color: isPremium ? SANGAM_TOKENS.champagneText : isSilver ? SANGAM_TOKENS.midnightInk : SANGAM_TOKENS.inkMuted,
+            backgroundColor: isPremium ? SANGAM_TOKENS.champagneSoft : isSilver ? SANGAM_TOKENS.sandSoft : SANGAM_TOKENS.parchment,
           }}
         />
       );
@@ -439,14 +472,17 @@ export const getRenewalsColumns = (handleRenew) => [
         onClick={() => handleRenew(row)}
         disabled={!row.can_renew || !row.renewal_eligible}
         sx={{
-          backgroundColor: "#0e870eff",
-          minWidth: '80px',
+          backgroundColor: SANGAM_TOKENS.tulsiJade,
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          borderRadius: '6px',
           textTransform: 'none',
-          fontWeight: 'bold',
-          boxShadow: 1,
+          fontSize: '0.76rem',
+          fontWeight: 600,
+          boxShadow: 'none',
           '&:hover': {
-            boxShadow: 2,
-            backgroundColor: "#006400"
+            backgroundColor: '#0b543a'
           }
         }}
       >
@@ -455,6 +491,7 @@ export const getRenewalsColumns = (handleRenew) => [
     ),
   },
 ];
+
 
 export const getResetPasswordColumns = (handleOpenDialog) => [
   {
@@ -479,7 +516,7 @@ export const getResetPasswordColumns = (handleOpenDialog) => [
   {
     name: "Status",
     cell: (row) => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -487,13 +524,21 @@ export const getResetPasswordColumns = (handleOpenDialog) => [
   },
   {
     name: "Actions",
+    minWidth: "150px",
     cell: (row) => (
       <Button
         variant="contained"
-        color="primary"
+        size="small"
         sx={{
-          textTransform: "capitalize",
-          background: "#34495e",
+          textTransform: "none",
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          fontSize: "0.76rem",
+          fontWeight: 600,
+          borderRadius: "6px",
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
         }}
         onClick={() => handleOpenDialog(row)}
       >
@@ -504,7 +549,7 @@ export const getResetPasswordColumns = (handleOpenDialog) => [
 ];
 
 
-export const getPromotersUserDataColumns = (handleAction) => [
+export const getPromotersUserDataColumns = (handleAction?: any) => [
   {
     name: "Promoter Name",
     selector: (row) => row.name,
@@ -538,7 +583,8 @@ export const getPromotersUserDataColumns = (handleAction) => [
         color="primary"
         sx={{
           textTransform: "capitalize",
-          background: "#34495e",
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
         }}
         onClick={() => handleAction(row)}
       >
@@ -571,13 +617,13 @@ export const getPromotersDataColumns = (handleStatusChange) => [
   },
   {
     name: "Membership",
-    selector: (row) => row.membership_type || "-",
+    selector: (row) => (row.membership_type === "Premium" ? "Promoter" : (row.membership_type || "Promoter")),
     sortable: true,
   },
   {
     name: "Status",
     cell: (row) => (
-      <Typography color={row.status === "active" ? "green" : row.status === "inactive" ? "red" : "orange"}>
+      <Typography color={row.status === "active" ? "success" : row.status === "inactive" ? "error" : "warning"}>
         {row.status === "active" ? "Active" : row.status === "inactive" ? "Inactive" : "Pending"}
       </Typography>
     ),
@@ -585,79 +631,276 @@ export const getPromotersDataColumns = (handleStatusChange) => [
   },
   {
     name: "Change Status",
-    cell: (row) => (
-      <Button
-        variant="outlined"
-        color={row.status === "active" ? "error" : "success"}
-        onClick={() => handleStatusChange(row)}
-      >
-        {row.status === "active" ? "Inactive" : "Active"}
-      </Button>
-    ),
+    minWidth: "130px",
+    cell: (row) => {
+      const active = row.status === "active";
+      return (
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => handleStatusChange(row)}
+          sx={{
+            textTransform: "none",
+            height: 30,
+            minHeight: 30,
+            px: 1.5,
+            fontSize: "0.76rem",
+            fontWeight: 600,
+            borderRadius: "6px",
+            backgroundColor: active ? SANGAM_TOKENS.sindoorTint : SANGAM_TOKENS.tulsiTint,
+            color: active ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+            borderColor: active ? "#EAB4BF" : "#B7E1D1",
+            "&:hover": {
+              backgroundColor: active ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+              color: "#FFFFFF",
+              borderColor: active ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+            },
+          }}
+        >
+          {active ? "Deactivate" : "Activate"}
+        </Button>
+      );
+    },
   },
 ];
 
-export const getUserTableColumns = (formatUserRole) => [
-  {
-    name: "Sl.No",
-    selector: (row, index) => index + 1,
-    sortable: true,
-    width: "80px"
-  },
-  {
-    name: "Username",
-    selector: row => row?.username || row?.email_id,
-    sortable: true,
-  },
-  {
-    name: "Reference No",
-    selector: row => row.registration_no,
-    sortable: true,
-  },
-  {
-    name: "Membership",
-    cell: row => {
-      const role = row?.user_role || row?.type_of_user;
-      return (
-        <Typography
-          sx={{
-            color: role === 'PremiumUser' ? '#FFD700' :
-              role === 'SilverUser' ? '#C0C0C0' :
-                role === 'FreeUser' ? '#4CAF50' :
-                  role === 'Assistance' ? '#3498db' : '#333',
-          }}
-        >
-          {formatUserRole(role)}
-        </Typography>
-      )
+export interface UserTableInlineActions {
+  onUpgrade?: (row: any) => void;
+  onResetPassword?: (row: any) => void;
+  onToggleStatus?: (regno: string, status: string) => void;
+  updatingRegno?: string | null;
+}
+
+export const getUserTableColumns = (
+  formatUserRole: (role?: string) => string,
+  inlineActions?: UserTableInlineActions
+) => {
+  const cols: any[] = [
+    {
+      name: "#",
+      selector: (row: any, index: number) => index + 1,
+      sortable: true,
+      width: "60px",
     },
-    sortable: true,
-  },
-  {
-    name: "Status",
-    cell: row => (
-      <Typography
-        sx={{
-          color: row.status === 'active' ? '#4CAF50' : '#F44336'
-        }}
-      >
-        {row.status?.charAt(0).toUpperCase() + row.status?.slice(1)}
-      </Typography>
-    ),
-    sortable: true,
-  },
-  {
-    name: "Last Login",
-    selector: row => row.last_loggedin ? getRelativeTime(row.last_loggedin) : 'Never',
-    sortable: true,
-  },
-];
+    {
+      name: "Username",
+      selector: (row: any) => row?.username || row?.email_id,
+      sortable: true,
+      minWidth: "185px",
+    },
+    {
+      name: "Reference No",
+      selector: (row: any) => row.registration_no,
+      sortable: true,
+      minWidth: "140px",
+    },
+    {
+      name: "Promoter ID",
+      selector: (row: any) => row.refered_by || "-",
+      sortable: true,
+      minWidth: "115px",
+    },
+    {
+      name: "Membership",
+      cell: (row: any) => {
+        const role = row?.user_role || row?.type_of_user;
+        const isPremium = role === "PremiumUser";
+        const isSilver = role === "SilverUser";
+        const isFree = role === "FreeUser";
+        return (
+          <Chip
+            size="small"
+            label={formatUserRole(role)}
+            sx={{
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              backgroundColor: isPremium
+                ? SANGAM_TOKENS.champagneSoft
+                : isSilver
+                  ? SANGAM_TOKENS.sandSoft
+                  : isFree
+                    ? SANGAM_TOKENS.tulsiTint
+                    : SANGAM_TOKENS.parchment,
+              color: isPremium
+                ? SANGAM_TOKENS.champagneText
+                : isSilver
+                  ? SANGAM_TOKENS.midnightInk
+                  : isFree
+                    ? SANGAM_TOKENS.tulsiJade
+                    : SANGAM_TOKENS.inkMuted,
+              border: `1px solid ${isPremium ? SANGAM_TOKENS.champagneGold : SANGAM_TOKENS.sandBorder}`,
+            }}
+          />
+        );
+      },
+      sortable: true,
+      minWidth: "130px",
+    },
+    {
+      name: "Status",
+      cell: (row: any) => {
+        const active = (row.status || "").toLowerCase() === "active";
+        return (
+          <Chip
+            size="small"
+            label={row.status ? row.status.charAt(0).toUpperCase() + row.status.slice(1) : "Pending"}
+            sx={{
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              backgroundColor: active ? SANGAM_TOKENS.tulsiTint : SANGAM_TOKENS.sindoorTint,
+              color: active ? SANGAM_TOKENS.tulsiJade : SANGAM_TOKENS.sindoorRose,
+            }}
+          />
+        );
+      },
+      sortable: true,
+      minWidth: "110px",
+    },
+    {
+      name: "Last Login",
+      selector: (row: any) => (row.last_loggedin ? getRelativeTime(row.last_loggedin) : "Never"),
+      sortable: true,
+      minWidth: "120px",
+    },
+  ];
+
+  if (inlineActions) {
+    cols.push({
+      name: "Actions",
+      minWidth: "265px",
+      grow: 1.5,
+      ignoreRowClick: true,
+      allowOverflow: true,
+      cell: (row: any) => {
+        const regno = row.registration_no || row.ref_no;
+        const isActive = (row.status || "").toLowerCase() === "active";
+        const isBusy = inlineActions.updatingRegno === regno;
+        return (
+          <Box
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              flexWrap: { xs: "wrap", lg: "nowrap" },
+              gap: "6px",
+              py: 0.75,
+            }}
+          >
+            {inlineActions.onUpgrade && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => inlineActions.onUpgrade?.(row)}
+                sx={{
+                  height: 30,
+                  minHeight: 30,
+                  minWidth: "auto",
+                  px: 1.25,
+                  py: 0,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  borderColor: SANGAM_TOKENS.champagneGold,
+                  backgroundColor: SANGAM_TOKENS.champagneSoft,
+                  color: SANGAM_TOKENS.champagneText,
+                  "&:hover": {
+                    backgroundColor: SANGAM_TOKENS.champagneGold,
+                    color: SANGAM_TOKENS.midnightInk,
+                    borderColor: SANGAM_TOKENS.champagneGold,
+                  },
+                }}
+              >
+                Upgrade
+              </Button>
+            )}
+            {inlineActions.onResetPassword && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => inlineActions.onResetPassword?.(row)}
+                sx={{
+                  height: 30,
+                  minHeight: 30,
+                  minWidth: "auto",
+                  px: 1.25,
+                  py: 0,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  borderColor: "#D6CEC2",
+                  backgroundColor: "#FFFFFF",
+                  color: SANGAM_TOKENS.midnightInk,
+                  "&:hover": {
+                    backgroundColor: SANGAM_TOKENS.sandSoft,
+                    borderColor: SANGAM_TOKENS.midnightInk,
+                  },
+                }}
+              >
+                Reset PW
+              </Button>
+            )}
+            {inlineActions.onToggleStatus && (
+              <Button
+                size="small"
+                variant="outlined"
+                disabled={isBusy}
+                onClick={() => inlineActions.onToggleStatus?.(regno, row.status)}
+                sx={{
+                  height: 30,
+                  minHeight: 30,
+                  minWidth: "auto",
+                  px: 1.25,
+                  py: 0,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  borderColor: isActive ? "#EAB4BF" : "#B7E1D1",
+                  backgroundColor: isActive ? SANGAM_TOKENS.sindoorTint : SANGAM_TOKENS.tulsiTint,
+                  color: isActive ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+                  "&:hover": {
+                    backgroundColor: isActive ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+                    color: "#FFFFFF",
+                    borderColor: isActive ? SANGAM_TOKENS.sindoorRose : SANGAM_TOKENS.tulsiJade,
+                  },
+                }}
+              >
+                {isBusy ? "..." : isActive ? "Deactivate" : "Activate"}
+              </Button>
+            )}
+          </Box>
+        );
+      },
+    });
+  }
+
+  return cols;
+};
 
 export const getPromotersEarningsColumns = (handleDetailsClick) => [
   {
     name: "Promoter Code",
-    selector: (row) => row.referal_by || "N/A",
+    selector: (row) => row.referal_by || "-",
     sortable: true,
+  },
+  {
+    name: "Promoter Name",
+    selector: (row) => row.promoter_name || "-",
+    sortable: true,
+  },
+  {
+    name: "Contact Info",
+    selector: (row) => row.mobile && row.email ? `${row.mobile} / ${row.email}` : (row.mobile || row.email || "-"),
+    sortable: false,
+  },
+  {
+    name: "Bank Account",
+    selector: (row) => row.account_number ? `A/c: ${row.account_number}${row.bank_ifsc ? ` (${row.bank_ifsc})` : ""}` : "-",
+    sortable: false,
   },
   {
     name: "Total Earnings",
@@ -674,7 +917,7 @@ export const getPromotersEarningsColumns = (handleDetailsClick) => [
     selector: (row) => row.status,
     sortable: true,
     cell: (row) => (
-      <span style={{ color: row.status === "pending" ? "red" : "green" }}>
+      <span style={{ color: row.status === "pending" ? "#d32f2f" : "#2e7d32", fontWeight: 600 }}>
         {row.status}
       </span>
     ),
@@ -696,38 +939,38 @@ export const getPromotersEarningsColumns = (handleDetailsClick) => [
 ];
 export const getTransactionDetailsDialogColumns = () => [
   {
-    name: "Ref No",
-    selector: (row) => row.ref_no || "N/A",
+    name: "Referred User Reg No",
+    selector: (row) => row.ref_no || "-",
     sortable: true,
   },
   {
-    name: "Email",
-    selector: (row) => row.emailid || "N/A",
+    name: "Referred User Email",
+    selector: (row) => row.user_email || row.emailid || "-",
     sortable: true,
   },
   {
-    name: "Mobile",
-    selector: (row) => row.mobile || "N/A",
+    name: "Referred User Mobile",
+    selector: (row) => row.user_mobile || row.mobile || "-",
     sortable: true,
   },
   {
-    name: "Amount",
+    name: "Promoter Earning",
     selector: (row) => `₹${row.amount_earned || 0}`,
     sortable: true,
   },
   {
     name: "Transaction No",
-    selector: (row) => row.transaction_no || "N/A",
+    selector: (row) => row.transaction_no || "-",
     sortable: true,
   },
   {
-    name: "Transaction Date",
-    selector: (row) => row.transaction_date || "N/A",
+    name: "Date",
+    selector: (row) => row.transaction_date || row.date || "-",
     sortable: true,
   },
   {
-    name: "User Type",
-    selector: (row) => row.usertype || "N/A",
+    name: "Plan Type",
+    selector: (row) => row.usertype || "-",
     sortable: true,
   },
 ];
@@ -762,7 +1005,7 @@ export const getPromotersTransactionsColumns = () => [
     name: "Status",
     selector: (row) => row.status,
     cell: (row) => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -770,10 +1013,15 @@ export const getPromotersTransactionsColumns = () => [
   },
 ];
 
-export const getUserUpgradeColumns = (handleUpgrade) => [
+export const getUserUpgradeColumns = (handleUpgrade?: any, setUpgradeDialogOpen?: any) => [
   {
     name: "Registration No",
     selector: row => row.registration_no,
+    sortable: true,
+  },
+  {
+    name: "Promoter ID",
+    selector: row => row.refered_by || "-",
     sortable: true,
   },
   {
@@ -794,7 +1042,7 @@ export const getUserUpgradeColumns = (handleUpgrade) => [
   {
     name: "Status",
     cell: row => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -807,6 +1055,17 @@ export const getUserUpgradeColumns = (handleUpgrade) => [
         variant="contained"
         size="small"
         onClick={() => handleUpgrade(row)}
+        sx={{
+          height: 30,
+          minHeight: 30,
+          px: 1.5,
+          borderRadius: "6px",
+          fontSize: "0.76rem",
+          fontWeight: 600,
+          textTransform: "none",
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
+        }}
       >
         Upgrade
       </Button>
@@ -817,6 +1076,11 @@ export const getUserDataColumns = (upgradeUserMutation, handleUpgrade) => [
   {
     name: "Registration No",
     selector: row => row.registration_no,
+    sortable: true,
+  },
+  {
+    name: "Promoter ID",
+    selector: row => row.refered_by || "-",
     sortable: true,
   },
   {
@@ -842,7 +1106,7 @@ export const getUserDataColumns = (upgradeUserMutation, handleUpgrade) => [
   {
     name: "Status",
     cell: row => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -942,7 +1206,7 @@ export const getAssistanceSuccessColumns = () => [
 ];
 
 
-export const getOnlineTransactionColumns = (showActive) => [
+export const getOnlineTransactionColumns = (onUpdateClick) => [
   {
     name: "Date",
     selector: (row) => new Date(row.date).toLocaleDateString(),
@@ -976,11 +1240,28 @@ export const getOnlineTransactionColumns = (showActive) => [
   {
     name: "Status",
     cell: (row) => (
-      <Typography color={row.status === "TXN_SUCCESS" ? "success.main" : "warning.main"}>
+      <Typography color={row.status === "TXN_SUCCESS" || row.status === "success" ? "#4caf50" : "#ff9800"} fontWeight={600}>
         {row.status}
       </Typography>
     ),
     sortable: true,
+  },
+  {
+    name: "Actions",
+    cell: (row) => (
+      <Button
+        variant="contained"
+        size="small"
+        color="primary"
+        onClick={() => onUpdateClick && onUpdateClick(row)}
+        sx={{ textTransform: "none", fontSize: "0.85rem", backgroundColor: SANGAM_TOKENS.midnightInk, borderRadius: "8px", "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight } }}
+      >
+        Update
+      </Button>
+    ),
+    ignoreRowClick: true,
+    allowOverflow: true,
+    button: true,
   },
 ];
 
@@ -1019,7 +1300,7 @@ export const getAssistanceOnlineTransactionDataColumns = () => [
   {
     name: "Status",
     cell: (row) => (
-      <Typography color={row.status === "TXN_SUCCESS" ? "green" : "red"}>
+      <Typography color={row.status === "TXN_SUCCESS" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -1086,7 +1367,7 @@ export const getUserReportsColumns = () => [
   {
     name: "Status",
     cell: (row) => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),
@@ -1120,7 +1401,7 @@ export const getRenewalsReportColumns = () => [
     cell: (row, index) => (
       <Typography
         variant="body2"
-        color={index % 2 === 0 ? "success.main" : "error.main"}
+        color={index % 2 === 0 ? "#4caf50" : "#f44336"}
       >
         {index % 2 === 0 ? "Active" : "Expires"}
       </Typography>
@@ -1164,7 +1445,7 @@ export const getReceiptsReportColumns = () => [
     name: "Status",
     cell: (row) => (
       <Typography
-        color={row.id % 2 === 0 ? "success.main" : "error.main"}
+        color={row.id % 2 === 0 ? "#4caf50" : "#f44336"}
         sx={{ fontFamily: "Outfit sans-serif", fontSize: "17px" }}
       >
         {row.id % 2 === 0 ? "Success" : "Pending"}
@@ -1203,7 +1484,7 @@ export const getNotificationDataColumns = () => [
   {
     name: "Status",
     cell: (row) => (
-      <Typography color={row.status === "active" ? "green" : "red"}>
+      <Typography color={row.status === "active" ? "success" : "error"}>
         {row.status}
       </Typography>
     ),

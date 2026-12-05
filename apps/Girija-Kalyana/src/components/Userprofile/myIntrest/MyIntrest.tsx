@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Box, Tab, Tabs, Typography } from "@mui/material";
+import { Box, Paper, Tab, Tabs, Typography } from "@mui/material";
 import Accepted from "./insidepage/accepted/Accepted";
 import Requests from "./insidepage/requests/Request";
 import Sent from "./sent/Sent";
 import TokenService from "../../token/tokenService";
-import { useGetInterestCounts } from "../../api/User";
-import PageTitle from "../../UI/PageTitle";
+import { useInterestCountsQuery } from "../../api/User";
+import { SANGAM_TOKENS } from "../../../theme/theme";
 
 const MyInterest = () => {
   const registrationNo = TokenService.getRegistrationNo();
@@ -17,7 +17,7 @@ const MyInterest = () => {
   });
 
   const { data: countsData, refetch: refetchCounts } =
-    useGetInterestCounts(registrationNo);
+    useInterestCountsQuery(registrationNo);
 
   useEffect(() => {
     if (countsData) {
@@ -29,10 +29,7 @@ const MyInterest = () => {
     }
   }, [countsData]);
 
-  const handleTabChange = (event, newValue) => {
-    if (event && typeof event.preventDefault === "function") {
-      event.preventDefault();
-    }
+  const handleTabChange = (_event: any, newValue: number) => {
     setTabValue(newValue);
   };
 
@@ -50,26 +47,23 @@ const MyInterest = () => {
   };
 
   return (
-    <Box
-      sx={{
-        p: { xs: 1.5, sm: 2.5, md: 3 },
-        backgroundColor: "#FAF6F0",
-        minHeight: "100vh",
-      }}
-    >
-      <Typography
-        variant="h4"
-        sx={{
-          fontFamily: "'Playfair Display', Georgia, serif",
-          fontSize: { xs: "1.45rem", sm: "1.85rem" },
-          color: "#722F43",
-          mt: 0.5,
-          mb: 2,
-          fontWeight: 700,
-        }}
-      >
-        Interested Profiles
-      </Typography>
+    <Box sx={{ py: { xs: 1, sm: 2 }, width: "100%" }}>
+      <Box sx={{ mb: 2 }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "'Playfair Display', Georgia, serif",
+            fontSize: { xs: "1.45rem", sm: "1.85rem" },
+            fontWeight: 700,
+            color: SANGAM_TOKENS.inkPrimary,
+          }}
+        >
+          Interests &amp; Connections
+        </Typography>
+        <Typography sx={{ fontSize: "0.84rem", color: SANGAM_TOKENS.inkMuted }}>
+          Manage mutual connections, respond to incoming requests, and track sent interests.
+        </Typography>
+      </Box>
 
       <Tabs
         value={tabValue}
@@ -78,26 +72,21 @@ const MyInterest = () => {
         scrollButtons="auto"
         sx={{
           mb: 2,
-          backgroundColor: "#FFFFFF",
-          borderRadius: "14px",
-          border: "1px solid #E8D8D0",
-          px: 1,
+          borderBottom: `1px solid ${SANGAM_TOKENS.sandBorder}`,
           "& .MuiTab-root": {
+            textTransform: "none",
             fontWeight: 600,
-            color: "#77716E",
-            minHeight: 46,
-            "&:hover": {
-              backgroundColor: "rgba(114, 47, 67, 0.06)",
-              color: "#722F43",
+            fontSize: "0.92rem",
+            color: SANGAM_TOKENS.inkMuted,
+            "&.Mui-selected": {
+              color: SANGAM_TOKENS.sindoorRose,
+              fontWeight: 700,
             },
           },
-          "& .Mui-selected": {
-            color: "#722F43 !important",
-            fontWeight: 700,
-          },
           "& .MuiTabs-indicator": {
-            backgroundColor: "#722F43",
+            backgroundColor: SANGAM_TOKENS.sindoorRose,
             height: 3,
+            borderRadius: "3px 3px 0 0",
           },
         }}
       >
@@ -106,18 +95,17 @@ const MyInterest = () => {
         <Tab label={`Sent (${counts.sent})`} />
       </Tabs>
 
-      {/* Content Section */}
-      <Box
+      <Paper
+        elevation={0}
         sx={{
           p: { xs: 1.5, sm: 2.5 },
-          backgroundColor: "#FFFFFF",
+          backgroundColor: SANGAM_TOKENS.card,
           borderRadius: "16px",
-          border: "1px solid rgba(196, 154, 85, 0.36)",
-          color: "#292323",
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
         }}
       >
         {renderContents()}
-      </Box>
+      </Paper>
     </Box>
   );
 };

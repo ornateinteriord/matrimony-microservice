@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import {
   Box,
   Stack,
@@ -13,14 +13,19 @@ import {
   useUpdateProfile
 } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
-import toast from "react-hot-toast";
+import { toast } from "../../../../utils/toast";
 import rawJsonData from "../eduction/jsondata/data.json";
 import { LoadingComponent } from "../../../../App";
 import CustomAutocomplete from "../../../Autocomplete/CustomAutocomplete";
+import { TextField } from "@mui/material";
+import {
+  STANDARD_COUNTRY_OPTIONS,
+  canonicalizeEntityDisplay,
+} from "../../../../utils/entityNormalizer";
 
-const jsonData = rawJsonData.reduce((acc, curr) => ({ ...acc, ...curr }), {});
+const jsonData: any = (rawJsonData as any[]).reduce((acc: any, curr: any) => ({ ...acc, ...curr }), {});
 
-const Education = () => {
+const Education = ({ render }: any) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const registerNo = TokenService.getRegistrationNo();
@@ -29,14 +34,23 @@ const Education = () => {
     educational_qualification: "",
     occupation: "",
     income_per_month: "",
-    occupation_country: ""
+    occupation_country: "",
+    work_city: "",
+    work_state: "",
   });
 
   // Initialize suggestions state
   const [educationSuggestions, setEducationSuggestions] = useState(jsonData.qualificationValues || []);
   const [occupationSuggestions, setOccupationSuggestions] = useState(jsonData.occupationValues || []);
   const [incomeSuggestions, setIncomeSuggestions] = useState(jsonData.incomeValues || []);
-  const [countrySuggestions, setCountrySuggestions] = useState(jsonData.countries || []);
+  const [countrySuggestions] = useState(
+    Array.from(
+      new Set([
+        ...STANDARD_COUNTRY_OPTIONS.filter((c) => c !== "Any"),
+        ...(jsonData.countries || []),
+      ])
+    )
+  );
 
   const {
     data: userProfile,
@@ -68,8 +82,7 @@ const Education = () => {
 
   const handleSave = () => {
     updateProfile(formData, {
-      onSuccess: () => toast.success("Profile updated successfully!"),
-      onError: () => toast.error("Failed to update profile.")
+      onSuccess: () => render?.(),
     });
   };
 
@@ -140,13 +153,32 @@ const Education = () => {
 
                 <CustomAutocomplete
                   options={countrySuggestions}
-                  label="Occupation Country"
+                  label="Work Country"
                   name="occupation_country"
-                  value={formData.occupation_country}
+                  value={canonicalizeEntityDisplay(formData.occupation_country, "country")}
                   onChange={(e) => handleChange("occupation_country", e.target.value)}
                   FullWidth
                   mb={3}
                 />
+
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 2 }}>
+                  <TextField
+                    label="Work City"
+                    name="work_city"
+                    value={formData.work_city || ""}
+                    onChange={(e) => handleChange("work_city", e.target.value)}
+                    placeholder="e.g. Bengaluru"
+                    fullWidth
+                  />
+                  <TextField
+                    label="Work State"
+                    name="work_state"
+                    value={formData.work_state || ""}
+                    onChange={(e) => handleChange("work_state", e.target.value)}
+                    placeholder="e.g. Karnataka"
+                    fullWidth
+                  />
+                </Stack>
               </Box>
             </Stack>
 
@@ -165,10 +197,12 @@ const Education = () => {
                 onClick={handleClear}
                 variant="outlined"
                 sx={{
-                  color: "black",
+                  color: "#1A1625",
+                  border:'1px solid #EAE2D6',
                   backgroundColor: "#fff",
-                  textTransform: "capitalize",
-                  "&:hover": { backgroundColor: "#fff" },
+                  textTransform: "none",
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: "#FFFDF9", borderColor: "#881337" },
                   width: isMobile ? '100%' : '130px'
                 }}
               >
@@ -179,9 +213,10 @@ const Education = () => {
                 variant="contained"
                 disabled={isUpdating}
                 sx={{
-                  backgroundColor: "#34495e",
-                  textTransform: "capitalize",
-                  "&:hover": { backgroundColor: "#2c3e50" },
+                  backgroundColor: "#881337",
+                  textTransform: "none",
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: "#9F1239" },
                   width: isMobile ? '100%' : '130px'
                 }}
               >

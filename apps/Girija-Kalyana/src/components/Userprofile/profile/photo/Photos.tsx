@@ -21,7 +21,7 @@ import {
   Add as AddIcon,
   Close as CloseIcon,
 } from "@mui/icons-material";
-import toast from "react-hot-toast";
+import { toast } from "../../../../utils/toast";
 import axios from "axios";
 import { get } from "../../../api/authHooks";
 import {
@@ -91,6 +91,7 @@ const Photos: React.FC = () => {
     if (!files || files.length === 0) return;
 
     const fileList = Array.from(files);
+    // Clear input so same files can be re-selected if user wants
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -158,7 +159,7 @@ const Photos: React.FC = () => {
     if (failedList.length > 0) {
       setUploadErrors(failedList);
       failedList.forEach((item) => {
-        toast.error(`"${item.fileName}": ${item.reason}`, { duration: 6000 });
+        toast.error(`"${item.fileName}": ${item.reason}`, { autoClose: 6000 });
       });
     }
   };
@@ -216,7 +217,7 @@ const Photos: React.FC = () => {
   if (isLoading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress sx={{ color: "#700F2B" }} />
+        <CircularProgress sx={{ color: "#0F172A" }} />
       </Box>
     );
   }
@@ -259,15 +260,15 @@ const Photos: React.FC = () => {
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading || isUpdating}
               sx={{
-                borderColor: "#700F2B",
-                color: "#700F2B",
+                borderColor: "#0F172A",
+                color: "#0F172A",
                 borderRadius: "4px",
                 fontWeight: 600,
                 textTransform: "none",
                 fontSize: "0.85rem",
                 "&:hover": {
-                  borderColor: "#590b22",
-                  backgroundColor: "rgba(112, 15, 43, 0.05)",
+                  borderColor: "#1e293b",
+                  backgroundColor: "rgba(15, 23, 42, 0.05)",
                 },
               }}
             >
@@ -279,13 +280,13 @@ const Photos: React.FC = () => {
               onClick={handleSaveAll}
               disabled={isUpdating || isUploading || imageList.length === 0}
               sx={{
-                backgroundColor: "#700F2B",
+                backgroundColor: "#0F172A",
                 color: "#ffffff",
                 borderRadius: "4px",
                 fontWeight: 600,
                 textTransform: "none",
                 fontSize: "0.85rem",
-                "&:hover": { backgroundColor: "#590b22" },
+                "&:hover": { backgroundColor: "#1e293b" },
               }}
             >
               {isUpdating ? "Saving..." : "Save Changes"}
@@ -298,7 +299,7 @@ const Photos: React.FC = () => {
       {isUploading && (
         <Alert
           severity="info"
-          icon={<CircularProgress size={18} sx={{ color: "#700F2B" }} />}
+          icon={<CircularProgress size={18} sx={{ color: "#0284c7" }} />}
           sx={{ mb: 2.5, borderRadius: "6px" }}
         >
           {uploadProgressMsg || "Uploading photos to ImageKit... Please wait."}
@@ -338,7 +339,7 @@ const Photos: React.FC = () => {
             cursor: "pointer",
             transition: "all 0.2s ease",
             "&:hover": {
-              borderColor: "#700F2B",
+              borderColor: "#0F172A",
               backgroundColor: "#f1f5f9",
             },
           }}
@@ -377,8 +378,8 @@ const Photos: React.FC = () => {
                   aspectRatio: "1 / 1",
                   borderRadius: "8px",
                   overflow: "hidden",
-                  border: isPrimary ? "3px solid #700F2B" : "1px solid #cbd5e1",
-                  boxShadow: isPrimary ? "0 4px 12px rgba(112, 15, 43, 0.2)" : "0 1px 3px rgba(0,0,0,0.08)",
+                  border: isPrimary ? "3px solid #0F172A" : "1px solid #cbd5e1",
+                  boxShadow: isPrimary ? "0 4px 12px rgba(15, 23, 42, 0.2)" : "0 1px 3px rgba(0,0,0,0.08)",
                   backgroundColor: "#f1f5f9",
                   transition: "all 0.2s ease",
                   "&:hover": {
@@ -407,7 +408,7 @@ const Photos: React.FC = () => {
                       position: "absolute",
                       top: 6,
                       left: 6,
-                      backgroundColor: "#700F2B",
+                      backgroundColor: "#0F172A",
                       color: "#ffffff",
                       fontWeight: 700,
                       fontSize: "0.65rem",
@@ -505,13 +506,13 @@ const Photos: React.FC = () => {
               cursor: isUploading ? "not-allowed" : "pointer",
               transition: "all 0.2s ease",
               "&:hover": {
-                borderColor: "#700F2B",
+                borderColor: "#0F172A",
                 backgroundColor: "#f1f5f9",
               },
             }}
           >
             {isUploading ? (
-              <CircularProgress size={24} sx={{ color: "#700F2B" }} />
+              <CircularProgress size={24} sx={{ color: "#0F172A" }} />
             ) : (
               <>
                 <AddIcon sx={{ fontSize: 28, color: "#64748b", mb: 0.5 }} />

@@ -1,51 +1,57 @@
-import { useEffect, useState, Suspense } from "react";
-import { FaBars } from "react-icons/fa";
+﻿import { useEffect, useState } from "react";
 import {
-  Avatar,
   AppBar,
-  Toolbar,
-  Typography,
-  Drawer,
+  Avatar,
   Box,
-  CssBaseline,
-  Menu,
-  MenuItem,
-  IconButton,
   Button,
+  Chip,
   Dialog,
-  DialogTitle,
+  DialogActions,
   DialogContent,
   DialogContentText,
-  DialogActions,
+  DialogTitle,
+  Drawer,
+  IconButton,
+  Menu,
+  MenuItem,
   TextField,
-  useMediaQuery,
-  InputAdornment,
+  Toolbar,
+  Typography,
 } from "@mui/material";
-import { Visibility, VisibilityOff, Settings, Help } from "@mui/icons-material";
-import { createTheme, ThemeProvider } from "@mui/material/styles";
-import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
+import {
+  SearchRounded,
+  WorkspacePremium,
+} from "@mui/icons-material";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import TokenService from "../../token/tokenService";
-import { useChangePassword,
+import {
+  useChangePassword,
   useGetMemberDetails,
+  useInterestCountsQuery,
+  useUserInteractionSets,
 } from "../../api/User";
-import { useRaiseTicket } from "../../api/Payment";
-import IncompletePaymentTicket from "../IncompletePaymentTicket/IncompletePaymentTicket";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { LoadingComponent } from "../../../App";
 import SidebarMenu from "../../sidebar/SidebarMenu";
-import PageBlurLoader from "../../common/PageBlurLoader";
+import BottomNav from "../../common/BottomNav";
+import ExplorePremiumSheet from "../../common/ExplorePremiumSheet";
+import { resolveMembershipStatus } from "../../../utils/membership";
+import { SANGAM_TOKENS } from "../../../theme/theme";
 
-const drawerWidth = 260;
+const drawerWidth = 248;
+
+export interface UserLayoutContext {
+  openExplorePremium: (contextMessage?: string) => void;
+  userProfile: any;
+}
 
 const UserNavBar = () => {
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [openLogoutDialog, setOpenLogoutDialog] = useState(false);
-  const [openChangePasswordDialog, setOpenChangePasswordDialog] =
-    useState(false);
-  const [openHelpMenu, setOpenHelpMenu] = useState(false);
-  const [helpAnchorEl, setHelpAnchorEl] = useState(null);
-  const isLargeScreen = useMediaQuery("(min-width:900px)");
+  const [openChangePasswordDialog, setOpenChangePasswordDialog] = useState(false);
+  const [explorePremiumOpen, setExplorePremiumOpen] = useState(false);
+  const [exploreContextMessage, setExploreContextMessage] = useState<string | undefined>(undefined);
+
   const location = useLocation();
   const navigation = useNavigate();
 
@@ -54,10 +60,6 @@ const UserNavBar = () => {
     newPassword: "",
     confirmPassword: "",
   });
-  const [showOldPassword, setShowOldPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [ticketDialogOpen, setTicketDialogOpen] = useState(false);
 
   const registerNo = TokenService.getRegistrationNo();
 
@@ -68,73 +70,52 @@ const UserNavBar = () => {
     error,
   } = useGetMemberDetails(registerNo);
 
-  const { mutate: raiseTicket, isPending: isRaisingTicket } = useRaiseTicket();
-
+  const { data: counts } = useInterestCountsQuery(registerNo);
+  const { data: interactionSets } = useUserInteractionSets(registerNo);
   const { mutate: changePassword, isPending } = useChangePassword();
 
-  // Determine the selected item based on current route
+  const membership = resolveMembershipStatus(userProfile, TokenService.getRole());
+
   const getSelectedItemFromRoute = () => {
-    const path = location.pathname;
-    if (path.includes("userdashboard")) return "Dashboard";
-    if (path.includes("profile")) return "My Profile";
-    if (path.includes("MyMatches")) return "My Matches";
-    if (path.includes("myintrest")) return "My Interest";
-    if (path.includes("directory")) return "Member Directory";
-    if (path.includes("viewAll")) return "View All";
+    const path = location.pathname.toLowerCase();
+    if (path.includes("userdashboard")) return "Home & Activity";
+    if (path.includes("profile")) return "My Bio-Data";
+    if (path.includes("mymatches")) return "Discover Matches";
+    if (path.includes("myintrest") || path.includes("myinterest")) return "Interests";
+    if (path.includes("viewall")) return "Browse All";
     if (path.includes("search")) return "Search";
-    return "Dashboard"; // Default to Dashboard
+    return "Home & Activity";
   };
 
   const [selectedItem, setSelectedItem] = useState(getSelectedItemFromRoute());
 
-  // Update selected item and scroll to top when route changes
   useEffect(() => {
     setSelectedItem(getSelectedItemFromRoute());
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname]);
 
   useEffect(() => {
-    if (isError) {
-      toast.error(error.message);
+    if (isError && error) {
+      toast.error((error as any).message || "Failed to load profile");
     }
   }, [isError, error]);
 
-  const handleMenuOpen = (event) => {
+  useEffect(() => {
+    if (location.pathname === "/user" || location.pathname === "/user/") {
+      navigation("/user/userDashboard", { replace: true });
+    }
+  }, [location.pathname, navigation]);
+
+  const handleOpenExplorePremium = (msg?: string) => {
+    setExploreContextMessage(msg);
+    setExplorePremiumOpen(true);
+  };
+
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
 
   const handleMenuClose = () => {
     setAnchorEl(null);
-  };
-
-  const handleHelpMenuOpen = (event) => {
-    setHelpAnchorEl(event.currentTarget);
-    setOpenHelpMenu(true);
-  };
-
-  const handleHelpMenuClose = () => {
-    setHelpAnchorEl(null);
-    setOpenHelpMenu(false);
-  };
-
-  const handleRaiseTicket = () => {
-    setTicketDialogOpen(true);
-    handleHelpMenuClose();
-  };
-
-  const handleCloseTicketDialog = () => {
-    setTicketDialogOpen(false);
-  };
-
-  const handleTicketSubmit = (orderId, description, images) => {
-    raiseTicket(
-      { orderId, description, images },
-      {
-        onSuccess: () => {
-          handleCloseTicketDialog();
-        },
-      }
-    );
   };
 
   const handleOpenLogoutDialog = () => {
@@ -167,7 +148,7 @@ const UserNavBar = () => {
     });
   };
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setPasswordData((prev) => ({
       ...prev,
@@ -197,428 +178,390 @@ const UserNavBar = () => {
           toast.success("Password changed successfully");
           handleCloseChangePassword();
         },
-        onError: (error) => {
-          toast.error(
-            error?.response?.data?.message || "Failed to change password"
-          );
+        onError: (err: any) => {
+          toast.error(err?.response?.data?.message || "Failed to change password");
         },
       }
     );
   };
 
-  const handleDashboardClick = () => {
-    navigation("/user/userdashboard");
-  };
-
-  const handleProfileClick = () => {
-    navigation("/user/profile");
-  };
-
-  const handleMatchesClick = () => {
-    navigation("/user/MyMatches");
-  };
-
-  const handleInterestClick = () => {
-    navigation("/user/myintrest");
-  };
-
-  const handleViewAllClick = () => {
-    navigation("/user/viewAll");
-  };
-
-  const handleSearchClick = () => {
-    navigation("/user/search");
-  };
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
-
-  useEffect(() => {
-    setIsSidebarOpen(isLargeScreen);
-  }, [isLargeScreen]);
-
-  // On first render, ensure we're on the dashboard if no specific route is set
-  useEffect(() => {
-    if (location.pathname === "/user" || location.pathname === "/user/") {
-      navigation("/user/userDashboard");
-    }
-  }, [location.pathname, navigation]);
-
-  // Close sidebar on small screens when a menu item is clicked
-  const handleMenuItemClick = (handler) => {
-    if (!isLargeScreen) {
-      setIsSidebarOpen(false);
-    }
-    handler();
-  };
+  const displayName =
+    userProfile?.full_name ||
+    userProfile?.fullname ||
+    userProfile?.first_name ||
+    "Member";
 
   return (
-    <>
-      <Box sx={{ display: "flex" }}>
-        <CssBaseline />
-
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        minHeight: "100dvh",
+        width: "100%",
+        backgroundColor: SANGAM_TOKENS.parchment,
+      }}
+    >
+      {/* Top App Bar (Sticky in document flow so content never renders clipped underneath) */}
       <AppBar
-        position="fixed"
+        position="sticky"
         sx={{
-          zIndex: (theme) => theme.zIndex.drawer + 1,
-          background: "linear-gradient(135deg, #542030 0%, #722F43 100%)",
-          height: "62px",
-          boxShadow: "0 4px 16px rgba(84, 32, 48, 0.18)",
-          borderBottom: "2px solid #C49A55",
+          top: 0,
+          left: 0,
+          right: 0,
+          width: "100%",
+          m: 0,
+          flexShrink: 0,
+          boxSizing: "border-box",
+          borderRadius: 0,
+          zIndex: (theme) => ({
+            xs: theme.zIndex.appBar,
+            md: theme.zIndex.drawer + 1,
+          }),
+          backgroundColor: SANGAM_TOKENS.midnightInk,
+          boxShadow: "0 2px 10px rgba(136, 19, 55, 0.12)",
+          borderBottom: "1px solid rgba(212, 175, 55, 0.22)",
+          paddingTop: "env(safe-area-inset-top, 0px)",
         }}
       >
-          <Toolbar
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              minHeight: "62px !important",
-            }}
-          >
-            {!isLargeScreen && (
-              <IconButton edge="start" color="inherit" onClick={toggleSidebar} aria-label="Toggle menu" sx={{ mr: 1, width: 44, height: 44 }}>
-                <FaBars style={{ fontSize: "18px" }} />
-              </IconButton>
+        <Toolbar
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexShrink: 0,
+            boxSizing: "border-box",
+            height: { xs: "56px", md: "62px" },
+            minHeight: { xs: "56px !important", md: "62px !important" },
+            px: { xs: 1.75, md: 3 },
+            gap: 1,
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
+            <Link
+              to="/user/userDashboard"
+              style={{
+                textDecoration: "none",
+                color: "inherit",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+              }}
+            >
+              <Box
+                component="img"
+                src="/girija-logo.png"
+                alt="Girija Kalyana"
+                sx={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: "8px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(212, 175, 55, 0.45)",
+                  flexShrink: 0,
+                }}
+              />
+              <Typography
+                variant="h6"
+                noWrap
+                sx={{
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontWeight: 700,
+                  fontSize: { xs: "1.18rem", md: "1.35rem" },
+                  color: "#FFFFFF",
+                  letterSpacing: "0.01em",
+                }}
+              >
+                Girija Kalyana
+              </Typography>
+            </Link>
+          </Box>
+
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.75, md: 1.5 }, flexShrink: 0 }}>
+            {membership.isFree && (
+              <Chip
+                icon={
+                  <WorkspacePremium
+                    sx={{ fontSize: "15px !important", color: `${SANGAM_TOKENS.inkPrimary} !important` }}
+                  />
+                }
+                label="Explore Plans"
+                size="small"
+                clickable
+                onClick={() => handleOpenExplorePremium()}
+                sx={{
+                  backgroundColor: SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  fontWeight: 800,
+                  fontSize: "0.74rem",
+                  height: 30,
+                  borderRadius: "10px",
+                  "&:hover": { backgroundColor: "#C49B26" },
+                }}
+              />
             )}
 
-            <Box sx={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
-              <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
-                <Typography
-                  variant="h6"
-                  noWrap
-                  component="div"
-                  sx={{
-                    fontFamily: "'Playfair Display', Georgia, serif",
-                    fontWeight: 700,
-                    fontSize: { xs: "1.1rem", sm: "1.3rem" },
-                    letterSpacing: "0.02em",
-                    color: "#FAF6F0",
-                  }}
-                >
-                  Girija Kalyana
-                </Typography>
-              </Link>
-            </Box>
-
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
-              <IconButton onClick={handleMenuOpen} aria-label="Account menu" sx={{ p: 0.5, borderRadius: "10px" }}>
-                <Typography
-                  sx={{
-                    display: { xs: "none", md: "block" },
-                    color: "#FAF6F0",
-                    fontSize: "0.92rem",
-                    fontWeight: 600,
-                    marginRight: "8px",
-                    textTransform: "capitalize",
-                    maxWidth: 160,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "User"}
-                </Typography>
-                <Avatar
-                  src={userProfile?.image}
-                  sx={{
-                    width: 36,
-                    height: 36,
-                    backgroundColor: "#C49A55",
-                    color: "#292323",
-                    fontWeight: 700,
-                    fontSize: "0.95rem",
-                    border: "2px solid #FAF6F0",
-                  }}
-                >
-                  {(userProfile?.full_name || userProfile?.fullname || userProfile?.first_name || "U")[0]}
-                </Avatar>
-              </IconButton>
-
-              {/* Help/Settings Icon */}
-              <IconButton onClick={handleHelpMenuOpen} aria-label="Help and settings" sx={{ ml: 0.25, width: 42, height: 42 }}>
-                <Settings sx={{ color: "#FAF6F0", fontSize: 21 }} />
-              </IconButton>
-            </Box>
-
-            <Menu
-              anchorEl={anchorEl}
-              open={Boolean(anchorEl)}
-              onClose={handleMenuClose}
-              anchorOrigin={{
-                vertical: "bottom",
-                horizontal: "right",
-              }}
-              transformOrigin={{
-                vertical: "top",
-                horizontal: "right",
+            <IconButton
+              aria-label="Search profiles"
+              onClick={() => navigation("/user/search")}
+              sx={{
+                display: { xs: "none", md: "inline-flex" },
+                color: "rgba(255,255,255,0.85)",
               }}
             >
-              <MenuItem onClick={() => handleMenuItemClick(handleProfileClick)}>
-                My Profile
-              </MenuItem>
-              <MenuItem onClick={handleOpenChangePassword}>
-                <Box display="flex" alignItems="center">
-                  Change Password
-                </Box>
-              </MenuItem>
-              <MenuItem onClick={handleOpenLogoutDialog}>Logout</MenuItem>
-            </Menu>
+              <SearchRounded />
+            </IconButton>
 
-            {/* Help Menu */}
-            <Menu
-              anchorEl={helpAnchorEl}
-              open={openHelpMenu}
-              onClose={handleHelpMenuClose}
-              anchorOrigin={{
-                vertical: "bottom",
-                horizontal: "right",
-              }}
-              transformOrigin={{
-                vertical: "top",
-                horizontal: "right",
+            <IconButton
+              onClick={handleMenuOpen}
+              aria-label="Account menu"
+              sx={{
+                p: 0.5,
+                borderRadius: "12px",
+                gap: 1,
+                "&:hover": { backgroundColor: "rgba(255,255,255,0.08)" },
               }}
             >
-              <MenuItem onClick={handleRaiseTicket}>
-                Raise Ticket
-              </MenuItem>
-            </Menu>
-          </Toolbar>
-        </AppBar>
+              <Typography
+                sx={{
+                  display: { xs: "none", sm: "block" },
+                  color: "#FFFFFF",
+                  fontSize: "0.92rem",
+                  fontWeight: 600,
+                  maxWidth: 160,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  textTransform: "capitalize",
+                }}
+              >
+                {displayName}
+              </Typography>
+              <Avatar
+                src={userProfile?.image}
+                alt={displayName}
+                sx={{
+                  width: 36,
+                  height: 36,
+                  backgroundColor: SANGAM_TOKENS.champagneGold,
+                  color: SANGAM_TOKENS.inkPrimary,
+                  fontWeight: 700,
+                  fontSize: "0.95rem",
+                  border: "2px solid rgba(255,255,255,0.3)",
+                }}
+              >
+                {displayName[0]?.toUpperCase() || "M"}
+              </Avatar>
+            </IconButton>
+          </Box>
 
+          <Menu
+            anchorEl={anchorEl}
+            open={Boolean(anchorEl)}
+            onClose={handleMenuClose}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+          >
+            <MenuItem
+              onClick={() => {
+                handleMenuClose();
+                navigation("/user/userDashboard");
+              }}
+            >
+              Home &amp; Activity
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                handleMenuClose();
+                navigation("/user/profile");
+              }}
+            >
+              My Bio-Data
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                handleMenuClose();
+                handleOpenExplorePremium();
+              }}
+            >
+              Explore Membership
+            </MenuItem>
+            <MenuItem onClick={handleOpenChangePassword}>Change Password</MenuItem>
+            <MenuItem onClick={handleOpenLogoutDialog} sx={{ color: SANGAM_TOKENS.sindoorRose }}>
+              Logout
+            </MenuItem>
+          </Menu>
+        </Toolbar>
+      </AppBar>
+
+      {/* Below-AppBar Workspace Row: Persistent Rail (md+) + Main Scrollable Document */}
+      <Box sx={{ display: "flex", flex: 1, width: "100%", alignItems: "flex-start" }}>
+        {/* Desktop Persistent Editorial Rail (never mounted on <900px where BottomNav owns navigation) */}
         <Drawer
-          variant={isLargeScreen ? "persistent" : "temporary"}
-          open={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
+          variant="permanent"
           sx={{
-            width: isLargeScreen && isSidebarOpen ? drawerWidth : 0,
+            display: { xs: "none", md: "block" },
+            width: drawerWidth,
             flexShrink: 0,
-            [`& .MuiDrawer-paper`]: {
+            "& .MuiDrawer-paper": {
               width: drawerWidth,
               boxSizing: "border-box",
-              background: "linear-gradient(180deg, #542030 0%, #722F43 100%)",
-              color: "#fff",
-              borderRight: "1px solid rgba(196, 154, 85, 0.25)",
+              top: "62px",
+              height: "calc(100dvh - 62px)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              backgroundColor: SANGAM_TOKENS.midnightInk,
+              color: "#FFFFFF",
+              borderRight: "1px solid rgba(212, 175, 55, 0.2)",
+              borderRadius: 0,
             },
           }}
         >
-          <Toolbar />
           <SidebarMenu
             selectedItem={selectedItem}
-            handleDashboardClick={() =>
-              handleMenuItemClick(handleDashboardClick)
-            }
-            handleProfileClick={() => handleMenuItemClick(handleProfileClick)}
-            handleMatchesClick={() => handleMenuItemClick(handleMatchesClick)}
-            handleInterestClick={() => handleMenuItemClick(handleInterestClick)}
-            handleViewAllClick={() => handleMenuItemClick(handleViewAllClick)}
-            handleSearchClick={() => handleMenuItemClick(handleSearchClick)}
+            handleDashboardClick={() => navigation("/user/userDashboard")}
+            handleProfileClick={() => navigation("/user/profile")}
+            handleMatchesClick={() => navigation("/user/MyMatches")}
+            handleInterestClick={() => navigation("/user/myintrest")}
+            handleViewAllClick={() => navigation("/user/viewAll")}
+            handleSearchClick={() => navigation("/user/search")}
             handleOpenLogoutDialog={handleOpenLogoutDialog}
+            onExplorePremium={() => handleOpenExplorePremium()}
+            receivedInterestCount={counts?.received || 0}
             userProfile={userProfile}
           />
         </Drawer>
 
+        {/* Main Content Workspace with Symmetric Margins & Safe-Area Bottom Clearance */}
         <Box
           component="main"
           sx={{
             flexGrow: 1,
             minWidth: 0,
-            minHeight: "100vh",
-            backgroundColor: "#FAF6F0",
-            paddingLeft: { xs: 0, sm: "12px", md: "20px" },
-            paddingRight: { xs: 0, sm: "12px", md: "20px" },
-            pb: { xs: "92px", md: 5 },
+            width: "100%",
+            px: { xs: 1.5, sm: 2.5, md: 3.5 },
+            pt: { xs: 1.5, sm: 2.25, md: 3 },
+            pb: { xs: "calc(92px + env(safe-area-inset-bottom, 0px))", md: 5 },
           }}
         >
-          <Toolbar />
-          <Suspense fallback={<PageBlurLoader message="Loading..." />}>
-            <Outlet />
-          </Suspense>
+          <Box sx={{ maxWidth: 1360, mx: "auto", width: "100%" }}>
+            <Outlet
+              context={
+                {
+                  openExplorePremium: handleOpenExplorePremium,
+                  userProfile,
+                } satisfies UserLayoutContext
+              }
+            />
+          </Box>
         </Box>
-
-       <Dialog
-  open={openLogoutDialog}
-  onClose={handleCloseLogoutDialog}
-  aria-labelledby="alert-dialog-title"
-  aria-describedby="alert-dialog-description"
->
-  <DialogTitle sx={{ fontWeight: 600, color: "black" }} id="alert-dialog-title">
-    Confirm Logout
-  </DialogTitle>
-
-  <DialogContent>
-    <DialogContentText
-      id="alert-dialog-description"
-      sx={{ color: "black" }}
-    >
-      Are you sure you want to logout from your account?
-    </DialogContentText>
-  </DialogContent>
-
-  <DialogActions>
-    <Button
-      onClick={handleCloseLogoutDialog}
-      variant="outlined"
-      sx={{
-        textTransform: "capitalize",
-        fontSize: "18px",
-        fontWeight: 500,
-        color: "black",
-        borderColor: "black",
-        "&:hover": {
-          backgroundColor: "#f0f0f0",
-          borderColor: "black",
-        },
-      }}
-    >
-      Cancel
-    </Button>
-
-    <Button
-      onClick={handleConfirmLogout}
-      color="error"
-      variant="contained"
-      autoFocus
-      sx={{
-        textTransform: "capitalize",
-        fontSize: "18px",
-        fontWeight: 500,
-        "&:hover": {
-          backgroundColor: "#d32f2f", 
-        },
-      }}
-    >
-      Logout
-    </Button>
-  </DialogActions>
-</Dialog>
-
-
-        <Dialog
-          open={openChangePasswordDialog}
-          onClose={handleCloseChangePassword}
-          aria-labelledby="form-dialog-title"
-        >
-          <DialogTitle sx={{ fontWeight: "bold" }} id="form-dialog-title">
-            Change Password
-          </DialogTitle>
-          <DialogContent>
-            <DialogContentText
-              sx={{
-                fontSize: { xs: "0.875rem", sm: "1rem" },
-                lineHeight: { xs: 1.3, sm: 1.5 },
-              }}
-            >
-              Please enter your current password and new password.
-            </DialogContentText>
-            <TextField
-              autoFocus
-              margin="dense"
-              name="oldPassword"
-              label="Current Password"
-              type={showOldPassword ? "text" : "password"}
-              fullWidth
-              value={passwordData.oldPassword}
-              onChange={handlePasswordChange}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowOldPassword(!showOldPassword)}
-                      edge="end"
-                    >
-                      {showOldPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-            <TextField
-              margin="dense"
-              name="newPassword"
-              label="New Password"
-              type={showNewPassword ? "text" : "password"}
-              fullWidth
-              value={passwordData.newPassword}
-              onChange={handlePasswordChange}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      edge="end"
-                    >
-                      {showNewPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-            <TextField
-              margin="dense"
-              name="confirmPassword"
-              label="Confirm New Password"
-              type={showConfirmPassword ? "text" : "password"}
-              fullWidth
-              value={passwordData.confirmPassword}
-              onChange={handlePasswordChange}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      edge="end"
-                    >
-                      {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button
-              onClick={handleCloseChangePassword}
-              sx={{
-                textTransform: "capitalize",
-                fontSize: "18px",
-                fontWeight: 400,
-                "&:hover": {
-                  backgroundColor: "transparent",
-                },
-              }}
-              color="primary"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSubmitPasswordChange}
-              sx={{
-                textTransform: "capitalize",
-                fontSize: "18px",
-                color: "green",
-                fontWeight:400,
-                "&:hover": {
-                  backgroundColor: "transparent",
-                },
-              }}
-              disabled={isPending}
-            >
-              {isPending ? "Changing..." : "Submit"}
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {isLoading && <LoadingComponent />}
       </Box>
-      
-      <IncompletePaymentTicket
-        open={ticketDialogOpen}
-        onClose={handleCloseTicketDialog}
-        onSubmit={handleTicketSubmit}
-        isLoading={isRaisingTicket}
+
+      {/* Native Android M3 Bottom Nav */}
+      <BottomNav />
+
+      {/* Explore Premium Sheet */}
+      <ExplorePremiumSheet
+        open={explorePremiumOpen}
+        onClose={() => setExplorePremiumOpen(false)}
+        userProfile={userProfile}
+        receivedCount={counts?.received || 0}
+        receivedProfiles={interactionSets?.receivedProfiles || []}
+        contextMessage={exploreContextMessage}
       />
-    </>
+
+      {/* Logout Dialog */}
+      <Dialog
+        open={openLogoutDialog}
+        onClose={handleCloseLogoutDialog}
+        aria-labelledby="logout-dialog-title"
+      >
+        <DialogTitle id="logout-dialog-title" sx={{ fontWeight: 700 }}>
+          Confirm Logout
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to sign out of your Girija Kalyana account?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleCloseLogoutDialog} variant="outlined">
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmLogout}
+            variant="contained"
+            autoFocus
+            sx={{
+              backgroundColor: SANGAM_TOKENS.sindoorRose,
+              "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover },
+            }}
+          >
+            Logout
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Change Password Dialog */}
+      <Dialog
+        open={openChangePasswordDialog}
+        onClose={handleCloseChangePassword}
+        aria-labelledby="change-password-dialog-title"
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle id="change-password-dialog-title" sx={{ fontWeight: 700 }}>
+          Change Password
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 1.5, fontSize: "0.9rem" }}>
+            Enter your current password and choose a new password.
+          </DialogContentText>
+          <TextField
+            autoFocus
+            margin="dense"
+            name="oldPassword"
+            label="Current Password"
+            type="password"
+            fullWidth
+            value={passwordData.oldPassword}
+            onChange={handlePasswordChange}
+          />
+          <TextField
+            margin="dense"
+            name="newPassword"
+            label="New Password"
+            type="password"
+            fullWidth
+            value={passwordData.newPassword}
+            onChange={handlePasswordChange}
+          />
+          <TextField
+            margin="dense"
+            name="confirmPassword"
+            label="Confirm New Password"
+            type="password"
+            fullWidth
+            value={passwordData.confirmPassword}
+            onChange={handlePasswordChange}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleCloseChangePassword} variant="outlined">
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmitPasswordChange}
+            variant="contained"
+            disabled={isPending}
+          >
+            {isPending ? "Changing..." : "Update Password"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {isLoading && <LoadingComponent />}
+    </Box>
   );
 };
 

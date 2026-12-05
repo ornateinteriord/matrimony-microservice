@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -8,87 +8,54 @@ import {
   Avatar,
   Chip,
   CircularProgress,
-  useTheme,
   Paper,
-  TextField,
   Button,
   Tooltip,
-  IconButton
+  IconButton,
 } from '@mui/material';
 import {
   Event,
-  Logout,
-  Dashboard,
-  Person,
-  Share,
-  Search,
-  ManageSearch,
-  ImageSearch,
-  TrendingUp,
-  ArrowDropDown as ArrowDropDownIcon,
   Pending,
   CheckCircle,
-  TimerOff,
   Groups,
-  HowToReg,
-  SupportAgent,
-  Autorenew,
-  Send,
-  Inbox,
-  AttachMoney,
-  AccountBalanceWallet,
-  Favorite,
-  GroupAdd,
-  PersonOff,
-  PendingActions,
-  TaskAlt,
-  Settings,
-  Lock,
-  Notifications,
-  Email,
-  Verified,
   ContentCopy,
   WhatsApp,
-  PersonAdd,
   Check,
-  Link as LinkIcon,
-  Key
+  Key,
 } from '@mui/icons-material';
-import { toast } from 'react-toastify';
+import { toast } from "../../../utils/toast";
 import { useNavigate } from 'react-router-dom';
 import { useGetPromoterDashboard } from '../../api/Promoter';
 import TokenService from '../../token/tokenService';
+import { SANGAM_TOKENS } from '../../../theme/theme';
 import GenerateLoginLinkDialog from './GenerateLoginLinkDialog';
 
-const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
+const DashboardContent = ({ sidebarData: _sidebarData }: { sidebarData?: any } = {}) => {
   const navigate = useNavigate();
-  const theme = useTheme();
   const decodedToken = TokenService.decodeToken();
   const promoterId = decodedToken?.promoter_id;
 
   const { data: dashboardData, isLoading } = useGetPromoterDashboard(promoterId);
 
   const promoter = dashboardData?.promoter || {
-    promoter_name: decodedToken?.first_name || decodedToken?.username || "Promoter",
+    promoter_name: decodedToken?.first_name || decodedToken?.username || "Partner",
     promoter_id: decodedToken?.promoter_id || decodedToken?.username || "N/A",
     membership_type: "Partner Promoter",
     registration_date: "Active",
-    status: "active"
+    status: "active",
   };
 
   const stats = dashboardData?.stats || {
     totalUsers: 0,
     activeUsers: 0,
     pendingUsers: 0,
-    totalEarnings: 0,
-    paidAmount: 0,
-    pendingAmount: 0
   };
 
   const [copied, setCopied] = useState(false);
   const [loginLinkDialogOpen, setLoginLinkDialogOpen] = useState(false);
   const promoCode = promoter?.promoter_id || promoterId || "";
-  const referralLink = typeof window !== 'undefined' ? `${window.location.origin}/register?ref=${promoCode}` : "";
+  const referralLink =
+    typeof window !== 'undefined' ? `${window.location.origin}/register?ref=${promoCode}` : "";
 
   const handleCopyLink = () => {
     if (!promoCode || promoCode === "N/A") {
@@ -109,156 +76,156 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
     window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
   };
 
-  const getIconComponent = (iconName, props = {}) => {
-    const iconComponents = {
-      Logout,
-      Dashboard,
-      Person,
-      Share,
-      Search,
-      ManageSearch,
-      ImageSearch,
-      TrendingUp,
-      ArrowDropDown: ArrowDropDownIcon,
-      Pending,
-      CheckCircle,
-      TimerOff,
-      Groups,
-      HowToReg,
-      SupportAgent,
-      Autorenew,
-      Send,
-      Inbox,
-      AttachMoney,
-      AccountBalanceWallet,
-      Favorite,
-      GroupAdd,
-      PersonOff,
-      PendingActions,
-      TaskAlt,
-      Event,
-      Settings,
-      Lock,
-      Notifications,
-      Email,
-      Verified
-    };
-    
-    const IconComponent = iconComponents[iconName];
-    return IconComponent ? <IconComponent {...props} /> : null;
-  };
-
   const statCards = [
     {
       title: "Referred Users",
       value: stats.totalUsers ?? 0,
-      color: "#4caf50",
-      icon: "Groups",
+      color: SANGAM_TOKENS.midnightInk,
+      bgTint: SANGAM_TOKENS.sandSoft,
+      icon: <Groups />,
       link: "/PromotAdmin/my-referrals?tab=all",
-      actionText: "View all users →",
+      actionText: "View all referrals",
     },
     {
       title: "Active Users",
       value: stats.activeUsers ?? 0,
-      color: "#2196f3",
-      icon: "CheckCircle",
+      color: SANGAM_TOKENS.tulsiJade,
+      bgTint: SANGAM_TOKENS.tulsiTint,
+      icon: <CheckCircle />,
       link: "/PromotAdmin/my-referrals?tab=active",
-      actionText: "View active →",
+      actionText: "View active",
     },
     {
       title: "Pending Approval",
       value: stats.pendingUsers ?? 0,
-      color: "#ff9800",
-      icon: "Pending",
+      color: SANGAM_TOKENS.champagneText,
+      bgTint: SANGAM_TOKENS.champagneSoft,
+      icon: <Pending />,
       link: "/PromotAdmin/my-referrals?tab=pending",
-      actionText: "Review pending →",
-    },
-    {
-      title: "My Total Earnings",
-      value: `₹${Number(stats.totalEarnings ?? 0).toLocaleString()}`,
-      color: "#800000",
-      icon: "AttachMoney",
-    },
-    {
-      title: "Paid Amount",
-      value: `₹${Number(stats.paidAmount ?? 0).toLocaleString()}`,
-      color: "#f44336",
-      icon: "AccountBalanceWallet",
-    },
-    {
-      title: "Pending Payout",
-      value: `₹${Number(stats.pendingAmount ?? 0).toLocaleString()}`,
-      color: "#607d8b",
-      icon: "PendingActions",
+      actionText: "Review pending",
     },
   ];
 
   return (
-    <>
-      <Typography 
-        variant="h4" 
-        gutterBottom 
-        sx={{ 
-          color: '#800000',
-          fontWeight: 'bold', 
-          textAlign: { xs: 'start', md: 'center' },
-          fontSize: { xs: '1.5rem', sm: '2rem' },
-          mb: 3
+    <Box sx={{ width: '100%', maxWidth: '100%' }}>
+      {/* Editorial Partner Folio Header */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2, sm: 3 },
+          mb: 2.5,
+          borderRadius: '14px',
+          backgroundColor: SANGAM_TOKENS.card,
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          borderTop: `3px solid ${SANGAM_TOKENS.champagneGold}`,
         }}
       >
-        Welcome, {promoter?.promoter_name || "Partner"}
-      </Typography>
-      
-      <Divider sx={{ height: '1px', my: 2 }} />
+        <Typography
+          variant="caption"
+          sx={{
+            display: 'block',
+            color: SANGAM_TOKENS.champagneText,
+            fontWeight: 700,
+            fontSize: '0.7rem',
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            mb: 0.25,
+          }}
+        >
+          Girija Kalyana Partner Console
+        </Typography>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: SANGAM_TOKENS.midnightInk,
+            fontWeight: 700,
+            fontSize: { xs: '1.45rem', sm: '1.85rem' },
+          }}
+        >
+          Welcome, {promoter?.promoter_name || "Partner"}
+        </Typography>
+        <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted, mt: 0.5 }}>
+          Share your referral link, verify member photos, and track referred profiles in real time.
+        </Typography>
+      </Paper>
 
-      {/* Top Cards Section */}
+      {/* Top Overview Strip */}
       <Box
         sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 3,
-          justifyContent: 'center',
-          alignItems: 'stretch'
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+          gap: 2,
+          mb: 2.5,
         }}
       >
         <Card
+          elevation={0}
           sx={{
-            backgroundColor: '#fff1f2',
-            borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(128,0,0,0.08)',
-            border: '1px solid rgba(128,0,0,0.15)',
-            flex: 1,
-            minWidth: { xs: '100%', sm: '260px' },
+            backgroundColor: SANGAM_TOKENS.card,
+            borderRadius: '14px',
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
           }}
         >
-          <CardContent sx={{ textAlign: 'center', p: 2 }}>
-            <Typography variant="body1" sx={{ color: '#800000', fontWeight: 'bold' }}>
-              Promoter Plan
+          <CardContent sx={{ textAlign: 'center', p: 2.25 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: SANGAM_TOKENS.inkMuted,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+              }}
+            >
+              Partner Tier
             </Typography>
-            <Typography variant="h5" sx={{ color: '#800000', fontWeight: 'bold', mt: 1 }}>
+            <Typography
+              variant="h5"
+              sx={{
+                fontFamily: "'Outfit', sans-serif",
+                color: SANGAM_TOKENS.midnightInk,
+                fontWeight: 700,
+                mt: 0.75,
+              }}
+            >
               {promoter?.membership_type || "Partner"}
             </Typography>
           </CardContent>
         </Card>
 
         <Card
+          elevation={0}
           sx={{
-            backgroundColor: '#e8f5e9',
-            borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-            flex: 1,
-            minWidth: { xs: '100%', sm: '260px' },
+            backgroundColor: SANGAM_TOKENS.champagneSoft,
+            borderRadius: '14px',
+            border: `1px solid ${SANGAM_TOKENS.champagneGold}`,
           }}
         >
-          <CardContent sx={{ textAlign: 'center', p: 2 }}>
-            <Typography variant="body1" sx={{ color: '#2e7d32', fontWeight: 'bold' }}>
-              Your Promo / Referral Code
+          <CardContent sx={{ textAlign: 'center', p: 2.25 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: SANGAM_TOKENS.champagneText,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+              }}
+            >
+              Your Referral Code
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mt: 1 }}>
-              <Typography variant="h5" sx={{ color: '#1b5e20', fontWeight: 'bold', letterSpacing: '1px' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mt: 0.75 }}>
+              <Typography
+                variant="h5"
+                sx={{
+                  fontFamily: "'Outfit', sans-serif",
+                  color: SANGAM_TOKENS.midnightInk,
+                  fontWeight: 700,
+                  letterSpacing: '0.06em',
+                }}
+              >
                 {promoter?.promoter_id || "N/A"}
               </Typography>
-              {promoCode && (
+              {promoCode && promoCode !== "N/A" && (
                 <Tooltip title="Copy Promo Code">
                   <IconButton
                     size="small"
@@ -266,7 +233,7 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
                       navigator.clipboard.writeText(promoCode);
                       toast.success(`Copied Code: ${promoCode}`);
                     }}
-                    sx={{ color: '#1b5e20' }}
+                    sx={{ color: SANGAM_TOKENS.midnightInk }}
                   >
                     <ContentCopy fontSize="small" />
                   </IconButton>
@@ -277,56 +244,55 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
         </Card>
 
         <Card
+          elevation={0}
           sx={{
-            backgroundColor: '#e3f2fd',
-            borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-            flex: 1,
-            minWidth: { xs: '100%', sm: '260px' },
+            backgroundColor: SANGAM_TOKENS.card,
+            borderRadius: '14px',
+            border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
           }}
         >
           <CardContent
             sx={{
-              p: 2,
+              p: 2.25,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               textAlign: 'center',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-              <Event color="primary" sx={{ mr: 1 }} />
-              <Typography variant="body1" sx={{ color: '#1565c0', fontWeight: 'bold' }}>
-                Account Info
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1 }}>
+              <Event sx={{ color: SANGAM_TOKENS.champagneText, fontSize: 18 }} />
+              <Typography
+                variant="caption"
+                sx={{
+                  color: SANGAM_TOKENS.inkMuted,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                }}
+              >
+                Account Status
               </Typography>
             </Box>
 
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', sm: 'row' },
-                alignItems: 'center',
-                gap: 1.5,
-                mt: 0.5,
-              }}
-            >
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1 }}>
               <Chip
+                size="small"
                 label={`Joined: ${promoter?.registration_date || "Active"}`}
-                color="primary"
                 variant="outlined"
                 sx={{
-                  fontWeight: 'bold',
-                  borderWidth: 2,
-                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  borderColor: SANGAM_TOKENS.sandBorder,
+                  color: SANGAM_TOKENS.midnightInk,
                 }}
               />
               <Chip
+                size="small"
                 label={promoter?.status ? promoter.status.toUpperCase() : "ACTIVE"}
-                color="success"
-                variant="filled"
                 sx={{
-                  fontWeight: 'bold',
-                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  backgroundColor: SANGAM_TOKENS.tulsiTint,
+                  color: SANGAM_TOKENS.tulsiJade,
                 }}
               />
             </Box>
@@ -334,14 +300,14 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
         </Card>
       </Box>
 
-      {/* Referral Link */}
+      {/* Referral Link Card */}
       <Card
+        elevation={0}
         sx={{
-          borderRadius: '12px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-          border: '1px solid #e2e8f0',
-          backgroundColor: '#ffffff',
-          my: 2.5,
+          borderRadius: '14px',
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          backgroundColor: SANGAM_TOKENS.card,
+          mb: 2,
           p: { xs: 2, sm: 2.5 },
         }}
       >
@@ -355,16 +321,16 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
           }}
         >
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
+            <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted, fontWeight: 600 }}>
               Your Referral Link
             </Typography>
             <Typography
               variant="body1"
               sx={{
                 fontWeight: 600,
-                color: '#0B192C',
+                color: SANGAM_TOKENS.midnightInk,
                 fontFamily: 'monospace',
-                fontSize: { xs: '0.85rem', sm: '0.95rem' },
+                fontSize: { xs: '0.84rem', sm: '0.94rem' },
                 mt: 0.5,
                 wordBreak: 'break-all',
               }}
@@ -380,13 +346,14 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
               onClick={handleCopyLink}
               startIcon={copied ? <Check /> : <ContentCopy />}
               sx={{
-                backgroundColor: copied ? '#16a34a' : '#0B192C',
+                backgroundColor: copied ? SANGAM_TOKENS.tulsiJade : SANGAM_TOKENS.midnightInk,
                 color: '#fff',
                 textTransform: 'none',
                 fontWeight: 600,
-                borderRadius: '8px',
+                borderRadius: '10px',
+                minHeight: 40,
                 px: 2,
-                '&:hover': { backgroundColor: copied ? '#15803d' : '#1e293b' },
+                '&:hover': { backgroundColor: copied ? '#0b543a' : SANGAM_TOKENS.midnightLight },
               }}
             >
               {copied ? 'Copied' : 'Copy Link'}
@@ -400,7 +367,8 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
               sx={{
                 textTransform: 'none',
                 fontWeight: 600,
-                borderRadius: '8px',
+                borderRadius: '10px',
+                minHeight: 40,
                 px: 2,
               }}
             >
@@ -411,13 +379,14 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
               variant="outlined"
               onClick={() => window.open(referralLink, '_blank')}
               sx={{
-                color: '#0B192C',
-                borderColor: '#cbd5e1',
+                color: SANGAM_TOKENS.midnightInk,
+                borderColor: SANGAM_TOKENS.sandBorder,
                 textTransform: 'none',
                 fontWeight: 600,
-                borderRadius: '8px',
+                borderRadius: '10px',
+                minHeight: 40,
                 px: 2,
-                '&:hover': { borderColor: '#0B192C', backgroundColor: 'rgba(11, 25, 44, 0.04)' },
+                '&:hover': { borderColor: SANGAM_TOKENS.champagneGold, backgroundColor: SANGAM_TOKENS.champagneSoft },
               }}
             >
               Add User
@@ -428,30 +397,31 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
               onClick={() => setLoginLinkDialogOpen(true)}
               startIcon={<Key />}
               sx={{
-                background: 'linear-gradient(135deg, #800000 0%, #991B1B 100%)',
-                color: '#fff',
+                backgroundColor: SANGAM_TOKENS.champagneGold,
+                color: SANGAM_TOKENS.midnightInk,
                 textTransform: 'none',
-                fontWeight: 600,
-                borderRadius: '8px',
+                fontWeight: 700,
+                borderRadius: '10px',
+                minHeight: 40,
                 px: 2,
-                '&:hover': { background: 'linear-gradient(135deg, #660000 0%, #800000 100%)' },
+                '&:hover': { backgroundColor: '#C49B26' },
               }}
             >
-              Generate User Login Link
+              Generate Login Link
             </Button>
           </Box>
         </Box>
       </Card>
 
-      {/* Quick Assisted Login Card */}
+      {/* Assisted Login Helper Banner */}
       <Card
+        elevation={0}
         sx={{
-          borderRadius: '12px',
-          boxShadow: '0 2px 8px rgba(128,0,0,0.06)',
-          border: '1.5px solid rgba(212, 175, 55, 0.4)',
-          backgroundColor: '#FFFDF9',
-          my: 2,
-          p: { xs: 2, sm: 2.2 },
+          borderRadius: '14px',
+          border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+          backgroundColor: SANGAM_TOKENS.champagneSoft,
+          mb: 3,
+          p: { xs: 2, sm: 2.25 },
         }}
       >
         <Box
@@ -469,22 +439,22 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
                 width: 44,
                 height: 44,
                 borderRadius: '10px',
-                background: 'linear-gradient(135deg, #800000 0%, #991B1B 100%)',
+                backgroundColor: SANGAM_TOKENS.midnightInk,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#D4AF37',
+                color: SANGAM_TOKENS.champagneGold,
                 flexShrink: 0,
               }}
             >
               <Key />
             </Box>
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#800000' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: SANGAM_TOKENS.midnightInk }}>
                 Assisted 1-Click Login Link Generator
               </Typography>
-              <Typography variant="body2" sx={{ color: '#4b5563', fontSize: '0.85rem' }}>
-                Help non-tech-savvy users log in directly without entering credentials. Generates a secure, 15-day single-use link.
+              <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: '0.85rem' }}>
+                Help referred members sign in without entering credentials. Generates a secure, 15-day single-use link.
               </Typography>
             </Box>
           </Box>
@@ -494,16 +464,15 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
             onClick={() => setLoginLinkDialogOpen(true)}
             startIcon={<Key />}
             sx={{
-              background: 'linear-gradient(135deg, #800000 0%, #991B1B 100%)',
-              color: '#FFFDF9',
+              backgroundColor: SANGAM_TOKENS.midnightInk,
+              color: '#fff',
               textTransform: 'none',
               fontWeight: 700,
-              borderRadius: '8px',
+              borderRadius: '10px',
+              minHeight: 42,
               px: 2.5,
-              py: 1,
               whiteSpace: 'nowrap',
-              boxShadow: '0 4px 12px rgba(128,0,0,0.25)',
-              '&:hover': { background: 'linear-gradient(135deg, #660000 0%, #800000 100%)' },
+              '&:hover': { backgroundColor: SANGAM_TOKENS.midnightLight },
             }}
           >
             Generate Login Link
@@ -511,111 +480,82 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
         </Box>
       </Card>
 
-      <Divider sx={{ height: '1px', my: 3 }} />
+      <Divider sx={{ borderColor: SANGAM_TOKENS.sandBorder, mb: 2.5 }} />
 
-      {/* User Cards Section */}
-      <Typography 
-        variant="h5" 
-        gutterBottom 
-        sx={{ 
-          color: '#800000', 
-          fontWeight: 'bold', 
-          mb: 3,
-          textAlign: 'center',
-          fontSize: { xs: '1.3rem', sm: '1.5rem' }
+      <Typography
+        variant="h5"
+        sx={{
+          fontFamily: "'Outfit', sans-serif",
+          color: SANGAM_TOKENS.midnightInk,
+          fontWeight: 700,
+          mb: 2,
+          fontSize: { xs: '1.25rem', sm: '1.5rem' },
         }}
       >
-        Real-Time Performance Statistics
+        Referral Roster Overview
       </Typography>
-      
+
       {isLoading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-          <CircularProgress color="secondary" />
+          <CircularProgress sx={{ color: SANGAM_TOKENS.midnightInk }} />
         </Box>
       ) : (
         <Box
           sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 3,
-            justifyContent: 'center',
-            alignItems: 'stretch'
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+            gap: 2,
           }}
         >
-          {statCards.map((item, index) => (
+          {statCards.map((item) => (
             <Card
-              key={index}
-              onClick={() => {
-                if (item.link) navigate(item.link);
-              }}
+              key={item.title}
+              elevation={0}
+              onClick={() => navigate(item.link)}
               sx={{
-                flex: '1 1 260px',
-                maxWidth: { xs: '100%', sm: 'calc(50% - 24px)', md: 'calc(33.333% - 24px)', lg: 'calc(25% - 24px)' },
-                minWidth: '240px',
-                minHeight: '130px',
-                borderRadius: '12px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                border: '1px solid #e2e8f0',
-                borderLeft: `5px solid ${item.color}`,
-                backgroundColor: '#ffffff',
-                cursor: item.link ? 'pointer' : 'default',
-                transition: 'all 0.25s ease',
-                '&:hover': item.link ? {
-                  transform: 'translateY(-4px)',
-                  boxShadow: '0 8px 20px rgba(0,0,0,0.12)',
-                  borderColor: item.color,
-                } : {},
+                borderRadius: '14px',
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                backgroundColor: SANGAM_TOKENS.card,
+                cursor: 'pointer',
+                transition: 'border-color 180ms ease, box-shadow 180ms ease',
+                '&:hover': {
+                  borderColor: SANGAM_TOKENS.champagneGold,
+                  boxShadow: '0 8px 20px rgba(136, 19, 55, 0.08)',
+                },
               }}
             >
               <CardContent sx={{ p: 2.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
                   <Avatar
                     sx={{
-                      backgroundColor: `${item.color}20`,
+                      backgroundColor: item.bgTint,
                       color: item.color,
                       width: 44,
                       height: 44,
+                      borderRadius: '12px',
                     }}
                   >
-                    {getIconComponent(item.icon)}
+                    {item.icon}
                   </Avatar>
                   <Typography
-                    variant="h5"
+                    variant="h4"
                     sx={{
-                      color: item.color,
-                      fontWeight: 'bold',
-                      fontSize: '1.5rem',
+                      fontFamily: "'Outfit', sans-serif",
+                      color: SANGAM_TOKENS.midnightInk,
+                      fontWeight: 700,
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                   >
                     {item.value}
                   </Typography>
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: '#475569',
-                      fontWeight: 600,
-                      textAlign: 'start',
-                      fontSize: '0.9rem'
-                    }}
-                  >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                  <Typography variant="body2" sx={{ color: SANGAM_TOKENS.inkPrimary, fontWeight: 700 }}>
                     {item.title}
                   </Typography>
-                  {item.link && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: item.color,
-                        fontWeight: 600,
-                        fontSize: '0.75rem',
-                        whiteSpace: 'nowrap',
-                        ml: 1
-                      }}
-                    >
-                      {item.actionText}
-                    </Typography>
-                  )}
+                  <Typography variant="caption" sx={{ color: item.color, fontWeight: 700 }}>
+                    {item.actionText} →
+                  </Typography>
                 </Box>
               </CardContent>
             </Card>
@@ -623,12 +563,11 @@ const DashboardContent = ({ sidebarData }: { sidebarData?: any } = {}) => {
         </Box>
       )}
 
-      {/* Dialog for Generating One-Time User Login Link */}
       <GenerateLoginLinkDialog
         open={loginLinkDialogOpen}
         onClose={() => setLoginLinkDialogOpen(false)}
       />
-    </>
+    </Box>
   );
 };
 

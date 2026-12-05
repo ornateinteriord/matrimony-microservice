@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +26,7 @@ import {
   Security,
   Refresh,
 } from "@mui/icons-material";
-import { toast } from "react-toastify";
+import { toast } from "../../../utils/toast";
 import { useGenerateLoginLinkMutation } from "../../api/Auth";
 
 interface GenerateLoginLinkDialogProps {

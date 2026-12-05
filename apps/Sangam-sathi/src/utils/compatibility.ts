@@ -69,22 +69,42 @@ export const calculatePureAge = (dob: any): number | null => {
 export const parseHeightCm = (heightValue: any): number | null => {
   if (heightValue === undefined || heightValue === null) return null;
   if (typeof heightValue === "number" && Number.isFinite(heightValue)) {
-    return heightValue >= 100 && heightValue <= 250 ? Math.round(heightValue) : null;
+    if (heightValue >= 100 && heightValue <= 250) return Math.round(heightValue);
+    if (heightValue >= 1 && heightValue <= 2.5) return Math.round(heightValue * 100);
+    return null;
   }
 
   const raw = String(heightValue).trim();
   if (!raw) return null;
 
-  const cmMatch = /(\d{3})\s*cm/i.exec(raw);
+  const cmMatch = /(\d{2,3}(?:\.\d+)?)\s*cm/i.exec(raw);
   if (cmMatch) {
-    return parseInt(cmMatch[1], 10);
+    const val = Math.round(parseFloat(cmMatch[1]));
+    return val >= 100 && val <= 250 ? val : null;
   }
 
-  const ftInMatch = /(\d)\s*['′]\s*(\d{1,2})?/.exec(raw);
+  const metersMatch = /^(\d(?:\.\d{1,2})?)\s*m(?:eters?)?$/i.exec(raw);
+  if (metersMatch) {
+    const val = Math.round(parseFloat(metersMatch[1]) * 100);
+    return val >= 100 && val <= 250 ? val : null;
+  }
+
+  const ftInMatch = /(\d)\s*(?:['′]|ft\.?|feet)\s*(\d{1,2})?\s*(?:["″]|in\.?|inches)?/i.exec(raw);
   if (ftInMatch) {
     const feet = parseInt(ftInMatch[1], 10);
     const inches = ftInMatch[2] ? parseInt(ftInMatch[2], 10) : 0;
-    return Math.round((feet * 12 + inches) * 2.54);
+    if (feet >= 3 && feet <= 8 && inches >= 0 && inches <= 11) {
+      return Math.round((feet * 12 + inches) * 2.54);
+    }
+  }
+
+  const dottedFtMatch = /^([3-7])\.(\d{1,2})$/.exec(raw);
+  if (dottedFtMatch) {
+    const feet = parseInt(dottedFtMatch[1], 10);
+    const inches = parseInt(dottedFtMatch[2], 10);
+    if (inches >= 0 && inches <= 11) {
+      return Math.round((feet * 12 + inches) * 2.54);
+    }
   }
 
   const numeric = Number(raw);
@@ -96,15 +116,8 @@ export const parseHeightCm = (heightValue: any): number | null => {
 };
 
 export const formatHeightLabel = (heightValue: any): string => {
-  const raw = String(heightValue || "").trim();
+  const raw = String(heightValue ?? "").trim();
   if (!raw) return "Height N/A";
-
-  const ftInMatch = /(\d)\s*['′]\s*(\d{1,2})?/.exec(raw);
-  if (ftInMatch) {
-    const feet = ftInMatch[1];
-    const inches = ftInMatch[2] || "0";
-    return `${feet}'${inches}"`;
-  }
 
   const cm = parseHeightCm(raw);
   if (cm) return `${cm} cm`;

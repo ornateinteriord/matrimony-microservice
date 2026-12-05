@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   Box,
   MenuItem,
@@ -12,9 +12,9 @@ import {
 import { useGetMemberDetails, useUpdateProfile } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
 import { LoadingComponent } from "../../../../App";
-import { toast } from "react-toastify";
+import { toast } from "../../../../utils/toast";
 
-const LifeStyle = () => {
+const LifeStyle = ({ render }: any) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const registerNo = TokenService.getRegistrationNo();
@@ -56,8 +56,7 @@ const LifeStyle = () => {
 
   const handleSave = () => {
     updateProfile(formData, {
-      onSuccess: () => toast.success("Profile updated successfully!"),
-      onError: () => toast.error("Failed to update profile.")
+      onSuccess: () => render?.(),
     });
   };
 
@@ -208,10 +207,12 @@ const LifeStyle = () => {
           variant="outlined"
           fullWidth={isMobile}
           sx={{
-            color: "black",
+            color: "#1A1625",
+             border:'1px solid #EAE2D6',
             backgroundColor: "#fff",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#fff" },
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#FFFDF9", borderColor: "#881337" },
             width: isMobile ? "100%" : "130px"
           }}
         >
@@ -223,9 +224,10 @@ const LifeStyle = () => {
           disabled={isUpdating}
           fullWidth={isMobile}
           sx={{
-            backgroundColor: "#34495e",
-            textTransform: "capitalize",
-            "&:hover": { backgroundColor: "#2c3e50" },
+            backgroundColor: "#881337",
+            textTransform: "none",
+            borderRadius: "10px",
+            "&:hover": { backgroundColor: "#9F1239" },
             width: isMobile ? "100%" : "130px"
           }}
         >

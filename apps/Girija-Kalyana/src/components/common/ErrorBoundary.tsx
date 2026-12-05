@@ -1,5 +1,5 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
-import Error500Page from "./Error500Page";
+import React, { Component, ErrorInfo, ReactNode } from 'react';
+import Error500Page from './Error500Page';
 
 interface Props {
   children: ReactNode;
@@ -22,10 +22,10 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("Uncaught error caught by ErrorBoundary:", error, errorInfo);
+    console.error('Uncaught error inside ErrorBoundary:', error, errorInfo);
   }
 
-  public handleReset = () => {
+  private handleReset = () => {
     this.setState({ hasError: false, error: null });
   };
 

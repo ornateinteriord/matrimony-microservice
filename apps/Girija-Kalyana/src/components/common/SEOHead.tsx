@@ -1,6 +1,6 @@
-import React from "react";
-import usePageMetadata from "../../hooks/usePageMetadata";
-import { PageMetadata } from "../../types/seo";
+import React from 'react';
+import { PageMetadata } from '../../types/seo';
+import usePageMetadata from '../../hooks/usePageMetadata';
 
 export const SEOHead: React.FC<PageMetadata> = ({
   title,

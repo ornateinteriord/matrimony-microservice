@@ -33,7 +33,7 @@ import {
   CheckCircleOutline,
   PhotoLibrary
 } from '@mui/icons-material';
-import { toast } from 'react-toastify';
+import { toast } from '../../../utils/toast';
 import { get, post } from '../../api/authHooks';
 import { useAdminIncompletePayments, useResolveIncompletePayment } from '../../api/Admin';
 
@@ -270,9 +270,6 @@ const IncompletePayments = () => {
               page={page}
               onChange={handlePageChange}
               color="primary"
-              siblingCount={0}
-              boundaryCount={1}
-              size="small"
             />
           </Box>
         </>

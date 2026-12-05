@@ -1,17 +1,15 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   TextField,
   Button,
   Typography,
   Box,
-  Grid,
   InputAdornment,
+  Paper,
 } from "@mui/material";
-import axios from "axios";
 import { FaSearch } from "react-icons/fa";
 import { getAllUserProfiles } from "../../api/Admin";
-import { toast } from "react-toastify";
-import DataTable from "react-data-table-component";
+import { toast } from "../../../utils/toast";
 import {
   customStyles,
   getUserReportsColumns,
@@ -19,23 +17,48 @@ import {
 import { LoadingTextSpinner } from "../../../utils/common";
 import PaginationDataTable from "../../common/PaginationDataTable";
 
-const UserReports = () => {
-  const { data , isPending:isLoading, isError, error, mutate : fetchUsers } = getAllUserProfiles();
+const UserReports = ({ embedded = false }: { embedded?: boolean }) => {
+  const { data, isPending: isLoading, isError, error, mutate: fetchUsers } = getAllUserProfiles();
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-  const users = data?.content || []
-  const [paginationModel,setPaginationModel] = useState({page:0,pageSize:50})
+  const users = data?.content || [];
+  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
 
   useEffect(() => {
-    if (isError) {
-      toast.error(error.message);
+    if (isError && error) {
+      toast.error((error as any)?.message || "Failed to fetch reports");
     }
   }, [isError, error]);
 
   useEffect(() => {
-    fetchUsers({page : paginationModel.page, pageSize: paginationModel.pageSize});
-  },[ paginationModel.page, paginationModel.pageSize]);
+    fetchUsers({
+      page: paginationModel.page,
+      pageSize: paginationModel.pageSize,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      search: search || undefined,
+    });
+  }, [paginationModel.page, paginationModel.pageSize]);
+
+  const handleApplyDateFilter = () => {
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+    fetchUsers({
+      page: 0,
+      pageSize: paginationModel.pageSize,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      search: search || undefined,
+    });
+  };
+
+  const handleResetFilters = () => {
+    setSearch("");
+    setFromDate("");
+    setToDate("");
+    setPaginationModel({ page: 0, pageSize: 50 });
+    fetchUsers({ page: 0, pageSize: 50 });
+  };
 
   const handleSearchChange = (event) => {
     setSearch(event.target.value);
@@ -70,87 +93,117 @@ const UserReports = () => {
   });
 
   return (
-    <Box padding={2} marginTop={8}>
-      <Box>
+    <Box sx={{ p: embedded ? 0 : { xs: 1.5, sm: 2.5 } }}>
+      {!embedded && (
         <Typography
           variant="h4"
-          color="#34495e"
-          fontFamily={"Outfit sans-serif"}
-          sx={{ textAlign: { xs: "center", sm: "left" } }}
+          fontWeight={700}
+          sx={{
+            fontFamily: "'Outfit', sans-serif",
+            color: "#881337",
+            textAlign: { xs: "center", sm: "left" },
+            mb: 2,
+          }}
         >
           Users Reports
         </Typography>
-      </Box>
+      )}
 
-      <Grid
-        container
-        spacing={2}
-        alignItems="center"
-        flexDirection={"row"}
-        justifyContent={"space-between"}
-        marginTop={1}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 1.75, sm: 2 },
+          borderRadius: "14px",
+          border: "1px solid #EAE2D6",
+          backgroundColor: "#FFFFFF",
+        }}
       >
-        <Grid item xs={12} sm={6} md={3}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            alignItems: { xs: "stretch", md: "center" },
+            justifyContent: "space-between",
+            gap: 1.5,
+          }}
+        >
           <TextField
+            size="small"
             label="Search"
             variant="outlined"
-            fullWidth
             value={search}
             onChange={handleSearchChange}
-            sx={{ width: { xs: "100%", sm: "auto", md: "auto" }, mb: "20px" }}
+            sx={{ width: { xs: "100%", md: 280 } }}
             InputProps={{
               startAdornment: (
-                <InputAdornment position="start" style={{ marginRight: "8px" }}>
+                <InputAdornment position="start">
                   <FaSearch />
                 </InputAdornment>
               ),
             }}
           />
-        </Grid>
 
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            paddingLeft: "16px",
-            width: { xs: "100%", sm: "auto", md: "auto" },
-            flexDirection: { xs: "column", sm: "row" },
-          }}
-        >
-          <TextField
-            label="From Date"
-            type="date"
-            InputLabelProps={{ shrink: true }}
-            sx={{ width: { xs: "100%", sm: "auto", md: "auto" } }}
-            value={fromDate}
-            onChange={handleFromDateChange}
-          />
-
-          <TextField
-            label="To Date"
-            type="date"
-            InputLabelProps={{ shrink: true }}
-            value={toDate}
-            onChange={handleToDateChange}
-            sx={{ width: { xs: "100%", sm: "auto", md: "auto" } }}
-          />
-
-          <Button
-            variant="contained"
-            color="primary"
+          <Box
             sx={{
-              padding: "14px 22px",
-              backgroundColor: "#34495e",
-              textTransform: "capitalize",
+              display: "flex",
+              alignItems: { xs: "stretch", sm: "center" },
+              gap: 1.25,
+              flexDirection: { xs: "column", sm: "row" },
+              flexWrap: "wrap",
             }}
           >
-            Submit
-          </Button>
-        </Box>
-      </Grid>
+            <TextField
+              size="small"
+              label="From Date"
+              type="date"
+              InputLabelProps={{ shrink: true }}
+              value={fromDate}
+              onChange={handleFromDateChange}
+            />
 
-        <PaginationDataTable
+            <TextField
+              size="small"
+              label="To Date"
+              type="date"
+              InputLabelProps={{ shrink: true }}
+              value={toDate}
+              onChange={handleToDateChange}
+            />
+
+            <Button
+              variant="contained"
+              onClick={handleApplyDateFilter}
+              sx={{
+                px: 2.5,
+                backgroundColor: "#881337",
+                textTransform: "none",
+                fontWeight: 700,
+                borderRadius: "10px",
+                "&:hover": { backgroundColor: "#9F1239" },
+              }}
+            >
+              Apply Filter
+            </Button>
+
+            {(fromDate || toDate || search) && (
+              <Button
+                variant="outlined"
+                onClick={handleResetFilters}
+                sx={{
+                  textTransform: "none",
+                  borderColor: "#EAE2D6",
+                  color: "#1A1625",
+                  borderRadius: "10px",
+                }}
+              >
+                Reset
+              </Button>
+            )}
+          </Box>
+        </Box>
+      </Paper>
+
+      <PaginationDataTable
         columns={getUserReportsColumns()}
         data={filteredRecords}
         customStyles={customStyles}

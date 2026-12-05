@@ -1,34 +1,6 @@
-.nav-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.Dash-app-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  height: 64px;
-  background: linear-gradient(135deg, #542030 0%, #722F43 100%);
-  border-bottom: 2px solid #C49A55;
-  color: #FAF6F0;
-  z-index: 1201;
-  box-shadow: 0 4px 16px rgba(84, 32, 48, 0.18);
-}
-
-.Dashnavbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0 16px;
-}
-
-.Dashnavbar .Dashmenu {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+﻿.admin-console-root {
+  font-family: "Outfit", sans-serif;
+  min-height: 100dvh;
+  background-color: #FFFDF9;
+  overflow-x: clip;
 }
