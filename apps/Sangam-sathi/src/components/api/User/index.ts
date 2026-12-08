@@ -675,6 +675,38 @@ export const useCheckPromoCode = () => {
   });
 };
 
+export const useGetConnectionsQuery = (
+  userId?: string | null,
+  page = 1,
+  pageSize = 6
+) => {
+  return useQuery({
+    queryKey: ["connections", userId, page, pageSize],
+    queryFn: async () => {
+      const response = await get(`/api/user/connections/${userId}`, {
+        page,
+        pageSize,
+        userId,
+      });
+
+      if (response?.success) {
+        return {
+          connections: response.content || [],
+          currentPage: response.currentPage,
+          pageSize: response.pageSize,
+          totalRecords: response.totalRecords,
+        };
+      }
+      throw new Error(response?.message || "Failed to fetch connections");
+    },
+    enabled: Boolean(userId),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+    retry: 1,
+  });
+};
+
 export const useGetConnections = () => {
   return useMutation<any, any, any>({
     mutationFn: async ({ page, pageSize, userId }: any) => {

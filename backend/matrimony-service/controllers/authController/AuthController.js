@@ -528,47 +528,53 @@ const resetPassword = async (req, res) => {
 
 const getDashboardStats = async (req, res) => {
   try {
-    const totalProfiles = await profile.countDocuments({});
     const startOfWeek = new Date();
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay()); // Start of current week (Sunday)
+    startOfWeek.setHours(0, 0, 0, 0);
 
     const startOfMonth = new Date();
     startOfMonth.setDate(1); // Start of current month
+    startOfMonth.setHours(0, 0, 0, 0);
 
-    const thisWeekRegistrations = await profile.countDocuments({
-      $expr: {
-        $gte: [
-          {
-            $dateFromString: {
-              dateString: "$registration_date",
-              format: "%m/%d/%Y",
-            },
+    // Single aggregation pass instead of 3 full collection scans
+    const [statsAgg] = await profile.aggregate([
+      {
+        $project: {
+          _regDate: {
+            $ifNull: [
+              {
+                $dateFromString: {
+                  dateString: "$registration_date",
+                  format: "%m/%d/%Y",
+                  onError: null,
+                  onNull: null,
+                },
+              },
+              "$createdAt",
+            ],
           },
-          startOfWeek,
-        ],
+        },
       },
-    });
-
-    const thisMonthRegistrations = await profile.countDocuments({
-      $expr: {
-        $gte: [
-          {
-            $dateFromString: {
-              dateString: "$registration_date",
-              format: "%m/%d/%Y",
-            },
+      {
+        $group: {
+          _id: null,
+          totalProfiles: { $sum: 1 },
+          thisWeekRegistrations: {
+            $sum: { $cond: [{ $gte: ["$_regDate", startOfWeek] }, 1, 0] },
           },
-          startOfMonth,
-        ],
+          thisMonthRegistrations: {
+            $sum: { $cond: [{ $gte: ["$_regDate", startOfMonth] }, 1, 0] },
+          },
+        },
       },
-    });
+    ]);
 
     res.status(200).json({
       success: true,
       stats: {
-        totalProfiles,
-        thisWeekRegistrations,
-        thisMonthRegistrations,
+        totalProfiles: statsAgg?.totalProfiles || 0,
+        thisWeekRegistrations: statsAgg?.thisWeekRegistrations || 0,
+        thisMonthRegistrations: statsAgg?.thisMonthRegistrations || 0,
       },
     });
   } catch (error) {

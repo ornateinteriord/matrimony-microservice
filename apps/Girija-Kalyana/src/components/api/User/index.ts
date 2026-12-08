@@ -299,6 +299,8 @@ export const useGetMemberDetails = (reg_No?: any) => {
       }
     },
     enabled: !!reg_No,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
   });
 };
 
@@ -627,7 +629,8 @@ export const useInterestCountsQuery = (regNo?: string | null) => {
       };
     },
     enabled: Boolean(regNo),
-    staleTime: 30_000,
+    staleTime: 45_000,
+    gcTime: 5 * 60_000,
   });
 };
 
@@ -638,6 +641,36 @@ export const useUserInteractionSets = (regNo?: string | null) => {
     queryFn: async () => {
       if (!regNo) {
         return extractInteractionSets({});
+      }
+
+      try {
+        const compact = await get(`/api/user/interaction-sets/${regNo}`);
+        if (compact?.success && compact?.data) {
+          const d = compact.data;
+          const receivedSenderIds: string[] = Array.isArray(d.receivedSenderIds) ? d.receivedSenderIds : [];
+          const sentRecipientIds: string[] = Array.isArray(d.sentRecipientIds) ? d.sentRecipientIds : [];
+          const connectedIds: string[] = Array.isArray(d.connectedIds) ? d.connectedIds : [];
+          const actedSet = new Set<string>([
+            ...receivedSenderIds,
+            ...sentRecipientIds,
+            ...connectedIds,
+          ]);
+          return {
+            receivedSenderIds,
+            sentRecipientIds,
+            connectedIds,
+            actedOnIds: Array.from(actedSet),
+            receivedProfiles: Array.isArray(d.receivedProfiles) ? d.receivedProfiles : [],
+            receivedTotalRecords:
+              typeof d.receivedTotalRecords === "number"
+                ? d.receivedTotalRecords
+                : receivedSenderIds.length,
+          };
+        }
+      } catch (err: any) {
+        if (err?.response?.status && err.response.status !== 404) {
+          // Fall back cleanly if endpoint isn't deployed yet
+        }
       }
 
       const [receivedRes, sentRes, connectionsRes] = await Promise.allSettled([
@@ -659,7 +692,8 @@ export const useUserInteractionSets = (regNo?: string | null) => {
       });
     },
     enabled: Boolean(regNo),
-    staleTime: 30_000,
+    staleTime: 45_000,
+    gcTime: 5 * 60_000,
   });
 };
 
@@ -672,6 +706,38 @@ export const useCheckPromoCode = () => {
       }
       return await post("/api/promoter/promocheck", { promocode: trimmed });
     },
+  });
+};
+
+export const useGetConnectionsQuery = (
+  userId?: string | null,
+  page = 1,
+  pageSize = 6
+) => {
+  return useQuery({
+    queryKey: ["connections", userId, page, pageSize],
+    queryFn: async () => {
+      const response = await get(`/api/user/connections/${userId}`, {
+        page,
+        pageSize,
+        userId,
+      });
+
+      if (response?.success) {
+        return {
+          connections: response.content || [],
+          currentPage: response.currentPage,
+          pageSize: response.pageSize,
+          totalRecords: response.totalRecords,
+        };
+      }
+      throw new Error(response?.message || "Failed to fetch connections");
+    },
+    enabled: Boolean(userId),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
 };
 

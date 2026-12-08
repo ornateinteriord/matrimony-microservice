@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  BookmarkBorder,
   Dashboard as DashboardIcon,
   ExploreOutlined,
   FavoriteRounded,
@@ -24,6 +25,8 @@ import {
 import { NavItemConfig, SidebarConfig } from "../../types/navigation";
 import ProfileCompletionCard from "../common/ProfileCompletionCard";
 import { resolveMembershipStatus } from "../../utils/membership";
+import useStore from "../../store";
+import TokenService from "../token/tokenService";
 import { SANGAM_TOKENS } from "../../theme/theme";
 
 export interface SidebarMenuProps {
@@ -32,6 +35,7 @@ export interface SidebarMenuProps {
   handleProfileClick?: () => void;
   handleMatchesClick?: () => void;
   handleInterestClick?: () => void;
+  handleSavedClick?: () => void;
   handleViewAllClick?: () => void;
   handleSearchClick?: () => void;
   handleOpenLogoutDialog?: () => void;
@@ -71,6 +75,12 @@ export const createUserSidebarConfig = (_handlers?: {
       icon: HandshakeOutlined,
     },
     {
+      id: "saved",
+      title: "Saved Profiles",
+      path: "/user/saved",
+      icon: BookmarkBorder,
+    },
+    {
       id: "search",
       title: "Search",
       path: "/user/search",
@@ -103,6 +113,7 @@ const SidebarMenu: React.FC<SidebarMenuProps> = ({
   handleProfileClick,
   handleMatchesClick,
   handleInterestClick,
+  handleSavedClick,
   handleViewAllClick,
   handleSearchClick,
   handleOpenLogoutDialog,
@@ -111,12 +122,23 @@ const SidebarMenu: React.FC<SidebarMenuProps> = ({
   userProfile,
 }) => {
   const membership = resolveMembershipStatus(userProfile);
+  const regKey = String(
+    userProfile?.registration_no || TokenService.getRegistrationNo() || ""
+  ).trim();
+  const savedCount = useStore((s) =>
+    regKey ? (s.shortlistedIdsByUser[regKey] || []).length : 0
+  );
+  const seenSavedCount = useStore((s) =>
+    regKey ? s.seenShortlistCountByUser[regKey] ?? 0 : 0
+  );
+  const unseenSavedCount = Math.max(0, savedCount - seenSavedCount);
 
   const handlerMap: Record<string, (() => void) | undefined> = {
     "Home & Activity": handleDashboardClick,
     "My Bio-Data": handleProfileClick,
     "Discover Matches": handleMatchesClick,
     Interests: handleInterestClick,
+    "Saved Profiles": handleSavedClick,
     "Browse All": handleViewAllClick,
     Search: handleSearchClick,
     Logout: handleOpenLogoutDialog,
@@ -255,6 +277,20 @@ const SidebarMenu: React.FC<SidebarMenuProps> = ({
                       mr: 1,
                       "& .MuiBadge-badge": {
                         backgroundColor: SANGAM_TOKENS.sindoorRose,
+                        fontWeight: 700,
+                      },
+                    }}
+                  />
+                )}
+                {item.id === "saved" && unseenSavedCount > 0 && (
+                  <Badge
+                    badgeContent={unseenSavedCount}
+                    color="secondary"
+                    sx={{
+                      mr: 1,
+                      "& .MuiBadge-badge": {
+                        backgroundColor: SANGAM_TOKENS.champagneGold,
+                        color: SANGAM_TOKENS.inkPrimary,
                         fontWeight: 700,
                       },
                     }}

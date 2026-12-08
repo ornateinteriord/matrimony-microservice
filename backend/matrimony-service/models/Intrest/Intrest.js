@@ -46,6 +46,8 @@ interestSchema.index({ sender: 1, status: 1, createdAt: -1, _id: -1 });
 interestSchema.index({ sender: 1, status: 1, updatedAt: -1 });
 interestSchema.index({ recipient: 1, status: 1, updatedAt: -1 });
 interestSchema.index({ status: 1, updatedAt: -1 });
+interestSchema.index({ status: 1, sender: 1, recipient: 1 });
+interestSchema.index({ status: 1, recipient: 1, sender: 1 });
 interestSchema.index({ interest_id: -1 });
 
 

@@ -13,15 +13,17 @@ import {
   useTheme,
 } from "@mui/material";
 import {
+  BookmarkBorder,
   ExploreOutlined,
   FavoriteRounded,
   HandshakeOutlined,
 } from "@mui/icons-material";
+import useStore from "../../../store";
 import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
 import HomeUserTable from "../../userupgrade/HomeUserTable";
 import {
-  useGetConnections,
+  useGetConnectionsQuery,
   useGetMemberDetails,
   useInterestCountsQuery,
   useUserInteractionSets,
@@ -43,6 +45,10 @@ const UserDashboard = () => {
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const registerNo = TokenService.getRegistrationNo();
+  const regKey = String(registerNo || "").trim();
+  const savedCount = useStore((s) =>
+    regKey ? (s.shortlistedIdsByUser[regKey] || []).length : 0
+  );
   const navigate = useNavigate();
   const outletCtx = useOutletContext<UserLayoutContext | null>();
 
@@ -57,23 +63,13 @@ const UserDashboard = () => {
   const { data: interactionSets } = useUserInteractionSets(registerNo);
 
   const {
-    mutate: fetchConnections,
     data: connectionsDataRaw = {},
-    isPending: isLoadingConnections,
+    isLoading: isLoadingConnections,
     isError: isConnectionsError,
     error: connectionsError,
-  } = useGetConnections();
+    refetch: refetchConnections,
+  } = useGetConnectionsQuery(registerNo, currentPage, itemsPerPage);
   const connectionsData: any = connectionsDataRaw || {};
-
-  useEffect(() => {
-    if (registerNo) {
-      fetchConnections({
-        page: currentPage,
-        pageSize: itemsPerPage,
-        userId: registerNo,
-      });
-    }
-  }, [currentPage, registerNo, fetchConnections]);
 
   useEffect(() => {
     if (isProfileError && profileError) toast.error((profileError as any).message);
@@ -204,6 +200,22 @@ const UserDashboard = () => {
               >
                 Browse All
               </Button>
+              <Button
+                variant="outlined"
+                startIcon={<BookmarkBorder />}
+                onClick={() => navigate("/user/saved")}
+                sx={{
+                  borderColor: "rgba(255,255,255,0.28)",
+                  color: "#FFFFFF",
+                  borderRadius: "10px",
+                  "&:hover": {
+                    borderColor: SANGAM_TOKENS.champagneGold,
+                    backgroundColor: "rgba(255,255,255,0.08)",
+                  },
+                }}
+              >
+                {savedCount > 0 ? `Saved (${savedCount})` : "Saved Profiles"}
+              </Button>
             </Box>
           </Box>
 
@@ -303,8 +315,30 @@ const UserDashboard = () => {
             </Button>
           </Box>
 
-          {isLoadingConnections ? (
+          {isLoadingConnections && !connectionsData?.connections ? (
             <LoadingTextSpinner />
+          ) : isConnectionsError && !connectionsData?.connections ? (
+            <Paper
+              elevation={0}
+              sx={{
+                p: { xs: 3, sm: 4 },
+                textAlign: "center",
+                borderRadius: "16px",
+                border: `1px solid ${SANGAM_TOKENS.sandBorder}`,
+                backgroundColor: SANGAM_TOKENS.card,
+              }}
+            >
+              <Typography sx={{ fontWeight: 700, color: SANGAM_TOKENS.inkPrimary, mb: 0.75 }}>
+                Could not load connected profiles
+              </Typography>
+              <Button
+                variant="outlined"
+                onClick={() => refetchConnections()}
+                sx={{ mt: 1 }}
+              >
+                Retry
+              </Button>
+            </Paper>
           ) : connectionsData?.connections?.length > 0 ? (
             <Box
               sx={{

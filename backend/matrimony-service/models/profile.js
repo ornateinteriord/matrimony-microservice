@@ -177,5 +177,12 @@ ProfileSchema.index({ registration_no: 1, gender: 1 });
 ProfileSchema.index({ registration_no: 1, caste: 1 });
 ProfileSchema.index({ age: 1 });
 ProfileSchema.index({ height: 1 });
+ProfileSchema.index({ createdAt: -1, _id: -1 });
+ProfileSchema.index({ status: 1, gender: 1, createdAt: -1, _id: -1 });
+ProfileSchema.index({ status: 1, caste: 1, gender: 1, age: 1 });
+ProfileSchema.index({ status: 1, caste: 1, gender: 1, createdAt: -1, _id: -1 });
+ProfileSchema.index({ status: 1, image_verification: 1, createdAt: -1, _id: -1 });
+ProfileSchema.index({ registration_no: 1, status: 1 });
+ProfileSchema.index({ ref_no: 1, status: 1 });
 
 module.exports = mongoose.model('Profile', ProfileSchema);

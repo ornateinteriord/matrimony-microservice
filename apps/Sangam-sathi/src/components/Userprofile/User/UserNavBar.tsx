@@ -31,7 +31,6 @@ import {
   useUserInteractionSets,
 } from "../../api/User";
 import { toast } from "../../../utils/toast";
-import { LoadingComponent } from "../../../App";
 import SidebarMenu from "../../sidebar/SidebarMenu";
 import BottomNav from "../../common/BottomNav";
 import ExplorePremiumSheet from "../../common/ExplorePremiumSheet";
@@ -65,7 +64,6 @@ const UserNavBar = () => {
 
   const {
     data: userProfile,
-    isLoading,
     isError,
     error,
   } = useGetMemberDetails(registerNo);
@@ -82,6 +80,7 @@ const UserNavBar = () => {
     if (path.includes("profile")) return "My Bio-Data";
     if (path.includes("mymatches")) return "Discover Matches";
     if (path.includes("myintrest") || path.includes("myinterest")) return "Interests";
+    if (path.includes("saved") || path.includes("shortlisted")) return "Saved Profiles";
     if (path.includes("viewall")) return "Browse All";
     if (path.includes("search")) return "Search";
     return "Home & Activity";
@@ -423,6 +422,7 @@ const UserNavBar = () => {
             handleProfileClick={() => navigation("/user/profile")}
             handleMatchesClick={() => navigation("/user/MyMatches")}
             handleInterestClick={() => navigation("/user/myintrest")}
+            handleSavedClick={() => navigation("/user/saved")}
             handleViewAllClick={() => navigation("/user/viewAll")}
             handleSearchClick={() => navigation("/user/search")}
             handleOpenLogoutDialog={handleOpenLogoutDialog}
@@ -559,8 +559,6 @@ const UserNavBar = () => {
           </Button>
         </DialogActions>
       </Dialog>
-
-      {isLoading && <LoadingComponent />}
     </Box>
   );
 };

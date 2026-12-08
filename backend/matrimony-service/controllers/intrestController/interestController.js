@@ -381,30 +381,69 @@ const getInterestCounts = asyncHandler(async (req, res) => {
   }
 
   try {
-
-    const [receivedCount, sentCount, acceptedCount] = await Promise.all([
-
-      Interest.countDocuments({
-        recipient: registrationNo,
-        status: 'pending'
-      }),
-
-
-      Interest.countDocuments({
-        sender: registrationNo,
-        status: "pending"
-      }),
-
-      Interest.countDocuments({
-        recipient: registrationNo,
-        status: "accepted"
-      })
+    // Single indexed aggregation pass instead of 3 separate countDocuments scans
+    const [agg] = await Interest.aggregate([
+      {
+        $match: {
+          $or: [
+            { recipient: registrationNo, status: { $in: ["pending", "accepted"] } },
+            { sender: registrationNo, status: "pending" },
+          ],
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          received: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$recipient", registrationNo] },
+                    { $eq: ["$status", "pending"] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          sent: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$sender", registrationNo] },
+                    { $eq: ["$status", "pending"] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          accepted: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$recipient", registrationNo] },
+                    { $eq: ["$status", "accepted"] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
     ]);
 
     res.status(200).json({
-      received: receivedCount,
-      sent: sentCount,
-      accepted: acceptedCount
+      received: agg?.received || 0,
+      sent: agg?.sent || 0,
+      accepted: agg?.accepted || 0,
     });
   } catch (error) {
     res.status(500).json({
@@ -491,6 +530,117 @@ const getAcceptedConnections = asyncHandler(async (req, res) => {
 
 
 
+const getInteractionSets = asyncHandler(async (req, res) => {
+  try {
+    const { registrationNo } = req.params;
+    const regNo = String(registrationNo || "").trim();
+    const viewerRole = req.user?.user_role || "FreeUser";
+    const loggedInUserId = req.user?.ref_no || regNo;
+
+    if (!regNo) {
+      return res.status(400).json({
+        success: false,
+        message: "Registration number is required",
+      });
+    }
+
+    // Single indexed query for all pending & accepted interactions involving this user
+    const interactions = await Interest.find({
+      $or: [
+        { sender: regNo, status: { $in: ["pending", "accepted"] } },
+        { recipient: regNo, status: { $in: ["pending", "accepted"] } },
+      ],
+    })
+      .select({ sender: 1, recipient: 1, status: 1, createdAt: 1, _id: 1 })
+      .sort({ createdAt: -1, _id: -1 })
+      .lean();
+
+    const receivedSenderIds = new Set();
+    const sentRecipientIds = new Set();
+    const connectedIds = new Set();
+    const topPendingReceived = [];
+
+    for (const item of interactions) {
+      const sender = String(item.sender || "").trim();
+      const recipient = String(item.recipient || "").trim();
+      if (!sender || !recipient) continue;
+
+      if (item.status === "accepted") {
+        const other = sender === regNo ? recipient : sender;
+        if (other && other !== regNo) connectedIds.add(other);
+      } else if (item.status === "pending") {
+        if (recipient === regNo && sender !== regNo) {
+          if (!receivedSenderIds.has(sender)) {
+            receivedSenderIds.add(sender);
+            if (topPendingReceived.length < 3) {
+              topPendingReceived.push({ sender, interestId: item._id });
+            }
+          }
+        } else if (sender === regNo && recipient !== regNo) {
+          sentRecipientIds.add(recipient);
+        }
+      }
+    }
+
+    // Fetch minimal profiles ONLY for up to 3 preview cards instead of 600 full profile joins
+    let receivedProfiles = [];
+    if (topPendingReceived.length > 0) {
+      const topIds = topPendingReceived.map((x) => x.sender);
+      const casteFilter = getCasteFilter(req);
+      let miniProfiles = await Profile.find({
+        registration_no: { $in: topIds },
+        ...(casteFilter ? { caste: casteFilter } : {}),
+      })
+        .select({
+          registration_no: 1,
+          ref_no: 1,
+          full_name: 1,
+          fullname: 1,
+          first_name: 1,
+          last_name: 1,
+          city: 1,
+          state: 1,
+          occupation: 1,
+          image: 1,
+          images: 1,
+          image_verification: 1,
+          secure_image: 1,
+          age: 1,
+          date_of_birth: 1,
+          type_of_user: 1,
+          user_role: 1,
+        })
+        .lean();
+
+      miniProfiles = await processUserImages(miniProfiles, loggedInUserId, viewerRole);
+      const mapByReg = new Map(miniProfiles.map((p) => [p.registration_no, p]));
+      receivedProfiles = topPendingReceived
+        .map(({ sender, interestId }) => {
+          const p = mapByReg.get(sender);
+          return p ? { ...p, _interestId: interestId } : null;
+        })
+        .filter(Boolean);
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        receivedSenderIds: Array.from(receivedSenderIds),
+        sentRecipientIds: Array.from(sentRecipientIds),
+        connectedIds: Array.from(connectedIds),
+        receivedTotalRecords: receivedSenderIds.size,
+        receivedProfiles,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Error fetching interaction sets",
+      error: error.message,
+    });
+  }
+});
+
 module.exports = {
   expressInterest,
   getSentInterests,
@@ -500,6 +650,6 @@ module.exports = {
   getAcceptedInterests,
   cancelInterestRequest,
   getInterestCounts,
-  getAcceptedConnections
-
+  getAcceptedConnections,
+  getInteractionSets
 };

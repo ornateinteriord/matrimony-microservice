@@ -285,9 +285,11 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
                 : "transparent",
               color: SANGAM_TOKENS.inkPrimary,
               fontWeight: 600,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
             }}
           >
-            {isShortlisted ? "Shortlisted" : "Shortlist"}
+            {isShortlisted ? "Remove from Shortlist" : "Shortlist"}
           </Button>
 
           <Button

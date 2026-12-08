@@ -13,11 +13,13 @@ import {
   useTheme,
 } from "@mui/material";
 import {
+  BookmarkBorder,
   GridViewRounded,
+  Replay,
   StyleRounded,
   Tune,
 } from "@mui/icons-material";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "../../../utils/toast";
 import TokenService from "../../token/tokenService";
@@ -28,7 +30,7 @@ import {
   useUserInteractionSets,
 } from "../../api/User";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
-import { LoadingTextSpinner } from "../../../utils/common";
+import TabContentSkeleton from "../../common/TabContentSkeleton";
 import UserCard from "../../common/UserCard";
 import MatchSwipeDeck from "../../common/MatchSwipeDeck";
 import DiscoveryFilterSheet from "../../common/DiscoveryFilterSheet";
@@ -70,6 +72,10 @@ const MyMatches = () => {
   const shortlistedIds = useStore((s) =>
     regKey ? s.shortlistedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
   );
+  const seenSavedCount = useStore((s) =>
+    regKey ? s.seenShortlistCountByUser[regKey] ?? 0 : 0
+  );
+  const unseenSavedCount = Math.max(0, shortlistedIds.length - seenSavedCount);
   const markPassed = useStore((s) => s.markPassed);
   const clearPassed = useStore((s) => s.clearPassed);
   const toggleShortlist = useStore((s) => s.toggleShortlist);
@@ -89,6 +95,9 @@ const MyMatches = () => {
     queryKey: ["myMatches", currentPage],
     queryFn: () =>
       fetchMyMatchesPage({ page: currentPage - 1, pageSize: ITEMS_PER_PAGE }),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
   });
 
   const membership = useMemo(
@@ -257,7 +266,37 @@ const MyMatches = () => {
           </Typography>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 0.75, flexShrink: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 0.75, flexShrink: 0, flexWrap: "wrap" }}>
+          <Badge
+            badgeContent={unseenSavedCount}
+            color="secondary"
+            sx={{
+              "& .MuiBadge-badge": {
+                backgroundColor: SANGAM_TOKENS.champagneGold,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 700,
+              },
+            }}
+          >
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<BookmarkBorder />}
+              onClick={() => navigate("/user/saved")}
+              sx={{
+                minHeight: { xs: 36, sm: 40 },
+                px: { xs: 1.1, sm: 1.5 },
+                borderRadius: "10px",
+                borderColor: SANGAM_TOKENS.sandBorder,
+                backgroundColor: SANGAM_TOKENS.card,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 600,
+              }}
+            >
+              Saved
+            </Button>
+          </Badge>
+
           <Badge
             badgeContent={activeFilterCount}
             color="error"
@@ -365,11 +404,17 @@ const MyMatches = () => {
           onResetFilters={resetDiscoveryFilters}
           onSwitchToGrid={() => setDiscoveryViewMode("grid")}
           passedCount={passedIds.length}
-          onClearPassed={() => regKey && clearPassed(regKey)}
+          onClearPassed={() => {
+            if (regKey) clearPassed(regKey);
+            setCurrentPage(1);
+          }}
+          hasMorePages={currentPage < totalPages}
+          onLoadNextPage={() => setCurrentPage((p) => p + 1)}
+          onOpenSaved={() => navigate("/user/saved")}
           onNavigateAccepted={() => navigate("/user/myintrest")}
         />
       ) : isLoading ? (
-        <LoadingTextSpinner />
+        <TabContentSkeleton count={6} />
       ) : gridProfiles.length === 0 ? (
         <Paper
           elevation={0}
@@ -382,16 +427,52 @@ const MyMatches = () => {
           }}
         >
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-            No matches found for your current filters
+            No matches found for your current view
           </Typography>
-          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2 }}>
-            Adjust your filter preferences or switch to Swipe Deck mode.
+          <Typography sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2.5 }}>
+            Restore passed profiles, adjust your filter preferences, or switch to Swipe Deck mode.
           </Typography>
-          {activeFilterCount > 0 && (
-            <Button variant="contained" onClick={resetDiscoveryFilters}>
-              Reset Filters
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25, justifyContent: "center" }}>
+            {currentPage < totalPages && (
+              <Button
+                variant="contained"
+                onClick={() => setCurrentPage((p) => p + 1)}
+                sx={{ backgroundColor: SANGAM_TOKENS.sindoorRose }}
+              >
+                Load More Matches
+              </Button>
+            )}
+            <Button
+              variant={currentPage < totalPages ? "outlined" : "contained"}
+              startIcon={<Replay />}
+              onClick={() => {
+                if (regKey) clearPassed(regKey);
+                setCurrentPage(1);
+                toast.success("All passed profiles have been restored.");
+              }}
+              sx={
+                currentPage < totalPages
+                  ? { borderColor: SANGAM_TOKENS.champagneGold, color: SANGAM_TOKENS.midnightInk }
+                  : { backgroundColor: SANGAM_TOKENS.midnightInk }
+              }
+            >
+              {passedIds.length > 0
+                ? `Rollback All Profiles (${passedIds.length})`
+                : "Rollback All Profiles"}
             </Button>
-          )}
+            {activeFilterCount > 0 && (
+              <Button variant="outlined" onClick={resetDiscoveryFilters}>
+                Reset Filters
+              </Button>
+            )}
+            <Button
+              variant="text"
+              onClick={() => setDiscoveryViewMode("deck")}
+              sx={{ color: SANGAM_TOKENS.sindoorRose }}
+            >
+              Switch to Deck View
+            </Button>
+          </Box>
         </Paper>
       ) : (
         <Box
