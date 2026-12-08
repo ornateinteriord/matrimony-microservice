@@ -59,6 +59,7 @@ export interface StoreState {
   // Discovery & swipe persistence keyed per registration_no
   passedIdsByUser: Record<string, string[]>;
   shortlistedIdsByUser: Record<string, string[]>;
+  seenShortlistCountByUser: Record<string, number>;
   undoStack: UndoSwipeEntry[];
   discoveryFilters: DiscoveryFilters;
   discoveryViewMode: DiscoveryViewMode;
@@ -69,6 +70,7 @@ export interface StoreState {
 
   toggleShortlist: (userRegNo: string, targetRegNo: string) => boolean;
   setShortlisted: (userRegNo: string, targetRegNo: string, active: boolean) => void;
+  markSavedSeen: (userRegNo: string) => void;
 
   pushUndo: (entry: Omit<UndoSwipeEntry, "timestamp"> & { timestamp?: number }) => void;
   popUndo: (userRegNo?: string) => UndoSwipeEntry | null;
@@ -148,6 +150,7 @@ export const useStore = create<StoreState>()(
 
       passedIdsByUser: {},
       shortlistedIdsByUser: {},
+      seenShortlistCountByUser: {},
       undoStack: [],
       discoveryFilters: { ...DEFAULT_DISCOVERY_FILTERS },
       discoveryViewMode: "deck",
@@ -192,7 +195,12 @@ export const useStore = create<StoreState>()(
         set((state) => {
           const next = { ...state.passedIdsByUser };
           delete next[userKey];
-          return { passedIdsByUser: next };
+          return {
+            passedIdsByUser: next,
+            undoStack: state.undoStack.filter(
+              (entry) => !(entry.userRegNo === userKey && entry.action === "pass")
+            ),
+          };
         });
       },
 
@@ -212,10 +220,15 @@ export const useStore = create<StoreState>()(
               ? current
               : [...current, targetKey]
             : current.filter((id) => id !== targetKey);
+          const prevSeen = state.seenShortlistCountByUser[userKey] ?? 0;
           return {
             shortlistedIdsByUser: {
               ...state.shortlistedIdsByUser,
               [userKey]: nextList,
+            },
+            seenShortlistCountByUser: {
+              ...state.seenShortlistCountByUser,
+              [userKey]: Math.min(prevSeen, nextList.length),
             },
           };
         });
@@ -235,10 +248,30 @@ export const useStore = create<StoreState>()(
               ? current
               : [...current, targetKey]
             : current.filter((id) => id !== targetKey);
+          const prevSeen = state.seenShortlistCountByUser[userKey] ?? 0;
           return {
             shortlistedIdsByUser: {
               ...state.shortlistedIdsByUser,
               [userKey]: nextList,
+            },
+            seenShortlistCountByUser: {
+              ...state.seenShortlistCountByUser,
+              [userKey]: Math.min(prevSeen, nextList.length),
+            },
+          };
+        });
+      },
+
+      markSavedSeen: (userRegNo: string) => {
+        const userKey = normalizeRegKey(userRegNo);
+        if (!userKey) return;
+        set((state) => {
+          const count = (state.shortlistedIdsByUser[userKey] || []).length;
+          if (state.seenShortlistCountByUser[userKey] === count) return state;
+          return {
+            seenShortlistCountByUser: {
+              ...state.seenShortlistCountByUser,
+              [userKey]: count,
             },
           };
         });
@@ -323,6 +356,7 @@ export const useStore = create<StoreState>()(
       partialize: (state) => ({
         passedIdsByUser: state.passedIdsByUser,
         shortlistedIdsByUser: state.shortlistedIdsByUser,
+        seenShortlistCountByUser: state.seenShortlistCountByUser,
         undoStack: state.undoStack,
         discoveryFilters: state.discoveryFilters,
         discoveryViewMode: state.discoveryViewMode,
@@ -342,6 +376,11 @@ export const useStore = create<StoreState>()(
             typeof safePersisted.shortlistedIdsByUser === "object"
               ? safePersisted.shortlistedIdsByUser
               : currentState.shortlistedIdsByUser,
+          seenShortlistCountByUser:
+            safePersisted.seenShortlistCountByUser &&
+            typeof safePersisted.seenShortlistCountByUser === "object"
+              ? safePersisted.seenShortlistCountByUser
+              : currentState.seenShortlistCountByUser,
           undoStack: Array.isArray(safePersisted.undoStack)
             ? safePersisted.undoStack.slice(-MAX_UNDO_STACK)
             : currentState.undoStack,

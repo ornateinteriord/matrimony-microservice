@@ -64,6 +64,9 @@ interface MatchSwipeDeckProps {
   passedCount?: number;
   onClearPassed?: () => void;
   onNavigateAccepted?: () => void;
+  hasMorePages?: boolean;
+  onLoadNextPage?: () => void;
+  onOpenSaved?: () => void;
 }
 
 const SWIPE_THRESHOLD_PX = 105;
@@ -104,6 +107,9 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
   passedCount = 0,
   onClearPassed,
   onNavigateAccepted,
+  hasMorePages = false,
+  onLoadNextPage,
+  onOpenSaved,
 }) => {
   const prefersReducedMotion = useReducedMotion();
   const regKey = String(selfRegNo || "").trim();
@@ -461,11 +467,39 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
             : "You have reviewed all current recommendations. Revisit passed profiles or browse the full directory."}
         </Typography>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25, justifyContent: "center" }}>
-          {hasActiveFilters && onResetFilters && (
+          {hasMorePages && onLoadNextPage && (
             <Button
               variant="contained"
+              onClick={onLoadNextPage}
+              sx={{ backgroundColor: SANGAM_TOKENS.sindoorRose, "&:hover": { backgroundColor: SANGAM_TOKENS.sindoorHover } }}
+            >
+              Load More Matches
+            </Button>
+          )}
+          {onClearPassed && (
+            <Button
+              variant={hasMorePages ? "outlined" : "contained"}
+              startIcon={<Replay />}
+              onClick={() => {
+                setLocallyHiddenIds([]);
+                setRestoredProfiles([]);
+                onClearPassed();
+                toast.success("All passed profiles have been restored.");
+              }}
+              sx={
+                hasMorePages
+                  ? { borderColor: SANGAM_TOKENS.champagneGold, color: SANGAM_TOKENS.midnightInk }
+                  : { backgroundColor: SANGAM_TOKENS.midnightInk }
+              }
+            >
+              {passedCount > 0 ? `Rollback All Profiles (${passedCount})` : "Rollback All Profiles"}
+            </Button>
+          )}
+          {hasActiveFilters && onResetFilters && (
+            <Button
+              variant="outlined"
               onClick={onResetFilters}
-              sx={{ backgroundColor: SANGAM_TOKENS.midnightInk }}
+              sx={{ borderColor: SANGAM_TOKENS.sandBorder, color: SANGAM_TOKENS.inkPrimary }}
             >
               Reset Filters
             </Button>
@@ -478,17 +512,14 @@ const MatchSwipeDeck: React.FC<MatchSwipeDeckProps> = ({
           >
             Adjust Filters
           </Button>
-          {passedCount > 0 && onClearPassed && (
+          {onOpenSaved && shortlistedIds.length > 0 && (
             <Button
               variant="outlined"
-              startIcon={<Replay />}
-              onClick={() => {
-                setLocallyHiddenIds([]);
-                onClearPassed();
-              }}
+              startIcon={<Bookmark />}
+              onClick={onOpenSaved}
               sx={{ borderColor: SANGAM_TOKENS.champagneGold, color: SANGAM_TOKENS.midnightInk }}
             >
-              Review Passed ({passedCount})
+              Saved Profiles ({shortlistedIds.length})
             </Button>
           )}
           {onSwitchToGrid && (

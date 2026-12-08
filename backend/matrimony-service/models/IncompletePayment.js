@@ -86,5 +86,6 @@ IncompletePaymentSchema.index({ resolved: 1 });
 IncompletePaymentSchema.index({ createdAt: -1 });
 IncompletePaymentSchema.index({ ticketRaised: 1 });
 IncompletePaymentSchema.index({ customerPhone: 1, createdAt: -1 });
+IncompletePaymentSchema.index({ resolved: 1, ticketRaised: 1, createdAt: -1 });
 
 module.exports = mongoose.model('IncompletePayment', IncompletePaymentSchema);

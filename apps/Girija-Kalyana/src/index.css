@@ -1,3 +1,4 @@
+@import "./styles/tokens.css";
 :root {
   --ss-bg-parchment: #FFFDF9;
   --ss-surface-card: #FFFFFF;

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getProfileByRegistrationNo, updateProfile, getAllUserDetails, changePassword, searchUsersByInput, getMyMatches, DeleteImage, submitQrPayment } = require('../controllers/profileController');
 const authenticateToken = require('../middleware/auth.middleware');
-const {expressInterest,getSentInterests,getInterestStatus,updateInterestStatus,getReceivedInterests,getAcceptedInterests, cancelInterestRequest, getInterestCounts, getAcceptedConnections} = require('../controllers/intrestController/interestController');
+const {expressInterest,getSentInterests,getInterestStatus,updateInterestStatus,getReceivedInterests,getAcceptedInterests, cancelInterestRequest, getInterestCounts, getAcceptedConnections, getInteractionSets} = require('../controllers/intrestController/interestController');
 const IncompletePayment = require('../models/IncompletePayment');
 
 // Profile routes
@@ -23,6 +23,7 @@ router.post("/interest/received/:recipient", authenticateToken, getReceivedInter
 router.post("/interest/accepted/:recipient", authenticateToken, getAcceptedInterests);
 router.post("/change-password/:registration_no",authenticateToken, changePassword);
 router.get("/interest-counts/:registrationNo", getInterestCounts);
+router.get("/interaction-sets/:registrationNo", authenticateToken, getInteractionSets);
 router.get("/search",authenticateToken, searchUsersByInput);
 router.post("/my-matches",authenticateToken, getMyMatches);
 router.get("/connections/:userId", authenticateToken, getAcceptedConnections);

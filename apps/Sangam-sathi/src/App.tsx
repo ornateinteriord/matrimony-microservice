@@ -31,12 +31,25 @@ const DataCollectionDisclosure = lazy(() => import('./components/legal/DataColle
 // Create a query client with default options
 const queryClient = new QueryClient();
 
-// Lazy loading components
-const HeroSlider = lazy(() => import('./components/hero/HeroSlider'));
-const Connect = lazy(() => import('./components/howWorks/Connect'));
-const Members = lazy(() => import('./components/members/Member'));
-const AboutUs = lazy(() => import('./components/Aboutus/AboutUs'));
-const ContactUs = lazy(() => import('./components/contactus/ContactUs'));
+// Eagerly imported public & user pages for instant SPA navigation without blank loading screens
+import HeroSlider from './components/hero/HeroSlider';
+import Connect from './components/howWorks/Connect';
+import Members from './components/members/Member';
+import AboutUs from './components/Aboutus/AboutUs';
+import ContactUs from './components/contactus/ContactUs';
+import Servieces from './components/servieces/Servieces';
+import LoginPage from './components/auth/LoginPage';
+import UserNavBar from './components/Userprofile/User/UserNavBar';
+import MyMatches from './components/Userprofile/myMatches/MyMatches';
+import SavedProfiles from './components/Userprofile/savedProfiles/SavedProfiles';
+import MyInterest from './components/Userprofile/myIntrest/MyIntrest';
+import ViewAll from './components/Userprofile/viewAll/ViewAll';
+import Search from './components/Userprofile/search/Search';
+import UserDashboard from './components/Userprofile/userdDashboard/UserDashboard';
+import Profile from './components/Userprofile/profile/Profile';
+import CompleteProfile from './components/Userprofile/CompleteProfile/CompleteProfile';
+
+// Lazy loading admin & promoter routes
 const AdminDashboard = lazy(() => import('./components/Admin/AdminDashboard'));
 const Dashboard = lazy(() => import('./components/Admin/dashboard/Dashboard'));
 const AdminUsersHub = lazy(() => import('./components/Admin/hubs/AdminUsersHub'));
@@ -44,21 +57,11 @@ const AdminAssistanceHub = lazy(() => import('./components/Admin/hubs/AdminAssis
 const AdminPromotersHub = lazy(() => import('./components/Admin/hubs/AdminPromotersHub'));
 const AdminReceiptsHub = lazy(() => import('./components/Admin/hubs/AdminReceiptsHub'));
 const AdminNotificationsHub = lazy(() => import('./components/Admin/hubs/AdminNotificationsHub'));
-const UserNavBar = lazy(() => import('./components/Userprofile/User/UserNavBar'));
-const Servieces = lazy(() => import('./components/servieces/Servieces'));
-const MyMatches = lazy(() => import('./components/Userprofile/myMatches/MyMatches'));
-const MyInterest = lazy(() => import('./components/Userprofile/myIntrest/MyIntrest'));
-const ViewAll = lazy(() => import('./components/Userprofile/viewAll/ViewAll'));
-const Search = lazy(() => import('./components/Userprofile/search/Search'));
-const UserDashboard = lazy(() => import('./components/Userprofile/userdDashboard/UserDashboard'));
-const Profile = lazy(() => import('./components/Userprofile/profile/Profile'));
-const CompleteProfile = lazy(() => import('./components/Userprofile/CompleteProfile/CompleteProfile'));
 const SearchProfiles = lazy(() => import('./components/PromotersDash/SearchProfiles/SearchProfiles'));
 const MyReferrals = lazy(() => import('./components/PromotersDash/myReferals/MyReferrals'));
 const PromoterImageVerification = lazy(() => import('./components/PromotersDash/ImageVerification/PromoterImageVerification'));
 const PromoterLogin = lazy(() => import('./components/PromotersDash/Auth/PromoterLogin'));
 const PromoterRegister = lazy(() => import('./components/PromotersDash/Auth/PromoterRegister'));
-const LoginPage = lazy(() => import('./components/auth/LoginPage'));
 
 export const LoadingComponent = () => {
   return (
@@ -180,6 +183,8 @@ const App = () => {
                         <Route path="profile" element={<Profile />} />
                         <Route path="MyMatches" element={<MyMatches />} />
                         <Route path="mymatches" element={<Navigate to="MyMatches" replace />} />
+                        <Route path="saved" element={<SavedProfiles />} />
+                        <Route path="shortlisted" element={<Navigate to="saved" replace />} />
                         <Route path="myintrest" element={<MyInterest />} />
                         <Route path="myinterest" element={<Navigate to="myintrest" replace />} />
                         <Route path="viewAll" element={<ViewAll />} />

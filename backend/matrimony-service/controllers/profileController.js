@@ -426,14 +426,16 @@ const getAllUserDetails = async (req, res) => {
         });
       }
     } else if (!isAdmin && !rawStatus) {
-      andConditions.push({ status: { $regex: /^active$/i } });
+      andConditions.push({ status: { $in: ["active", "Active"] } });
     }
 
     if (rawGender && rawGender !== "all") {
       if (rawGender === "bride" || rawGender === "female") {
-        andConditions.push({ gender: { $regex: /^(bride|female)$/i } });
+        andConditions.push({ gender: { $in: ["bride", "Bride", "female", "Female"] } });
       } else if (rawGender === "bridegroom" || rawGender === "groom" || rawGender === "male") {
-        andConditions.push({ gender: { $regex: /^(bridegroom|groom|male)$/i } });
+        andConditions.push({
+          gender: { $in: ["bridegroom", "Bridegroom", "brideGroom", "groom", "Groom", "male", "Male"] },
+        });
       }
     }
 
@@ -711,7 +713,7 @@ const getAllUserDetails = async (req, res) => {
           { $skip: page * pageSize },
           { $limit: pageSize },
           { $project: { password: 0, __v: 0, _prefScore: 0, _hasImg: 0, _isVerifiedImg: 0 } },
-        ]).exec(),
+        ]).allowDiskUse(true).exec(),
       ]);
       totalRecords = countRes;
       rawUsers = aggUsers;
@@ -888,13 +890,13 @@ const getMyMatches = async (req, res) => {
       });
     }
 
-    // Build match criteria directly on user_tbl
+    // Build match criteria directly on user_tbl using index-friendly $in checks
     const matchCriteria = {
+      status: { $in: ["active", "Active"] },
       $and: [
         { registration_no: { $ne: userRegNo } },
         { ref_no: { $ne: userRegNo } },
-        { status: "active" }
-      ]
+      ],
     };
 
     // Caste restriction
@@ -903,24 +905,42 @@ const getMyMatches = async (req, res) => {
       matchCriteria.caste = casteFilter;
     }
 
-    // Gender filter
+    // Gender filter (index-friendly $in instead of unindexed $regex)
     if (myProfile.gender) {
-      const genderMap = {
-        bride: "bridegroom",
-        bridegroom: "bride",
-        male: "female",
-        female: "male"
-      };
-      const oppositeGender = genderMap[myProfile.gender.toLowerCase()];
-      if (oppositeGender) {
-        matchCriteria.gender = new RegExp(`^${oppositeGender}$`, "i");
+      const myGenderLower = String(myProfile.gender).toLowerCase();
+      if (myGenderLower === "bride" || myGenderLower === "female") {
+        matchCriteria.gender = {
+          $in: ["bridegroom", "Bridegroom", "brideGroom", "groom", "Groom", "male", "Male"],
+        };
+      } else if (
+        myGenderLower === "bridegroom" ||
+        myGenderLower === "groom" ||
+        myGenderLower === "male"
+      ) {
+        matchCriteria.gender = { $in: ["bride", "Bride", "female", "Female"] };
       }
     }
 
-    // Dynamic age preference filter (computes live age from date_of_birth, falls back to age)
-    const hasAgePreference = Boolean(myProfile.from_age_preference && myProfile.to_age_preference);
+    // Dynamic age preference filter (indexed coarse pre-filter first, then exact live age)
     const minAgePref = parseInt(myProfile.from_age_preference, 10);
     const maxAgePref = parseInt(myProfile.to_age_preference, 10);
+    const hasAgePreference = Boolean(
+      myProfile.from_age_preference &&
+        myProfile.to_age_preference &&
+        !Number.isNaN(minAgePref) &&
+        !Number.isNaN(maxAgePref)
+    );
+    if (hasAgePreference) {
+      const low = Math.min(minAgePref, maxAgePref);
+      const high = Math.max(minAgePref, maxAgePref);
+      matchCriteria.$and.push({
+        $or: [
+          { age: { $gte: Math.max(18, low - 2), $lte: high + 2 } },
+          { age: null },
+          { age: { $exists: false } },
+        ],
+      });
+    }
 
     // Height filter
     if (myProfile.from_height_preference && myProfile.to_height_preference) {
@@ -1070,7 +1090,7 @@ const getMyMatches = async (req, res) => {
           ],
         },
       },
-    ]).exec();
+    ]).allowDiskUse(true).exec();
 
     const totalRecords = matchMeta?.[0]?.totalRecords || 0;
 

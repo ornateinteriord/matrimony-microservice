@@ -7,6 +7,18 @@ import "@fontsource/outfit/700.css";
 import "./index.css";
 import App from "./App";
 
+// Clear any stale service workers/caches from earlier builds so initial load never serves missing chunks
+if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => {
+      registrations.forEach((registration) => {
+        registration.unregister().catch(() => {});
+      });
+    })
+    .catch(() => {});
+}
+
 const rootElement = document.getElementById("root");
 
 if (rootElement) {

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   AppBar,
   Avatar,
@@ -31,7 +31,7 @@ import {
   useUserInteractionSets,
 } from "../../api/User";
 import { toast } from "../../../utils/toast";
-import { LoadingComponent } from "../../../App";
+import TabContentSkeleton from "../../common/TabContentSkeleton";
 import SidebarMenu from "../../sidebar/SidebarMenu";
 import BottomNav from "../../common/BottomNav";
 import ExplorePremiumSheet from "../../common/ExplorePremiumSheet";
@@ -82,6 +82,7 @@ const UserNavBar = () => {
     if (path.includes("profile")) return "My Bio-Data";
     if (path.includes("mymatches")) return "Discover Matches";
     if (path.includes("myintrest") || path.includes("myinterest")) return "Interests";
+    if (path.includes("saved") || path.includes("shortlisted")) return "Saved Profiles";
     if (path.includes("viewall")) return "Browse All";
     if (path.includes("search")) return "Search";
     return "Home & Activity";
@@ -423,6 +424,7 @@ const UserNavBar = () => {
             handleProfileClick={() => navigation("/user/profile")}
             handleMatchesClick={() => navigation("/user/MyMatches")}
             handleInterestClick={() => navigation("/user/myintrest")}
+            handleSavedClick={() => navigation("/user/saved")}
             handleViewAllClick={() => navigation("/user/viewAll")}
             handleSearchClick={() => navigation("/user/search")}
             handleOpenLogoutDialog={handleOpenLogoutDialog}
@@ -445,14 +447,16 @@ const UserNavBar = () => {
           }}
         >
           <Box sx={{ maxWidth: 1360, mx: "auto", width: "100%" }}>
-            <Outlet
-              context={
-                {
-                  openExplorePremium: handleOpenExplorePremium,
-                  userProfile,
-                } satisfies UserLayoutContext
-              }
-            />
+            <Suspense fallback={<TabContentSkeleton />}>
+              <Outlet
+                context={
+                  {
+                    openExplorePremium: handleOpenExplorePremium,
+                    userProfile,
+                  } satisfies UserLayoutContext
+                }
+              />
+            </Suspense>
           </Box>
         </Box>
       </Box>
@@ -559,8 +563,6 @@ const UserNavBar = () => {
           </Button>
         </DialogActions>
       </Dialog>
-
-      {isLoading && <LoadingComponent />}
     </Box>
   );
 };

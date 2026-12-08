@@ -9,7 +9,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { Tune } from "@mui/icons-material";
+import { BookmarkBorder, Replay, Tune } from "@mui/icons-material";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "../../../utils/toast";
 import {
@@ -21,7 +21,7 @@ import {
 import TokenService from "../../token/tokenService";
 import ProfileDialog from "../ProfileDialog/ProfileDialog";
 import GenderFilter from "../../../utils/Filters/GenderFilter";
-import { LoadingTextSpinner } from "../../../utils/common";
+import TabContentSkeleton from "../../common/TabContentSkeleton";
 import UserCard from "../../common/UserCard";
 import DiscoveryFilterSheet from "../../common/DiscoveryFilterSheet";
 import useStore, { countActiveDiscoveryFilters } from "../../../store";
@@ -56,10 +56,15 @@ const ViewAll = () => {
   const shortlistedIds = useStore((s) =>
     regKey ? s.shortlistedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
   );
+  const seenSavedCount = useStore((s) =>
+    regKey ? s.seenShortlistCountByUser[regKey] ?? 0 : 0
+  );
+  const unseenSavedCount = Math.max(0, shortlistedIds.length - seenSavedCount);
   const passedIds = useStore((s) =>
     regKey ? s.passedIdsByUser[regKey] ?? EMPTY_IDS : EMPTY_IDS
   );
   const markPassed = useStore((s) => s.markPassed);
+  const clearPassed = useStore((s) => s.clearPassed);
   const toggleShortlist = useStore((s) => s.toggleShortlist);
 
   const { data: viewerProfile } = useGetMemberDetails(registerNo);
@@ -198,6 +203,33 @@ const ViewAll = () => {
             handleStatusChange={handleStatusChange}
           />
           <Badge
+            badgeContent={unseenSavedCount}
+            color="secondary"
+            sx={{
+              "& .MuiBadge-badge": {
+                backgroundColor: SANGAM_TOKENS.champagneGold,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 700,
+              },
+            }}
+          >
+            <Button
+              variant="outlined"
+              startIcon={<BookmarkBorder />}
+              onClick={() => navigate("/user/saved")}
+              sx={{
+                minHeight: 46,
+                borderRadius: "12px",
+                borderColor: SANGAM_TOKENS.sandBorder,
+                backgroundColor: SANGAM_TOKENS.card,
+                color: SANGAM_TOKENS.inkPrimary,
+                fontWeight: 600,
+              }}
+            >
+              Saved
+            </Button>
+          </Badge>
+          <Badge
             badgeContent={activeFilterCount}
             color="error"
             sx={{ "& .MuiBadge-badge": { backgroundColor: SANGAM_TOKENS.sindoorRose } }}
@@ -222,7 +254,7 @@ const ViewAll = () => {
       </Box>
 
       {isLoading ? (
-        <LoadingTextSpinner />
+        <TabContentSkeleton count={6} />
       ) : isError ? (
         <Paper
           elevation={0}
@@ -259,13 +291,29 @@ const ViewAll = () => {
             No profiles match these criteria
           </Typography>
           <Typography sx={{ color: SANGAM_TOKENS.inkMuted, mb: 2 }}>
-            Try changing the gender selector or resetting active filters.
+            Try changing the gender selector, resetting active filters, or restoring passed profiles.
           </Typography>
-          {activeFilterCount > 0 && (
-            <Button variant="contained" onClick={resetDiscoveryFilters}>
-              Reset Filters
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25, justifyContent: "center" }}>
+            <Button
+              variant="contained"
+              startIcon={<Replay />}
+              onClick={() => {
+                if (regKey) clearPassed(regKey);
+                setCurrentPage(1);
+                toast.success("All passed profiles have been restored.");
+              }}
+              sx={{ backgroundColor: SANGAM_TOKENS.midnightInk }}
+            >
+              {passedIds.length > 0
+                ? `Rollback All Profiles (${passedIds.length})`
+                : "Rollback All Profiles"}
             </Button>
-          )}
+            {activeFilterCount > 0 && (
+              <Button variant="outlined" onClick={resetDiscoveryFilters}>
+                Reset Filters
+              </Button>
+            )}
+          </Box>
         </Paper>
       ) : (
         <Box

@@ -32,14 +32,25 @@ const DataCollectionDisclosure = lazy(() => import('./components/legal/DataColle
 
 const queryClient = new QueryClient();
 
+import HeroSlider from './components/hero/HeroSlider';
+import Connect from './components/howWorks/Connect';
+import Members from './components/members/Member';
+import AboutUs from './components/Aboutus/AboutUs';
+import ContactUs from './components/contactus/ContactUs';
+import Servieces from './components/servieces/Servieces';
+import LoginPage from './components/auth/LoginPage';
+import UserNavBar from './components/Userprofile/User/UserNavBar';
+import UserDashboard from './components/Userprofile/userdDashboard/UserDashboard';
+import MyMatches from './components/Userprofile/myMatches/MyMatches';
+import SavedProfiles from './components/Userprofile/savedProfiles/SavedProfiles';
+import MyInterest from './components/Userprofile/myIntrest/MyIntrest';
+import ViewAll from './components/Userprofile/viewAll/ViewAll';
+import Search from './components/Userprofile/search/Search';
+import ProfileTable from './components/Userprofile/profileTable/ProfileTable';
+import Profile from './components/Userprofile/profile/Profile';
+import CompleteProfile from './components/Userprofile/CompleteProfile/CompleteProfile';
+
 // Lazy loading components
-const HeroSlider = lazy(() => import('./components/hero/HeroSlider'));
-const Connect = lazy(() => import('./components/howWorks/Connect'));
-const Members = lazy(() => import('./components/members/Member'));
-const AboutUs = lazy(() => import('./components/Aboutus/AboutUs'));
-const ContactUs = lazy(() => import('./components/contactus/ContactUs'));
-const Servieces = lazy(() => import('./components/servieces/Servieces'));
-const LoginPage = lazy(() => import('./components/auth/LoginPage'));
 const TestPlanSelection = lazy(() => import('./components/TestPlanSelection'));
 const PaymentRedirect = lazy(() => import('./components/PaymentRedirect/PaymentRedirect'));
 
@@ -53,16 +64,7 @@ const AdminReceiptsHub = lazy(() => import('./components/Admin/hubs/AdminReceipt
 const AdminNotificationsHub = lazy(() => import('./components/Admin/hubs/AdminNotificationsHub'));
 const IncompletePayments = lazy(() => import('./components/Admin/IncompletePayments/IncompletePayments'));
 
-// User Dashboard & Flows
-const UserNavBar = lazy(() => import('./components/Userprofile/User/UserNavBar'));
-const MyMatches = lazy(() => import('./components/Userprofile/myMatches/MyMatches'));
-const MyInterest = lazy(() => import('./components/Userprofile/myIntrest/MyIntrest'));
-const ViewAll = lazy(() => import('./components/Userprofile/viewAll/ViewAll'));
-const Search = lazy(() => import('./components/Userprofile/search/Search'));
-const ProfileTable = lazy(() => import('./components/Userprofile/profileTable/ProfileTable'));
-const UserDashboard = lazy(() => import('./components/Userprofile/userdDashboard/UserDashboard'));
-const Profile = lazy(() => import('./components/Userprofile/profile/Profile'));
-const CompleteProfile = lazy(() => import('./components/Userprofile/CompleteProfile/CompleteProfile'));
+// User Dashboard & Flows imported eagerly above so switching tabs never blanks the shell
 
 // Promoter Routes
 const SearchProfiles = lazy(() => import('./components/PromotersDash/SearchProfiles/SearchProfiles'));
@@ -99,11 +101,11 @@ const App = () => {
       <CssBaseline />
       <ProfileProvider>
         <QueryClientProvider client={queryClient}>
-          <Suspense fallback={<LoadingComponent />}>
-            <Router>
-              <ScrollToTop />
-              <div className="app-wrapper" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', backgroundColor: '#FFFDF9' }}>
-                <ErrorBoundary>
+          <Router>
+            <ScrollToTop />
+            <div className="app-wrapper" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', backgroundColor: '#FFFDF9' }}>
+              <ErrorBoundary>
+                <Suspense fallback={<LoadingComponent />}>
                   <Routes>
                     {/* Public Routes */}
                     <Route path="/" element={<><HeroSlider /><Connect /><Members /></>} />
@@ -190,6 +192,8 @@ const App = () => {
                         <Route path="profile" element={<Profile />} />
                         <Route path="MyMatches" element={<MyMatches />} />
                         <Route path="mymatches" element={<Navigate to="MyMatches" replace />} />
+                        <Route path="saved" element={<SavedProfiles />} />
+                        <Route path="shortlisted" element={<Navigate to="saved" replace />} />
                         <Route path="myintrest" element={<MyInterest />} />
                         <Route path="myinterest" element={<Navigate to="myintrest" replace />} />
                         <Route path="directory" element={<ProfileTable />} />
@@ -207,6 +211,7 @@ const App = () => {
                     <Route path="activation-pending" element={<ActivationPending />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Routes>
+                </Suspense>
                 </ErrorBoundary>
               </div>
               <CookieConsentBanner />
@@ -247,7 +252,6 @@ const App = () => {
                 },
               }}
             />
-          </Suspense>
         </QueryClientProvider>
       </ProfileProvider>
     </ThemeProvider>

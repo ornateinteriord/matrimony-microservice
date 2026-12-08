@@ -159,6 +159,8 @@ export const useGetRecentRegisters = () => {
       const data = await get("/api/auth/recentregisters")
       return data;
     },
+    staleTime: 5 * 60_000,
+    retry: 1,
   });
 };
 
