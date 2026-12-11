@@ -58,9 +58,9 @@ function ProfilePage() {
         email: promoter.email || decodedToken?.email_id || '',
         phone: promoter.mobile || decodedToken?.mobile_no || '',
         address: (promoter.company_name && promoter.company_name !== 'Not Updated') ? promoter.company_name : '',
-        pinCode: '',
+        pinCode: promoter.pin_code || promoter.pinCode || promoter.pincode || '',
         country: promoter.country || 'India',
-        state: '',
+        state: promoter.state || '',
         city: promoter.city || decodedToken?.city || '',
         accountName: promoter.promoter_name || decodedToken?.first_name || '',
         accountNumber: (promoter.account_number && promoter.account_number !== 'Not Updated') ? promoter.account_number : '',
@@ -68,7 +68,8 @@ function ProfilePage() {
         ifscCode: (promoter.bank_ifsc && promoter.bank_ifsc !== 'Not Updated') ? promoter.bank_ifsc : '',
       });
     }
-  }, [promoter, decodedToken]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promoter]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -112,9 +113,9 @@ function ProfilePage() {
         email: promoter.email || decodedToken?.email_id || '',
         phone: promoter.mobile || decodedToken?.mobile_no || '',
         address: (promoter.company_name && promoter.company_name !== 'Not Updated') ? promoter.company_name : '',
-        pinCode: '',
+        pinCode: promoter.pin_code || promoter.pinCode || promoter.pincode || '',
         country: promoter.country || 'India',
-        state: '',
+        state: promoter.state || '',
         city: promoter.city || decodedToken?.city || '',
         accountName: promoter.promoter_name || decodedToken?.first_name || '',
         accountNumber: (promoter.account_number && promoter.account_number !== 'Not Updated') ? promoter.account_number : '',

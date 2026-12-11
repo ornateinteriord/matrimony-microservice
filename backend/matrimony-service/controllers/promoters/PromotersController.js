@@ -914,6 +914,11 @@ const updatePromoterProfile = async (req, res) => {
       phone,
       address,
       country,
+      state,
+      city,
+      pinCode,
+      pin_code,
+      pincode,
       accountNumber,
       ifscCode,
     } = req.body;
@@ -925,7 +930,11 @@ const updatePromoterProfile = async (req, res) => {
     if (email) updateFields.email = email.trim();
     if (phone) updateFields.mobile = phone.trim();
     if (address !== undefined) updateFields.company_name = address.trim();
-    if (country) updateFields.country = country.trim();
+    if (country !== undefined) updateFields.country = country.trim();
+    if (state !== undefined) updateFields.state = state.trim();
+    if (city !== undefined) updateFields.city = city.trim();
+    const resolvedPinCode = pinCode !== undefined ? pinCode : (pin_code !== undefined ? pin_code : pincode);
+    if (resolvedPinCode !== undefined) updateFields.pin_code = String(resolvedPinCode).trim();
     if (accountNumber !== undefined) updateFields.account_number = accountNumber.trim();
     if (ifscCode !== undefined) updateFields.bank_ifsc = ifscCode.trim();
 

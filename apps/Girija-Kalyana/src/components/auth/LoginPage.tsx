@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Alert,
@@ -31,6 +31,7 @@ import {
   VisibilityOff,
 } from "@mui/icons-material";
 import { toast } from "../../utils/toast";
+import { validateLoginIdentifier } from "../../utils/emailValidation";
 import { useLoginMutation, useMagicLoginMutation, useResetpassword } from "../api/Auth";
 import TokenService from "../token/tokenService";
 import { SANGAM_TOKENS } from "../../theme/theme";
@@ -47,6 +48,7 @@ const LoginPage: React.FC = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [usernameError, setUsernameError] = useState("");
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -112,19 +114,28 @@ const LoginPage: React.FC = () => {
 
   const handleManualLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.username.trim() || !formData.password) {
+    const trimmedUsername = formData.username.trim();
+    if (!trimmedUsername || !formData.password) {
       toast.error("Please enter both username and password");
       return;
     }
 
+    const emailErr = validateLoginIdentifier(trimmedUsername);
+    if (emailErr) {
+      setUsernameError(emailErr);
+      toast.error(emailErr);
+      return;
+    }
+    setUsernameError("");
+
     if (rememberMe) {
-      localStorage.setItem("sangamRememberedUsername", formData.username.trim());
+      localStorage.setItem("sangamRememberedUsername", trimmedUsername);
     } else {
       localStorage.removeItem("sangamRememberedUsername");
     }
 
     login({
-      username: formData.username.trim(),
+      username: trimmedUsername,
       password: formData.password,
     });
   };
@@ -156,6 +167,11 @@ const LoginPage: React.FC = () => {
     const trimmedUsername = forgotEmail.trim();
     if (!trimmedUsername) {
       setForgotError("Please enter your registered username or email.");
+      return;
+    }
+    const forgotErr = validateLoginIdentifier(trimmedUsername);
+    if (forgotErr) {
+      setForgotError(forgotErr);
       return;
     }
 
@@ -506,7 +522,18 @@ const LoginPage: React.FC = () => {
                     fullWidth
                     variant="outlined"
                     value={formData.username}
-                    onChange={handleChange}
+                    onChange={(e) => {
+                      handleChange(e);
+                      if (usernameError) setUsernameError("");
+                    }}
+                    onBlur={() => {
+                      const trimmed = formData.username.trim();
+                      if (trimmed.includes("@")) {
+                        setUsernameError(validateLoginIdentifier(trimmed) || "");
+                      }
+                    }}
+                    error={Boolean(usernameError)}
+                    helperText={usernameError}
                     autoComplete="username"
                     disabled={isLoginPending}
                     InputProps={{

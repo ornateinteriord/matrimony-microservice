@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import {
   Box,
   Paper,
@@ -31,6 +31,7 @@ import { SANGAM_TOKENS } from "../../theme/theme";
 import Navbar from "../navbar/Navbar";
 import Footer from "../footer/Footer";
 import { toast } from "../../utils/toast";
+import { validateEmailFormat } from "../../utils/emailValidation";
 import { useSignupMutation, extractErrorMessage } from "../api/Auth";
 import { post } from "../api/authHooks";
 import { useLocation, useNavigate, Link } from "react-router-dom";
@@ -124,6 +125,7 @@ const Register = () => {
   const [formData, setFormData] = useState<any>(initialFormState);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [emailError, setEmailError] = useState("");
   const [agreeConsent, setAgreeConsent] = useState(false);
 
   const {
@@ -372,10 +374,14 @@ const Register = () => {
         }
       }
     }
-    if (!formData.username?.trim()) {
-      toast.error("Please enter your email");
+    const emailErr = validateEmailFormat(formData.username || "");
+    if (emailErr) {
+      setEmailError(emailErr);
+      toast.error(emailErr);
       return;
     }
+    setEmailError("");
+    const trimmedEmail = formData.username.trim();
     if (!formData.password || formData.password.length < 6) {
       toast.error("Password must be at least 6 characters");
       return;
@@ -392,6 +398,7 @@ const Register = () => {
 
     const submissionData = {
       ...formData,
+      username: trimmedEmail,
       full_name: formData.full_name.trim(),
       fullname: formData.full_name.trim(),
       first_name: firstName,
@@ -1053,7 +1060,17 @@ const Register = () => {
                 name="username"
                 sx={{ mb: 3 }}
                 value={formData.username}
-                onChange={handleChange}
+                onChange={(e) => {
+                  handleChange(e);
+                  if (emailError) setEmailError("");
+                }}
+                onBlur={() => {
+                  if (formData.username?.trim()) {
+                    setEmailError(validateEmailFormat(formData.username) || "");
+                  }
+                }}
+                error={Boolean(emailError)}
+                helperText={emailError}
                 required
               />
             </Box>

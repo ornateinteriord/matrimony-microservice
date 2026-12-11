@@ -26,6 +26,7 @@ import {
   Handshake,
 } from "@mui/icons-material";
 import { toast } from "react-toastify";
+import { validateEmailFormat } from "../../../utils/emailValidation";
 import { usePromoterRegister } from "../../api/Promoter";
 import { extractErrorMessage } from "../../api/Auth";
 import "./PromoterAuth.scss";
@@ -114,8 +115,9 @@ const PromoterRegister = () => {
       return;
     }
 
-    if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) {
-      toast.error("Please enter a valid email address.");
+    const emailErr = validateEmailFormat(email);
+    if (emailErr) {
+      toast.error(emailErr);
       return;
     }
 

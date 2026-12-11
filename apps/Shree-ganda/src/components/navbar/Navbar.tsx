@@ -29,6 +29,7 @@ import toast from "react-hot-toast";
 import { useLoginMutation, useResetpassword } from "../api/Auth";
 import useAuth from "../hook/UseAuth";
 import TokenService from "../token/tokenService";
+import { validateLoginIdentifier } from "../../utils/emailValidation";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -57,11 +58,17 @@ const Navbar = () => {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (!loginData.username || !loginData.password) {
+    const trimmedUsername = (loginData.username || "").trim();
+    if (!trimmedUsername || !loginData.password) {
       toast.error("Both username and password are required");
       return;
     }
-    login(loginData, {
+    const emailErr = validateLoginIdentifier(trimmedUsername);
+    if (emailErr) {
+      toast.error(emailErr);
+      return;
+    }
+    login({ ...loginData, username: trimmedUsername }, {
       onSuccess: (response) => {
         if (response?.success) {
           if (rememberMe) {
@@ -156,13 +163,19 @@ const Navbar = () => {
   };
 
   const handleSendOtp = () => {
-    if (!email) {
+    const trimmedEmail = (email || "").trim();
+    if (!trimmedEmail) {
       setForgotPasswordError("Email is required");
+      return;
+    }
+    const forgotErr = validateLoginIdentifier(trimmedEmail);
+    if (forgotErr) {
+      setForgotPasswordError(forgotErr);
       return;
     }
     setForgotPasswordError("");
 
-    resetPassword({ email }, {
+    resetPassword({ email: trimmedEmail }, {
       onSuccess: (response) => {
         if (response.success) {
           setOtpSent(true);

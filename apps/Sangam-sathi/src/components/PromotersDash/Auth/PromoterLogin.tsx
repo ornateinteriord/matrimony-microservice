@@ -21,6 +21,7 @@ import {
   VerifiedUserOutlined,
 } from "@mui/icons-material";
 import { toast } from "../../../utils/toast";
+import { validateLoginIdentifier } from "../../../utils/emailValidation";
 import { useLoginMutation } from "../../api/Auth";
 import TokenService from "../../token/tokenService";
 import "./PromoterAuth.scss";
@@ -58,19 +59,26 @@ const PromoterLogin = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.username.trim() || !formData.password) {
+    const trimmedUsername = formData.username.trim();
+    if (!trimmedUsername || !formData.password) {
       toast.error("Please enter both Username/ID and Password");
       return;
     }
 
+    const emailErr = validateLoginIdentifier(trimmedUsername);
+    if (emailErr) {
+      toast.error(emailErr);
+      return;
+    }
+
     if (rememberMe) {
-      localStorage.setItem("sangam_promoter_username", formData.username.trim());
+      localStorage.setItem("sangam_promoter_username", trimmedUsername);
     } else {
       localStorage.removeItem("sangam_promoter_username");
     }
 
     login({
-      username: formData.username.trim(),
+      username: trimmedUsername,
       password: formData.password,
     });
   };

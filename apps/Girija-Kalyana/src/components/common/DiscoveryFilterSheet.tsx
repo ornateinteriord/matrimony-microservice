@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -18,7 +19,11 @@ import {
   useTheme,
 } from "@mui/material";
 import { Close as CloseIcon, RestartAlt, Tune } from "@mui/icons-material";
-import useStore, { countActiveDiscoveryFilters, DEFAULT_DISCOVERY_FILTERS } from "../../store";
+import useStore, {
+  countActiveDiscoveryFilters,
+  DEFAULT_DISCOVERY_FILTERS,
+  DiscoveryFilters,
+} from "../../store";
 import { useBackDismiss } from "../../hooks/usePlatformShell";
 import { SANGAM_TOKENS } from "../../theme/theme";
 import rawJsonData from "../Userprofile/profile/eduction/jsondata/data.json";
@@ -49,16 +54,51 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
   const setDiscoveryFilters = useStore((s) => s.setDiscoveryFilters);
   const resetDiscoveryFilters = useStore((s) => s.resetDiscoveryFilters);
 
+  const [draftFilters, setDraftFilters] = useState<DiscoveryFilters>(discoveryFilters);
+  const [debouncedDraft, setDebouncedDraft] = useState<DiscoveryFilters>(discoveryFilters);
+
+  useEffect(() => {
+    if (open) {
+      setDraftFilters(discoveryFilters);
+      setDebouncedDraft(discoveryFilters);
+    }
+  }, [open, discoveryFilters]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedDraft(draftFilters);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [draftFilters]);
+
+  const updateDraft = (patch: Partial<DiscoveryFilters>) => {
+    setDraftFilters((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleSubmitFilters = () => {
+    setDiscoveryFilters(draftFilters);
+    onClose();
+  };
+
+  const handleResetFilters = () => {
+    const fresh = { ...DEFAULT_DISCOVERY_FILTERS };
+    setDraftFilters(fresh);
+    setDebouncedDraft(fresh);
+    resetDiscoveryFilters();
+  };
+
   useBackDismiss(open, onClose);
 
-  const activeCount = countActiveDiscoveryFilters(discoveryFilters);
+  const activeCount = countActiveDiscoveryFilters(debouncedDraft);
+  const hasUnappliedChanges =
+    JSON.stringify(draftFilters) !== JSON.stringify(discoveryFilters);
   const ageRange: [number, number] = [
-    discoveryFilters.ageMin ?? 18,
-    discoveryFilters.ageMax ?? 55,
+    draftFilters.ageMin ?? 18,
+    draftFilters.ageMax ?? 55,
   ];
   const heightRange: [number, number] = [
-    discoveryFilters.heightMin ?? 140,
-    discoveryFilters.heightMax ?? 205,
+    draftFilters.heightMin ?? 140,
+    draftFilters.heightMax ?? 205,
   ];
 
   const maritalOptions: string[] = jsonLookup.marritalStatus || [
@@ -140,8 +180,8 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
           <FormControlLabel
             control={
               <Switch
-                checked={discoveryFilters.verifiedOnly}
-                onChange={(e) => setDiscoveryFilters({ verifiedOnly: e.target.checked })}
+                checked={draftFilters.verifiedOnly}
+                onChange={(e) => updateDraft({ verifiedOnly: e.target.checked })}
                 color="success"
               />
             }
@@ -154,8 +194,8 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
           <FormControlLabel
             control={
               <Switch
-                checked={discoveryFilters.shortlistedOnly}
-                onChange={(e) => setDiscoveryFilters({ shortlistedOnly: e.target.checked })}
+                checked={draftFilters.shortlistedOnly}
+                onChange={(e) => updateDraft({ shortlistedOnly: e.target.checked })}
                 color="secondary"
               />
             }
@@ -189,7 +229,7 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
             valueLabelDisplay="auto"
             onChange={(_, val) => {
               const [min, max] = val as number[];
-              setDiscoveryFilters({
+              updateDraft({
                 ageMin: min === 18 ? null : min,
                 ageMax: max === 55 ? null : max,
               });
@@ -220,7 +260,7 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
             valueLabelDisplay="auto"
             onChange={(_, val) => {
               const [min, max] = val as number[];
-              setDiscoveryFilters({
+              updateDraft({
                 heightMin: min === 140 ? null : min,
                 heightMax: max === 205 ? null : max,
               });
@@ -235,69 +275,85 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
             label="Native Place (City / State / Country)"
             size="small"
             placeholder="e.g. Hubballi, Karnataka, India"
-            value={discoveryFilters.nativeLocation}
-            onChange={(e) => setDiscoveryFilters({ nativeLocation: e.target.value })}
+            value={draftFilters.nativeLocation}
+            onChange={(e) => updateDraft({ nativeLocation: e.target.value })}
             fullWidth
           />
           <TextField
             label="Work Place (City / State)"
             size="small"
             placeholder="e.g. Bengaluru, Hyderabad"
-            value={discoveryFilters.workLocation}
-            onChange={(e) => setDiscoveryFilters({ workLocation: e.target.value })}
+            value={draftFilters.workLocation}
+            onChange={(e) => updateDraft({ workLocation: e.target.value })}
             fullWidth
           />
         </Box>
 
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
-          <TextField
-            select
-            label="Work Country"
+          <Autocomplete
+            freeSolo
             size="small"
-            value={discoveryFilters.workCountry}
-            onChange={(e) => setDiscoveryFilters({ workCountry: e.target.value })}
-            fullWidth
-          >
-            <MenuItem value="">Any Country</MenuItem>
-            {STANDARD_COUNTRY_OPTIONS.filter((c) => c !== "Any").map((countryOpt) => (
-              <MenuItem key={countryOpt} value={countryOpt}>
-                {countryOpt}
-              </MenuItem>
-            ))}
-          </TextField>
+            options={STANDARD_COUNTRY_OPTIONS.filter((c) => c !== "Any")}
+            value={draftFilters.workCountry || ""}
+            inputValue={draftFilters.workCountry || ""}
+            onChange={(_, newValue) =>
+              updateDraft({ workCountry: typeof newValue === "string" ? newValue : "" })
+            }
+            onInputChange={(_, newInputValue, reason) => {
+              if (reason === "input" || reason === "clear") {
+                updateDraft({ workCountry: newInputValue });
+              }
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Work Country"
+                placeholder="Type or select country"
+                fullWidth
+              />
+            )}
+          />
           <TextField
             label="Caste / Subcaste"
             size="small"
             placeholder="e.g. Smartha, Madhwa, Iyengar"
-            value={discoveryFilters.caste}
-            onChange={(e) => setDiscoveryFilters({ caste: e.target.value })}
+            value={draftFilters.caste}
+            onChange={(e) => updateDraft({ caste: e.target.value })}
             fullWidth
           />
         </Box>
 
         {/* Education + Marital */}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
-          <TextField
-            select
-            label="Education"
+          <Autocomplete
+            freeSolo
             size="small"
-            value={discoveryFilters.education}
-            onChange={(e) => setDiscoveryFilters({ education: e.target.value })}
-            fullWidth
-          >
-            <MenuItem value="">Any Education</MenuItem>
-            {qualificationOptions.slice(0, 24).map((q) => (
-              <MenuItem key={q} value={q}>
-                {q}
-              </MenuItem>
-            ))}
-          </TextField>
+            options={qualificationOptions}
+            value={draftFilters.education || ""}
+            inputValue={draftFilters.education || ""}
+            onChange={(_, newValue) =>
+              updateDraft({ education: typeof newValue === "string" ? newValue : "" })
+            }
+            onInputChange={(_, newInputValue, reason) => {
+              if (reason === "input" || reason === "clear") {
+                updateDraft({ education: newInputValue });
+              }
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Education"
+                placeholder="Type or select education"
+                fullWidth
+              />
+            )}
+          />
           <TextField
             select
             label="Marital Status"
             size="small"
-            value={discoveryFilters.maritalStatus}
-            onChange={(e) => setDiscoveryFilters({ maritalStatus: e.target.value })}
+            value={draftFilters.maritalStatus}
+            onChange={(e) => updateDraft({ maritalStatus: e.target.value })}
             fullWidth
           >
             <MenuItem value="">Any Status</MenuItem>
@@ -316,13 +372,13 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
           </Typography>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             {DIET_OPTIONS.map((dietVal) => {
-              const selected = discoveryFilters.diet === dietVal;
+              const selected = draftFilters.diet === dietVal;
               return (
                 <Chip
                   key={dietVal || "any"}
                   label={dietVal || "Any"}
                   clickable
-                  onClick={() => setDiscoveryFilters({ diet: dietVal })}
+                  onClick={() => updateDraft({ diet: dietVal })}
                   sx={{
                     backgroundColor: selected ? SANGAM_TOKENS.midnightInk : SANGAM_TOKENS.card,
                     color: selected ? "#FFFFFF" : SANGAM_TOKENS.inkPrimary,
@@ -342,8 +398,9 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
         <Button
           variant="outlined"
           startIcon={<RestartAlt />}
-          onClick={() => resetDiscoveryFilters()}
+          onClick={handleResetFilters}
           disabled={
+            JSON.stringify(draftFilters) === JSON.stringify(DEFAULT_DISCOVERY_FILTERS) &&
             JSON.stringify(discoveryFilters) === JSON.stringify(DEFAULT_DISCOVERY_FILTERS)
           }
           sx={{
@@ -357,7 +414,7 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
         </Button>
         <Button
           variant="contained"
-          onClick={onClose}
+          onClick={handleSubmitFilters}
           sx={{
             flex: 1.6,
             minHeight: 46,
@@ -365,7 +422,7 @@ const DiscoveryFilterSheet: React.FC<DiscoveryFilterSheetProps> = ({
             "&:hover": { backgroundColor: SANGAM_TOKENS.midnightLight },
           }}
         >
-          {typeof totalMatching === "number"
+          {!hasUnappliedChanges && typeof totalMatching === "number"
             ? `Show ${totalMatching} Matches`
             : "Apply Filters"}
         </Button>
