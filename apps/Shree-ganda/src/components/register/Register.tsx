@@ -26,6 +26,7 @@ import rawJsonData from "../Userprofile/profile/eduction/jsondata/data.json";
 import Navbar from "../navbar/Navbar";
 import "./Register.scss";
 import PaymentSuccessScanner from "../common/PaymentSuccessScanner";
+import { validateEmailFormat } from "../../utils/emailValidation";
 import ScannerImg from "../../assets/Scanner.jpeg";
 
 import { toast } from "react-toastify";
@@ -71,6 +72,7 @@ const Register = () => {
   const [isSponsorVerified, setIsSponsorVerified] = useState<boolean>(Boolean(initialUrlSponsor));
 
   const [showScanner, setShowScanner] = useState(false);
+  const [emailError, setEmailError] = useState("");
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [signupResponse, setSignupResponse] = useState(null);
   const [paymentScreenshot, setPaymentScreenshot] = useState(null);
@@ -383,6 +385,14 @@ const Register = () => {
       toast.error("Mother's contact must be a valid 10-digit number");
       return;
     }
+
+    const emailErr = validateEmailFormat(formData.username || "");
+    if (emailErr) {
+      setEmailError(emailErr);
+      toast.error(emailErr);
+      return;
+    }
+    setEmailError("");
 
     if (formData.password !== formData.confirmPassword) {
       toast.error("Passwords do not match");
@@ -698,7 +708,26 @@ const Register = () => {
                 <div className="form-row">
                   <div className="label-col">Email:</div>
                   <div className="input-col">
-                    <TextField fullWidth type="email" name="username" value={formData.username} onChange={handleChange} placeholder="Email ID" className="mui-input-custom" required />
+                    <TextField
+                      fullWidth
+                      type="email"
+                      name="username"
+                      value={formData.username}
+                      onChange={(e) => {
+                        handleChange(e);
+                        if (emailError) setEmailError("");
+                      }}
+                      onBlur={() => {
+                        if (formData.username?.trim()) {
+                          setEmailError(validateEmailFormat(formData.username) || "");
+                        }
+                      }}
+                      error={Boolean(emailError)}
+                      helperText={emailError}
+                      placeholder="Email ID"
+                      className="mui-input-custom"
+                      required
+                    />
                   </div>
                 </div>
 

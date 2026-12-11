@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   Box,
@@ -26,6 +26,7 @@ import {
   VerifiedUserOutlined,
 } from "@mui/icons-material";
 import { toast } from "../../../utils/toast";
+import { validateEmailFormat } from "../../../utils/emailValidation";
 import { usePromoterRegister } from "../../api/Promoter";
 import { extractErrorMessage } from "../../api/Auth";
 import "./PromoterAuth.scss";
@@ -102,8 +103,9 @@ const PromoterRegister = () => {
       return;
     }
 
-    if (!formData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      toast.error("Please enter a valid email address");
+    const emailErr = validateEmailFormat(formData.email);
+    if (emailErr) {
+      toast.error(emailErr);
       return;
     }
 

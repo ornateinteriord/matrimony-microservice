@@ -29,6 +29,15 @@ import {
   useUpdateProfile,
 } from "../../../api/User";
 import TokenService from "../../../token/tokenService";
+import {
+  clearDraftPhotos,
+  clearDraftPrimaryId,
+  deleteDraftPhoto,
+  getDraftPhotos,
+  getDraftPrimaryId,
+  saveDraftPhotos,
+  setDraftPrimaryId,
+} from "../../../../utils/photoDraftStorage";
 
 const uploadSingleToImageKit = async (file: File, username?: string): Promise<string> => {
   // 1. Get fresh signature for this file from backend
@@ -60,6 +69,13 @@ const uploadSingleToImageKit = async (file: File, username?: string): Promise<st
   throw new Error("No URL returned from ImageKit");
 };
 
+interface GalleryItem {
+  id: string;
+  url: string;
+  file?: File;
+  isLocal: boolean;
+}
+
 const Photos: React.FC = () => {
   const registerNo = TokenService.getRegistrationNo();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,24 +83,78 @@ const Photos: React.FC = () => {
   const { data: userProfile, refetch: getMember, isLoading } = useGetMemberDetails(registerNo);
   const { mutate: updateProfile, isPending: isUpdating } = useUpdateProfile();
 
-  const [imageList, setImageList] = useState<string[]>([]);
-  const [primaryImage, setPrimaryImage] = useState<string>("");
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [primaryId, setPrimaryId] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgressMsg, setUploadProgressMsg] = useState<string>("");
   const [uploadErrors, setUploadErrors] = useState<{ fileName: string; reason: string }[]>([]);
   const [deleteTargetIndex, setDeleteTargetIndex] = useState<number | null>(null);
 
-  // Initialize photo list from profile
+  const galleryItemsRef = useRef<GalleryItem[]>([]);
+  galleryItemsRef.current = galleryItems;
+
   useEffect(() => {
-    if (userProfile) {
+    return () => {
+      galleryItemsRef.current.forEach((item) => {
+        if (item.isLocal) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+    };
+  }, []);
+
+  // Initialize photo list from profile and restore any unsaved local drafts from IndexedDB
+  useEffect(() => {
+    if (!userProfile) return;
+    let cancelled = false;
+
+    const loadGallery = async () => {
       const existingImages: string[] = Array.isArray(userProfile.images) && userProfile.images.length > 0
         ? userProfile.images
         : userProfile.image ? [userProfile.image] : [];
 
-      setImageList(existingImages);
-      setPrimaryImage(userProfile.image || existingImages[0] || "");
-    }
-  }, [userProfile]);
+      const remoteItems: GalleryItem[] = existingImages.map((url, idx) => ({
+        id: `remote-${idx}-${url}`,
+        url,
+        isLocal: false,
+      }));
+
+      const drafts = await getDraftPhotos(registerNo || "");
+      const localItems: GalleryItem[] = drafts.map((draft) => ({
+        id: draft.id,
+        url: URL.createObjectURL(draft.file),
+        file: draft.file,
+        isLocal: true,
+      }));
+
+      if (cancelled) {
+        localItems.forEach((item) => URL.revokeObjectURL(item.url));
+        return;
+      }
+
+      galleryItemsRef.current.forEach((item) => {
+        if (item.isLocal) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+
+      const merged = [...remoteItems, ...localItems];
+      const savedPrimaryId = getDraftPrimaryId(registerNo || "");
+      const restoredPrimary =
+        merged.find((item) => item.id === savedPrimaryId) ||
+        merged.find((item) => !item.isLocal && item.url === userProfile.image) ||
+        merged[0];
+
+      setGalleryItems(merged);
+      setPrimaryId(restoredPrimary?.id || "");
+    };
+
+    loadGallery();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userProfile, registerNo]);
 
   const handleSelectFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -96,66 +166,59 @@ const Photos: React.FC = () => {
       fileInputRef.current.value = "";
     }
 
-    setIsUploading(true);
     setUploadErrors([]);
-    setUploadProgressMsg(`Uploading ${fileList.length} photo(s)...`);
 
-    // Use Promise.allSettled to process each image independently
-    const results = await Promise.allSettled(
-      fileList.map(async (file) => {
-        if (!file.type.match(/^image\//)) {
-          throw new Error(`Invalid format (${file.type || "unknown"}). Only images are supported.`);
-        }
-        if (file.size > 10 * 1024 * 1024) {
-          throw new Error(`Size ${(file.size / (1024 * 1024)).toFixed(1)}MB exceeds 10MB limit.`);
-        }
-        const url = await uploadSingleToImageKit(file, userProfile?.registration_no);
-        return { file, url };
-      })
-    );
-
-    setIsUploading(false);
-    setUploadProgressMsg("");
-
-    const succeededUrls: string[] = [];
+    const validItems: GalleryItem[] = [];
     const failedList: { fileName: string; reason: string }[] = [];
 
-    results.forEach((res, index) => {
-      const file = fileList[index];
-      if (res.status === "fulfilled") {
-        succeededUrls.push(res.value.url);
-      } else {
-        const err = res.reason;
-        const errorMsg =
-          err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          err?.message ||
-          "Upload failed";
+    fileList.forEach((file, index) => {
+      if (!file.type.match(/^image\//)) {
         failedList.push({
           fileName: file.name,
-          reason: errorMsg,
+          reason: `Invalid format (${file.type || "unknown"}). Only images are supported.`,
         });
+        return;
       }
+      if (file.size > 10 * 1024 * 1024) {
+        failedList.push({
+          fileName: file.name,
+          reason: `Size ${(file.size / (1024 * 1024)).toFixed(1)}MB exceeds 10MB limit.`,
+        });
+        return;
+      }
+
+      validItems.push({
+        id: `local-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+        url: URL.createObjectURL(file),
+        file,
+        isLocal: true,
+      });
     });
 
-    // If any succeeded, display them immediately in the gallery
-    if (succeededUrls.length > 0) {
-      setImageList((prev) => {
-        const next = [...prev, ...succeededUrls];
-        if (!primaryImage && next.length > 0) {
-          setPrimaryImage(next[0]);
+    if (validItems.length > 0) {
+      if (registerNo) {
+        await saveDraftPhotos(
+          validItems.map((item) => ({
+            id: item.id,
+            registerNo,
+            file: item.file!,
+            createdAt: Date.now(),
+          }))
+        );
+      }
+
+      setGalleryItems((prev) => {
+        const next = [...prev, ...validItems];
+        if (!primaryId && next.length > 0) {
+          setPrimaryId(next[0].id);
+          if (registerNo) setDraftPrimaryId(registerNo, next[0].id);
         }
         return next;
       });
 
-      if (failedList.length === 0) {
-        toast.success(`Successfully uploaded ${succeededUrls.length} photo(s). Remember to click 'Save Changes'.`);
-      } else {
-        toast.success(`Uploaded ${succeededUrls.length} photo(s) successfully.`);
-      }
+      toast.success(`Added ${validItems.length} photo(s) for preview. Click 'Upload & Save' to upload and save.`);
     }
 
-    // If any failed, show detailed reasons
     if (failedList.length > 0) {
       setUploadErrors(failedList);
       failedList.forEach((item) => {
@@ -164,46 +227,141 @@ const Photos: React.FC = () => {
     }
   };
 
-  const handleSetPrimary = (url: string) => {
-    setPrimaryImage(url);
-    toast.success("Marked as primary profile photo. Remember to click 'Save Changes'.");
+  const handleSetPrimary = (id: string) => {
+    setPrimaryId(id);
+    if (registerNo) {
+      setDraftPrimaryId(registerNo, id);
+    }
+    const hasPending = galleryItems.some((item) => item.isLocal);
+    toast.success(`Marked as primary profile photo. Remember to click '${hasPending ? "Upload & Save" : "Save Changes"}'.`);
   };
 
   const handlePromptDelete = (index: number) => {
     setDeleteTargetIndex(index);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deleteTargetIndex === null) return;
-    const removedUrl = imageList[deleteTargetIndex];
-    const updatedList = imageList.filter((_, idx) => idx !== deleteTargetIndex);
-    setImageList(updatedList);
-
-    if (primaryImage === removedUrl) {
-      setPrimaryImage(updatedList[0] || "");
-    }
+    const removedItem = galleryItems[deleteTargetIndex];
+    const updatedList = galleryItems.filter((_, idx) => idx !== deleteTargetIndex);
 
     setDeleteTargetIndex(null);
-    toast.success("Photo removed from gallery. Click 'Save Changes' to apply.");
-  };
 
-  const handleSaveAll = () => {
-    if (imageList.length === 0) {
-      toast.error("Please upload at least one profile photo");
+    if (removedItem?.isLocal) {
+      URL.revokeObjectURL(removedItem.url);
+      await deleteDraftPhoto(removedItem.id);
+      setGalleryItems(updatedList);
+
+      if (primaryId === removedItem.id) {
+        const fallbackId = updatedList[0]?.id || "";
+        setPrimaryId(fallbackId);
+        if (registerNo) setDraftPrimaryId(registerNo, fallbackId);
+      }
+
+      toast.success("Photo removed from preview.");
       return;
     }
 
-    const finalPrimary = primaryImage || imageList[0];
+    // Old (already saved) photo: delete permanently from DB immediately
+    setGalleryItems(updatedList);
+
+    const remainingRemote = updatedList.filter((item) => !item.isLocal);
+    const nextPrimaryId =
+      primaryId === removedItem?.id ? (updatedList[0]?.id || "") : primaryId;
+
+    if (primaryId === removedItem?.id) {
+      setPrimaryId(nextPrimaryId);
+      if (registerNo) setDraftPrimaryId(registerNo, nextPrimaryId);
+    }
+
+    const remotePrimaryItem =
+      remainingRemote.find((item) => item.id === nextPrimaryId) || remainingRemote[0];
+
+    updateProfile(
+      {
+        registerNo,
+        image: remotePrimaryItem?.url || "",
+        images: remainingRemote.map((item) => item.url),
+        image_verification: "pending",
+      },
+      {
+        onSuccess: () => {
+          toast.success("Old photo deleted permanently.");
+          getMember();
+        },
+        onError: (err: any) => {
+          toast.error(err?.response?.data?.message || "Failed to delete photo from profile");
+          getMember();
+        },
+      }
+    );
+  };
+
+  const handleSaveAll = async () => {
+    if (galleryItems.length === 0) {
+      toast.error("Please add at least one profile photo");
+      return;
+    }
+
+    const pendingItems = galleryItems.filter((item) => item.isLocal && item.file);
+    const uploadedUrlById = new Map<string, string>();
+
+    if (pendingItems.length > 0) {
+      setIsUploading(true);
+      setUploadErrors([]);
+      setUploadProgressMsg(`Uploading ${pendingItems.length} photo(s) to ImageKit...`);
+
+      try {
+        const uploadedUrls = await Promise.all(
+          pendingItems.map((item) =>
+            uploadSingleToImageKit(item.file!, userProfile?.registration_no)
+          )
+        );
+
+        pendingItems.forEach((item, idx) => {
+          uploadedUrlById.set(item.id, uploadedUrls[idx]);
+          URL.revokeObjectURL(item.url);
+        });
+      } catch (err: any) {
+        const errorMsg =
+          err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          "Upload failed";
+        setUploadErrors([{ fileName: "ImageKit Upload", reason: errorMsg }]);
+        toast.error(`Upload failed: ${errorMsg}`, { autoClose: 6000 });
+        return;
+      } finally {
+        setIsUploading(false);
+        setUploadProgressMsg("");
+      }
+    }
+
+    const finalItems: GalleryItem[] = galleryItems.map((item) =>
+      uploadedUrlById.has(item.id)
+        ? { id: item.id, url: uploadedUrlById.get(item.id)!, isLocal: false }
+        : item
+    );
+
+    setGalleryItems(finalItems);
+
+    const finalImages = finalItems.map((item) => item.url);
+    const primaryItem = finalItems.find((item) => item.id === primaryId) || finalItems[0];
+    const finalPrimary = primaryItem?.url || "";
 
     updateProfile(
       {
         registerNo,
         image: finalPrimary,
-        images: imageList,
+        images: finalImages,
         image_verification: "pending",
       },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
+          if (registerNo) {
+            await clearDraftPhotos(registerNo);
+            clearDraftPrimaryId(registerNo);
+          }
           toast.success("Profile photos updated successfully");
           getMember();
         },
@@ -213,6 +371,8 @@ const Photos: React.FC = () => {
       }
     );
   };
+
+  const hasPendingUploads = galleryItems.some((item) => item.isLocal);
 
   if (isLoading) {
     return (
@@ -256,7 +416,7 @@ const Photos: React.FC = () => {
             />
             <Button
               variant="outlined"
-              startIcon={isUploading ? <CircularProgress size={16} /> : <AddIcon />}
+              startIcon={<AddIcon />}
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading || isUpdating}
               sx={{
@@ -272,13 +432,13 @@ const Photos: React.FC = () => {
                 },
               }}
             >
-              {isUploading ? "Uploading..." : "Add Photos"}
+              Add Photos
             </Button>
 
             <Button
               variant="contained"
               onClick={handleSaveAll}
-              disabled={isUpdating || isUploading || imageList.length === 0}
+              disabled={isUpdating || isUploading || galleryItems.length === 0}
               sx={{
                 backgroundColor: "#0F172A",
                 color: "#ffffff",
@@ -289,7 +449,7 @@ const Photos: React.FC = () => {
                 "&:hover": { backgroundColor: "#1e293b" },
               }}
             >
-              {isUpdating ? "Saving..." : "Save Changes"}
+              {isUploading ? "Uploading..." : isUpdating ? "Saving..." : hasPendingUploads ? "Upload & Save" : "Save Changes"}
             </Button>
           </Box>
         </Box>
@@ -327,7 +487,7 @@ const Photos: React.FC = () => {
       )}
 
       {/* Gallery Grid */}
-      {imageList.length === 0 ? (
+      {galleryItems.length === 0 ? (
         <Paper
           elevation={0}
           sx={{
@@ -367,12 +527,12 @@ const Photos: React.FC = () => {
             width: "100%",
           }}
         >
-          {imageList.map((photoUrl, idx) => {
-            const isPrimary = primaryImage === photoUrl;
+          {galleryItems.map((item, idx) => {
+            const isPrimary = primaryId === item.id;
 
             return (
               <Box
-                key={`photo-${idx}`}
+                key={item.id}
                 sx={{
                   position: "relative",
                   aspectRatio: "1 / 1",
@@ -388,7 +548,7 @@ const Photos: React.FC = () => {
                 }}
               >
                 <img
-                  src={photoUrl}
+                  src={item.url}
                   alt={`Photo ${idx + 1}`}
                   style={{
                     width: "100%",
@@ -420,6 +580,27 @@ const Photos: React.FC = () => {
                   />
                 )}
 
+                {/* Pending Local Preview Badge */}
+                {item.isLocal && (
+                  <Chip
+                    label="New"
+                    size="small"
+                    sx={{
+                      position: "absolute",
+                      top: isPrimary ? 30 : 6,
+                      left: 6,
+                      backgroundColor: "#0284c7",
+                      color: "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "0.62rem",
+                      height: 18,
+                      borderRadius: "4px",
+                      boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
+                      zIndex: 2,
+                    }}
+                  />
+                )}
+
                 {/* Cross / Delete Icon on Top-Right Side of Image */}
                 <IconButton
                   size="small"
@@ -427,6 +608,7 @@ const Photos: React.FC = () => {
                     e.stopPropagation();
                     handlePromptDelete(idx);
                   }}
+                  disabled={isUploading || isUpdating}
                   sx={{
                     position: "absolute",
                     top: 6,
@@ -453,7 +635,7 @@ const Photos: React.FC = () => {
                 {/* Bottom Action for Non-Primary Photos */}
                 {!isPrimary && (
                   <Box
-                    onClick={() => handleSetPrimary(photoUrl)}
+                    onClick={() => handleSetPrimary(item.id)}
                     sx={{
                       position: "absolute",
                       bottom: 0,
@@ -536,7 +718,9 @@ const Photos: React.FC = () => {
         </DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ color: "#64748b", fontSize: "0.9rem" }}>
-            Are you sure you want to remove this photo from your gallery? This will take effect once you click &apos;Save Changes&apos;.
+            {deleteTargetIndex !== null && galleryItems[deleteTargetIndex]?.isLocal
+              ? "Are you sure you want to remove this unsaved photo from your preview?"
+              : "Are you sure you want to permanently delete this saved photo from your profile? This action cannot be undone."}
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

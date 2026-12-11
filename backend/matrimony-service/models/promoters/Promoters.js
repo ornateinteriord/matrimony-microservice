@@ -33,6 +33,15 @@ const PromoterDetailsSchema = new mongoose.Schema(
     country: {
       type: String,
     },
+    state: {
+      type: String,
+    },
+    city: {
+      type: String,
+    },
+    pin_code: {
+      type: String,
+    },
     company_name: {
       type: String,
     },

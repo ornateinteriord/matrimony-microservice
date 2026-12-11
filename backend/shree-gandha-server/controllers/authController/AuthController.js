@@ -18,6 +18,17 @@ const {
   isSequenceDuplicateError,
 } = require("../../utils/generator");
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const validateEmailFormat = (value) => {
+  const email = String(value || "").trim();
+  if (!email) return "Please enter your email";
+  if (!EMAIL_REGEX.test(email)) {
+    return "Please enter a valid email address";
+  }
+  return null;
+};
+
 const signUp = async (req, res) => {
   try {
     const {
@@ -31,6 +42,14 @@ const signUp = async (req, res) => {
       registration_no: _ignoredRegNo,
       ...otherDetails
     } = req.body;
+
+    const emailError = validateEmailFormat(username);
+    if (emailError) {
+      return res.status(400).json({
+        success: false,
+        message: emailError,
+      });
+    }
 
     // Process Full Name splitting and synchronization
     const rawFullName = (otherDetails.full_name || otherDetails.fullname || otherDetails.name || "").trim();
@@ -311,6 +330,15 @@ const login = async (req, res) => {
     }
 
     const trimmedUsername = String(username).trim();
+    if (trimmedUsername.includes("@")) {
+      const emailError = validateEmailFormat(trimmedUsername);
+      if (emailError) {
+        return res.status(400).json({
+          success: false,
+          message: emailError,
+        });
+      }
+    }
     const lowerUsername = trimmedUsername.toLowerCase();
 
     const admin = await AdminModel.findOne({

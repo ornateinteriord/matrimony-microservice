@@ -22,6 +22,7 @@ import {
 } from "@mui/icons-material";
 import { toast } from "react-toastify";
 import { useLoginMutation } from "../../api/Auth";
+import { validateLoginIdentifier } from "../../../utils/emailValidation";
 import TokenService from "../../token/tokenService";
 import "./PromoterAuth.scss";
 
@@ -63,6 +64,12 @@ const PromoterLogin = () => {
 
     if (!username || !password) {
       toast.error("Please enter both username and password.");
+      return;
+    }
+
+    const emailErr = validateLoginIdentifier(username);
+    if (emailErr) {
+      toast.error(emailErr);
       return;
     }
 
