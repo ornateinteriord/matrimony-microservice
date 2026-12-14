@@ -216,10 +216,16 @@ const updateProfile = async (req, res) => {
       updateObj.secure_image = "enable";
     }
 
-    // Check profile completeness for otherInfo status
+    // Check profile completeness for otherInfo status (Pending -> Processing -> Complete)
     const requiredFields = ['height', 'pincode', 'gotra', 'rashi', 'nakshatra', 'subcaste', 'bloodgroup', 'skin_type', 'body_type', 'diet', 'drink', 'smoke', 'sunsign', 'brother_younger_unmarried', 'brother_younger_married', 'brother_elder_unmarried', 'brother_elder_married', 'sister_younger_unmarried', 'sister_younger_married', 'sister_elder_unmarried', 'sister_elder_married', 'from_age_preference', 'to_age_preference', 'from_height_preference', 'to_height_preference', 'education_preference', 'caste_preference', 'maritalstatus_preference', 'occupation_country_preference', 'contactinfo', 'any_other_info'];
     const mergedData = { ...(oldProfile.toObject ? oldProfile.toObject() : oldProfile), ...others };
-    if (requiredFields.every(f => String(mergedData[f] ?? '').trim())) updateObj.otherInfo = 'Complete';
+    const allRequiredFilled = requiredFields.every(f => String(mergedData[f] ?? '').trim());
+    const someRequiredFilled = requiredFields.some(f => String(mergedData[f] ?? '').trim());
+    if (allRequiredFilled) {
+      updateObj.otherInfo = 'Complete';
+    } else if (someRequiredFilled && (!others.otherInfo || others.otherInfo === 'Pending')) {
+      updateObj.otherInfo = 'Processing';
+    }
 
     const updatedUser = await UserModel.findOneAndUpdate(
       filter,

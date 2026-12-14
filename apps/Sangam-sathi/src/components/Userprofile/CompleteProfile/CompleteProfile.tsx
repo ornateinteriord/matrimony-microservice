@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -124,6 +124,7 @@ const CompleteProfile = () => {
   const [missingFields, setMissingFields] = useState<any[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [errorFields, setErrorFields] = useState<string[]>([]);
+  const hasInitializedRef = useRef(false);
   const FIELDS_PER_STEP = 6;
 
   useEffect(() => {
@@ -144,7 +145,8 @@ const CompleteProfile = () => {
     if (userProfile) {
       if (userProfile.otherInfo === "Complete" || userProfile.otherInfo === "Completed") {
         navigateToDashboard();
-      } else {
+      } else if (!hasInitializedRef.current) {
+        hasInitializedRef.current = true;
         const missing = REQUIRED_FIELDS.filter(
           (field) =>
             userProfile[field.name] === undefined ||
@@ -191,6 +193,17 @@ const CompleteProfile = () => {
 
   const handleNext = () => {
     if (validateCurrentFields()) {
+      updateProfile(
+        {
+          ...formData,
+          otherInfo: "Processing",
+        },
+        {
+          onError: () => {
+            // Allow advancing locally even if background progress save fails
+          },
+        }
+      );
       setCurrentStep((prev) => prev + 1);
     }
   };
@@ -270,6 +283,28 @@ const CompleteProfile = () => {
           >
             Complete Your Bio-Data
           </Typography>
+          <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
+            <Chip
+              size="small"
+              label={`Status: ${
+                userProfile?.otherInfo === "Processing"
+                  ? "Processing"
+                  : userProfile?.otherInfo === "Complete" || userProfile?.otherInfo === "Completed"
+                  ? "Complete"
+                  : "Pending"
+              }`}
+              sx={{
+                fontWeight: 700,
+                fontSize: "0.75rem",
+                backgroundColor:
+                  userProfile?.otherInfo === "Processing"
+                    ? "rgba(2, 132, 199, 0.12)"
+                    : "rgba(217, 119, 6, 0.12)",
+                color:
+                  userProfile?.otherInfo === "Processing" ? "#0369a1" : "#b45309",
+              }}
+            />
+          </Box>
           <Typography sx={{ color: SANGAM_TOKENS.inkMuted, fontSize: "0.92rem" }}>
             Provide your remaining personal, family, and partner preference details to unlock discovery.
           </Typography>
