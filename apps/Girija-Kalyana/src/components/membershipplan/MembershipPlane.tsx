@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   Box,
   Typography,
@@ -243,6 +243,7 @@ const MembershipPlans = () => {
                             sx={{
                               fontWeight: 800,
                               mr: 2,
+                              color: 'white',
                             }}
                           >
                             {plan.discountedPrice}
