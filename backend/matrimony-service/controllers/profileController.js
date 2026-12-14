@@ -340,11 +340,13 @@ const updateProfile = async (req, res) => {
 
     if (image) {
       const blurredUrl = await blurAndGetURL(image, updatedUser.registration_no || updatedUser.ref_no || registration_no);
-      await BlurredImages.findOneAndUpdate(
-        { user_id: updatedUser.registration_no || updatedUser.ref_no || registration_no },
-        { $set: { blurredImage: blurredUrl } },
-        { upsert: true, new: true }
-      );
+      if (blurredUrl) {
+        await BlurredImages.findOneAndUpdate(
+          { user_id: updatedUser.registration_no || updatedUser.ref_no || registration_no },
+          { $set: { blurredImage: blurredUrl } },
+          { upsert: true, new: true }
+        );
+      }
     }
 
     const normalizedUpdatedUser = withDynamicAge(updatedUser);
