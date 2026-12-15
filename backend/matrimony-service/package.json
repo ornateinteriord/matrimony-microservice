@@ -20,17 +20,14 @@
     "ua-parser-js": "^2.0.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.9",
-    "wrangler": "^4.173.1"
+    "nodemon": "^3.1.9"
   },
   "scripts": {
     "start": "node index.js",
-    "dev": "node scripts/runWrangler.js dev",
-    "dev:node": "nodemon index.js",
+    "dev": "nodemon index.js",
     "migrate:registration-to-user": "node scripts/mergeRegistrationToUser.js",
     "seed:admin": "node scripts/seedAdmin.js",
-    "deploy": "node scripts/runWrangler.js deploy",
-    "cf-typegen": "node scripts/runWrangler.js types"
+    "deploy": "npx --yes wrangler deploy"
   },
   "name": "matrimony-service",
   "version": "1.0.0",

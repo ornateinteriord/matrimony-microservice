@@ -1,52 +1,17 @@
-const { isCloudflareWorker } = require('./runtime');
+const fetch = require('node-fetch');
+const sharp = require('sharp');
+const FormData = require('form-data');
 
-const getSharp = () => {
-  if (isCloudflareWorker()) {
-    return null;
-  }
+async function blurAndGetURL(imageUrl,username, blurAmount = 20) {
   try {
-    const pkg = 'sharp';
-    return require(pkg);
-  } catch {
-    return null;
-  }
-};
-
-const addImageKitBlurTransform = (imageUrl, blurAmount = 20) => {
-  try {
-    const parsed = new URL(imageUrl);
-    if (!parsed.hostname.includes('imagekit.io')) {
-      return null;
-    }
-    const existingTr = parsed.searchParams.get('tr');
-    const blurParam = `bl-${Number(blurAmount) || 20}`;
-    parsed.searchParams.set('tr', existingTr ? `${existingTr},${blurParam}` : blurParam);
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-};
-
-async function blurAndGetURL(imageUrl, username, blurAmount = 20) {
-  try {
-    const sharp = getSharp();
-    if (!sharp) {
-      const ikTransformed = addImageKitBlurTransform(imageUrl, blurAmount);
-      if (ikTransformed) {
-        return ikTransformed;
-      }
-      console.warn('[ImageBlur] Native sharp is unavailable in Cloudflare Workers; skipping pixel blur for non-ImageKit URL.');
-      return null;
-    }
-
-    // 1. Download and process image in standard Node.js runtime
+    // 1. Download and process image
     const response = await fetch(imageUrl);
     if (!response.ok) {
       throw new Error(`Failed to fetch image: ${response.status} ${response.statusText}`);
     }
     const arrayBuffer = await response.arrayBuffer();
     if (!arrayBuffer || arrayBuffer.byteLength === 0) {
-      throw new Error('Fetched image is empty');
+      throw new Error("Fetched image is empty");
     }
 
     const buffer = await sharp(arrayBuffer)
@@ -76,23 +41,25 @@ async function blurAndGetURL(imageUrl, username, blurAmount = 20) {
       throw new Error('ImageKit credentials not configured and BACKEND_URL not set');
     }
 
-    // 2. Create Web-standard FormData for ImageKit upload
+   // 3. Create FormData for ImageKit
     const formData = new FormData();
-    formData.append('file', new Blob([buffer], { type: 'image/jpeg' }), `${username}.jpg`);
-    formData.append('fileName', `${username}.jpg`);
+    formData.append('file', buffer, { filename: `${username}.jpg`, contentType: 'image/jpeg' });
+    formData.append('fileName', `${username}.jpg`); // must have extension
     formData.append('publicKey', process.env.IMAGEKIT_PUBLIC_KEY);
     formData.append('signature', signature);
     formData.append('expire', expire);
     formData.append('token', token);
     formData.append('folder', '/blurred-profile-images');
 
-    // 3. Upload to ImageKit
+
+    // 3. Upload to imagekit
     const uploadResponse = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
       method: 'POST',
       body: formData,
+      headers: formData.getHeaders()
     });
 
-    const result = await uploadResponse.json();
+      const result = await uploadResponse.json();
 
     if (!uploadResponse.ok) {
       throw new Error(result.message || 'Image upload failed');

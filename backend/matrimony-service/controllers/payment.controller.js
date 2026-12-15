@@ -11,25 +11,14 @@ const { handleControllerError } = require('../utils/errorHandler');
 const { createAdminNotification, formatDisplayName } = require('../utils/notificationHelper');
 
 
-const { isCloudflareWorker } = require('../utils/runtime');
+// Get environment variables
+const CASHFREE_APP_ID = process.env.CASHFREE_APP_ID;
+const CASHFREE_SECRET_KEY = process.env.CASHFREE_SECRET_KEY;
 
-// Resolve Cashfree credentials and endpoint dynamically at request time
-const getCashfreeConfig = () => {
-  if (!isCloudflareWorker() && (!process.env.CASHFREE_APP_ID || !process.env.CASHFREE_SECRET_KEY)) {
-    try {
-      require('dotenv').config();
-    } catch {
-      // Ignore when .env is absent
-    }
-  }
-  return {
-    appId: process.env.CASHFREE_APP_ID,
-    secretKey: process.env.CASHFREE_SECRET_KEY,
-    baseUrl: process.env.NODE_ENV === "PROD"
-      ? "https://api.cashfree.com/pg/orders"
-      : "https://sandbox.cashfree.com/pg/orders",
-  };
-};
+// Cashfree API Base URLs - Switch based on NODE_ENV
+const CASHFREE_BASE_URL = process.env.NODE_ENV === "PROD"
+  ? "https://api.cashfree.com/pg/orders"
+  : "https://sandbox.cashfree.com/pg/orders";
 
 const X_API_VERSION = "2022-09-01";
 
@@ -112,15 +101,14 @@ const createOrder = async (req, res) => {
       order_note: orderData.order_note
     });
 
-    const { appId, secretKey, baseUrl } = getCashfreeConfig();
     const response = await axios.post(
-      baseUrl,
+      CASHFREE_BASE_URL,
       orderData,
       {
         headers: {
           "Content-Type": "application/json",
-          "x-client-id": appId,
-          "x-client-secret": secretKey,
+          "x-client-id": CASHFREE_APP_ID,
+          "x-client-secret": CASHFREE_SECRET_KEY,
           "x-api-version": "2022-09-01",
         },
         timeout: 30000, // 30 second timeout
@@ -219,15 +207,14 @@ const verifyPayment = async (req, res) => {
       });
     }
     
-    const { appId, secretKey, baseUrl } = getCashfreeConfig();
     // Check Cashfree API for payment status
     const response = await axios.get(
-      `${baseUrl}/${orderId}`,
+      `${CASHFREE_BASE_URL}/${orderId}`,
       {
         headers: {
           "Content-Type": "application/json",
-          "x-client-id": appId,
-          "x-client-secret": secretKey,
+          "x-client-id": CASHFREE_APP_ID,
+          "x-client-secret": CASHFREE_SECRET_KEY,
           "x-api-version": "2022-09-01",
         },
       }
@@ -263,12 +250,12 @@ const verifyPayment = async (req, res) => {
       
       // Check again
       const secondResponse = await axios.get(
-        `${baseUrl}/${orderId}`,
+        `${CASHFREE_BASE_URL}/${orderId}`,
         {
           headers: {
             "Content-Type": "application/json",
-            "x-client-id": appId,
-            "x-client-secret": secretKey,
+            "x-client-id": CASHFREE_APP_ID,
+            "x-client-secret": CASHFREE_SECRET_KEY,
             "x-api-version": "2022-09-01",
           },
         }
@@ -571,10 +558,9 @@ const handleWebhook = async (req, res) => {
 
     // Verify signature for security (improved method matching MLM implementation)
     if (signature && timestamp) {
-      const { secretKey } = getCashfreeConfig();
       const payload = `${timestamp}${rawBody}`;
       const expectedSignature = crypto
-        .createHmac('sha256', secretKey)
+        .createHmac('sha256', CASHFREE_SECRET_KEY)
         .update(payload)
         .digest('base64');
 
@@ -670,16 +656,15 @@ const retryPayment = async (req, res) => {
     }
     
     console.log(`Retrying payment verification for order: ${orderId}`);
-    const { appId, secretKey, baseUrl } = getCashfreeConfig();
     
     // Check Cashfree API for payment status
     const response = await axios.get(
-      `${baseUrl}/${orderId}`,
+      `${CASHFREE_BASE_URL}/${orderId}`,
       {
         headers: {
           "Content-Type": "application/json",
-          "x-client-id": appId,
-          "x-client-secret": secretKey,
+          "x-client-id": CASHFREE_APP_ID,
+          "x-client-secret": CASHFREE_SECRET_KEY,
           "x-api-version": "2022-09-01",
         },
       }
@@ -939,16 +924,15 @@ const handlePaymentRedirect = async (req, res) => {
     }
     
     console.log(`Payment redirect received for order: ${order_id}`);
-    const { appId, secretKey, baseUrl } = getCashfreeConfig();
     
     // Check if payment was successful by calling Cashfree API
     const response = await axios.get(
-      `${baseUrl}/${order_id}`,
+      `${CASHFREE_BASE_URL}/${order_id}`,
       {
         headers: {
           "Content-Type": "application/json",
-          "x-client-id": appId,
-          "x-client-secret": secretKey,
+          "x-client-id": CASHFREE_APP_ID,
+          "x-client-secret": CASHFREE_SECRET_KEY,
           "x-api-version": "2022-09-01",
         },
       }
@@ -1079,14 +1063,13 @@ const checkPaymentStatus = async (req, res) => {
     }
     
     // Check Cashfree API
-    const { appId, secretKey, baseUrl } = getCashfreeConfig();
     const response = await axios.get(
-      `${baseUrl}/${orderId}`,
+      `${CASHFREE_BASE_URL}/${orderId}`,
       {
         headers: {
           "Content-Type": "application/json",
-          "x-client-id": appId,
-          "x-client-secret": secretKey,
+          "x-client-id": CASHFREE_APP_ID,
+          "x-client-secret": CASHFREE_SECRET_KEY,
           "x-api-version": "2022-09-01",
         },
       }
