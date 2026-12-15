@@ -12,15 +12,10 @@ build/
 .turbo/
 
 # Environment files
-.env
-.env.*
-!.env.example
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
-
-# Cloudflare Wrangler
-.wrangler/
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # Logs
 npm-debug.log*

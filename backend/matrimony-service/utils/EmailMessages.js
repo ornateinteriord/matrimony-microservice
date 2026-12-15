@@ -1,14 +1,5 @@
-const { isCloudflareWorker } = require("./runtime");
-
-if (!isCloudflareWorker()) {
-  try {
-    require("dotenv").config();
-  } catch {
-    // Ignore when .env is absent
-  }
-}
-
-const getFrontendUrl = () => process.env.FRONTEND_URL || "";
+require("dotenv").config();
+const URL = process.env.FRONTEND_URL
 const getWelcomeMessage = (userDetails, newRefNo, projectName = process.env.PROJECT_NAME) => {
   const welcomeSubject = `Welcome to ${projectName}!`;
   const welcomeMessage = `
@@ -52,7 +43,7 @@ const getActiveMessage = (userDetails, projectName = process.env.PROJECT_NAME) =
       <p>You can now log in to your ${projectName} account and start exploring matches.</p>
 
       <p style="margin: 20px 0;">
-        <a href="${getFrontendUrl()}" target="_blank"
+        <a href="${URL}" target="_blank"
           style="display: inline-block; padding: 10px 20px; background-color: #4A148C; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Click here to Login
         </a>
@@ -146,7 +137,7 @@ const getPostResetPasswordMessage = (projectName = process.env.PROJECT_NAME) => 
       <p>You can now log in to your ${projectName} account using your new password.</p>
 
       <p style="margin: 20px 0;">
-        <a href="${getFrontendUrl()}" target="_blank"
+        <a href="${URL}" target="_blank"
           style="display: inline-block; padding: 10px 20px; background-color: #4A148C; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Click here to Login
         </a>
@@ -203,7 +194,7 @@ const getUserPaymentSuccessMessage = (userDetails, planType, expiryDate, orderId
       <p>You can now enjoy all the premium features of your ${planName} plan until <strong>${expiryDate}</strong>.</p>
 
       <p style="margin: 20px 0;">
-        <a href="${getFrontendUrl()}/user/userDashboard" target="_blank"
+        <a href="${URL}/user/userDashboard" target="_blank"
           style="display: inline-block; padding: 12px 24px; background-color: #4A148C; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Go to Your Dashboard
         </a>
@@ -246,7 +237,7 @@ const getPromoterPaymentSuccessMessage = (promoterDetails, userDetails, orderId,
       <p>Keep sharing your promocode and earning more!</p>
 
       <p style="margin: 20px 0;">
-        <a href="${getFrontendUrl()}/promoter/dashboard" target="_blank"
+        <a href="${URL}/promoter/dashboard" target="_blank"
           style="display: inline-block; padding: 12px 24px; background-color: #4A148C; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Go to Promoter Dashboard
         </a>
