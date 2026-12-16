@@ -8,9 +8,13 @@ import { toast } from "react-toastify";
 export const useUpgradeUserType = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ userType, amountPaid, paidType, referenceNumber, registration_no }) => {
+    mutationFn: async ({ userType, amountPaid, paidType, referenceNumber, registration_no, endDate }) => {
       const response = await post(`/api/admin/upgrade-user-type/${registration_no}`, {
-        userType, amountPaid, paidType, referenceNumber
+        userType,
+        amountPaid,
+        paidType,
+        referenceNumber,
+        ...(endDate ? { endDate } : {}),
       });
       if (response?.success) {
         return response;

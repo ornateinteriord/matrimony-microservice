@@ -11,6 +11,7 @@ const { creditPromoterOnAdminAction } = require("./payment.controller");
 const { handleControllerError } = require("../utils/errorHandler");
 const { getNextTransactionId } = require("../utils/generator");
 const { calculateAge, withDynamicAge, buildEffectiveAgeExpr } = require("../utils/ageCalculator");
+const { computePlanExpiryDate } = require("../services/planExpiryService");
 
 // Get profile by registration number
 const getProfileByRegistrationNo = async (req, res) => {
@@ -782,7 +783,7 @@ const searchUsersByInput = async (req, res) => {
 const upgradeUser = async (req, res) => {
   try {
     const { registration_no } = req.params;
-    const { userType, amountPaid, paidType, referenceNumber } = req.body;
+    const { userType, amountPaid, paidType, referenceNumber, endDate, expiryDate } = req.body;
 
     const filter = {
       $or: [{ registration_no }, { ref_no: registration_no }]
@@ -806,13 +807,14 @@ const upgradeUser = async (req, res) => {
       targetUserType = "PremiumUser";
     }
 
-    const today = new Date();
-    let updatedExpiryDate = new Date();
-
-    if (targetUserType === "SilverUser") {
-      updatedExpiryDate.setMonth(today.getMonth() + 6);
-    } else if (targetUserType === "PremiumUser") {
-      updatedExpiryDate.setFullYear(today.getFullYear() + 1);
+    let updatedExpiryDate;
+    try {
+      updatedExpiryDate = computePlanExpiryDate(targetUserType, endDate ?? expiryDate);
+    } catch (dateErr) {
+      return res.status(400).json({
+        success: false,
+        message: dateErr.message || "Invalid endDate",
+      });
     }
 
     let finalAmount = Number(amountPaid);
