@@ -20,10 +20,8 @@ function parseExpiryDate(expiryValue) {
 
     const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
     if (dateOnlyMatch) {
-      const year = Number(dateOnlyMatch[1]);
-      const month = Number(dateOnlyMatch[2]) - 1;
-      const day = Number(dateOnlyMatch[3]);
-      const parsed = new Date(year, month, day, 23, 59, 59, 999);
+      // Normalize to end-of-day IST (+05:30) so the calendar date stays identical in both UTC and IST
+      const parsed = new Date(`${dateOnlyMatch[1]}-${dateOnlyMatch[2]}-${dateOnlyMatch[3]}T23:59:59.999+05:30`);
       return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
 
@@ -68,8 +66,10 @@ function computePlanExpiryDate(targetUserType, customEndDate) {
   } else if (targetUserType === "PremiumUser") {
     expiry.setFullYear(expiry.getFullYear() + 1);
   }
-  expiry.setHours(23, 59, 59, 999);
-  return expiry;
+  const yyyy = expiry.getFullYear();
+  const mm = String(expiry.getMonth() + 1).padStart(2, "0");
+  const dd = String(expiry.getDate()).padStart(2, "0");
+  return new Date(`${yyyy}-${mm}-${dd}T23:59:59.999+05:30`);
 }
 
 /**

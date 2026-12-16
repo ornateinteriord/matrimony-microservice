@@ -11,26 +11,19 @@ import {
     MenuItem,
 } from "@mui/material";
 import { useUpgradeUserType } from "../../api/Admin";
+import dayjs from "dayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 
 const userTypes = ["FreeUser", "PremiumUser", "SilverUser", "Assistance", "Promoter", "BasicUser"];
 
-const getTodayInputDate = () => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-};
-
 const getDefaultEndDateHint = (userType: string) => {
-    const target = new Date();
     if (userType === "SilverUser") {
-        target.setMonth(target.getMonth() + 6);
-        return `Optional — defaults to 6 months (${target.toISOString().split("T")[0]})`;
+        return `Optional — defaults to 6 months (${dayjs().add(6, "month").format("DD/MM/YYYY")})`;
     }
     if (userType === "PremiumUser") {
-        target.setFullYear(target.getFullYear() + 1);
-        return `Optional — defaults to 1 year (${target.toISOString().split("T")[0]})`;
+        return `Optional — defaults to 1 year (${dayjs().add(1, "year").format("DD/MM/YYYY")})`;
     }
     return "";
 };
@@ -257,21 +250,34 @@ const UserUpgradeDialog = ({
 
                         {/* Optional End Date for Silver / Premium */}
                         {(formData.userType === "SilverUser" || formData.userType === "PremiumUser") && (
-                            <TextField
-                                label="End Date (Optional)"
-                                name="endDate"
-                                type="date"
-                                value={formData.endDate}
-                                onChange={handleChange}
-                                fullWidth
-                                variant="outlined"
-                                InputLabelProps={{ shrink: true }}
-                                inputProps={{ min: getTodayInputDate() }}
-                                helperText={getDefaultEndDateHint(formData.userType)}
-                                sx={{
-                                    "& .MuiOutlinedInput-root": { borderRadius: "5px" },
-                                }}
-                            />
+                            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                                <DatePicker
+                                    label="End Date (Optional)"
+                                    format="DD/MM/YYYY"
+                                    value={formData.endDate ? dayjs(formData.endDate, "YYYY-MM-DD") : null}
+                                    onChange={(newValue) => {
+                                        if (!newValue || !newValue.isValid()) {
+                                            setFormData((prev) => ({ ...prev, endDate: "" }));
+                                            return;
+                                        }
+                                        setFormData((prev) => ({
+                                            ...prev,
+                                            endDate: newValue.format("YYYY-MM-DD"),
+                                        }));
+                                    }}
+                                    minDate={dayjs().startOf("day")}
+                                    slotProps={{
+                                        field: { clearable: true },
+                                        textField: {
+                                            fullWidth: true,
+                                            helperText: getDefaultEndDateHint(formData.userType),
+                                            sx: {
+                                                "& .MuiOutlinedInput-root": { borderRadius: "5px" },
+                                            },
+                                        },
+                                    }}
+                                />
+                            </LocalizationProvider>
                         )}
                     </Box>
                 </DialogContent>
