@@ -192,6 +192,8 @@ const UserData = () => {
         open={upgradeDialogOpen}
         handleClose={() => setUpgradeDialogOpen(false)}
         defaultUserType={selectedUser?.type_of_user}
+        defaultAmountPaid={selectedUser?.last_paid_amount ?? selectedUser?.amount_paid}
+        defaultEndDate={selectedUser?.expiry_date}
         userId={selectedUser?.registration_no}
         key={`upgrade-dialog-${selectedUser?.registration_no}`}
       />

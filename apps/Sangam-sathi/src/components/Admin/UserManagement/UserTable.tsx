@@ -298,6 +298,8 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
           loadUsers();
         }}
         defaultUserType={upgradeUserRow?.type_of_user || upgradeUserRow?.user_role}
+        defaultAmountPaid={upgradeUserRow?.last_paid_amount ?? upgradeUserRow?.amount_paid}
+        defaultEndDate={upgradeUserRow?.expiry_date}
         userId={upgradeUserRow?.registration_no}
         key={`inline-upgrade-${upgradeUserRow?.registration_no || "none"}`}
       />

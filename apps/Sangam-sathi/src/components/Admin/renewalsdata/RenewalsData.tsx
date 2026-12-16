@@ -123,6 +123,8 @@ const RenewalsData = ({ embedded = false }: { embedded?: boolean }) => {
         open={renewDialogOpen}
         handleClose={() => setRenewDialogOpen(false)}
         defaultUserType={selectedUser?.type_of_user}
+        defaultAmountPaid={selectedUser?.last_paid_amount ?? selectedUser?.amount_paid}
+        defaultEndDate={selectedUser?.expiry_date}
         userId={selectedUser?.registration_no}
         key={`renew-dialog-${selectedUser?.registration_no}`}
       />

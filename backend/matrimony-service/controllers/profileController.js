@@ -732,16 +732,51 @@ const getAllUserDetails = async (req, res) => {
       rawUsers = foundUsers;
     }
 
+    let latestTxByRegNo = new Map();
+    if (isAdmin && rawUsers.length > 0) {
+      const regNos = rawUsers
+        .map((u) => u.registration_no || u.ref_no)
+        .filter(Boolean);
+      if (regNos.length > 0) {
+        const latestTx = await TransactionModel.aggregate([
+          {
+            $match: {
+              registration_no: { $in: regNos },
+              status: { $regex: /^success$/i },
+            },
+          },
+          { $sort: { createdAt: -1, _id: -1 } },
+          {
+            $group: {
+              _id: "$registration_no",
+              amount: { $first: "$amount" },
+              bank_ref_num: { $first: "$bank_ref_num" },
+              mode: { $first: "$mode" },
+            },
+          },
+        ]).exec();
+        latestTxByRegNo = new Map(latestTx.map((t) => [t._id, t]));
+      }
+    }
+
     const data = rawUsers.map((u) => {
       const fullName =
         u.full_name && u.full_name !== ""
           ? u.full_name
           : `${u.first_name || ""} ${u.last_name || ""}`.trim();
+      const regKey = u.registration_no || u.ref_no;
+      const tx = latestTxByRegNo.get(regKey);
       return {
         ...u,
         full_name: fullName,
         mobile_no: isFreeViewer ? null : u.mobile_no,
         email_id: isFreeViewer ? null : u.email_id,
+        ...(isAdmin
+          ? {
+              last_paid_amount: u.amount_paid ?? tx?.amount ?? null,
+              last_reference_number: tx?.bank_ref_num ?? null,
+            }
+          : {}),
       };
     });
 
@@ -1462,6 +1497,7 @@ const upgradeUser = async (req, res) => {
           type_of_user: targetUserType,
           user_role: targetUserType,
           expiry_date: updatedExpiryDate,
+          amount_paid: targetUserType === "SilverUser" || targetUserType === "PremiumUser" ? finalAmount : null,
           status: "active",
         },
       },
