@@ -13,6 +13,7 @@ const { detectPlatform } = require("../../utils/common");
 const { creditPromoterOnAdminAction } = require("../payment.controller");
 const { handleControllerError } = require("../../utils/errorHandler");
 const { calculateAge, withDynamicAge } = require("../../utils/ageCalculator");
+const { PAID_PLANS, isPlanExpired } = require("../../services/planExpiryService");
 const {
   generateNextUserIdentifiers,
   getNextTransactionId,
@@ -398,6 +399,16 @@ const login = async (req, res) => {
     }
 
     const validUserRoles = ["user", "FreeUser", "PremiumUser", "SilverUser", "Admin", "promoter"];
+    if (!admin && user && (PAID_PLANS.includes(user.user_role) || PAID_PLANS.includes(user.type_of_user)) && isPlanExpired(user.expiry_date)) {
+      await UserModel.updateOne(
+        { _id: user._id },
+        { $set: { type_of_user: "FreeUser", user_role: "FreeUser", expiry_date: null } }
+      );
+      user.user_role = "FreeUser";
+      user.type_of_user = "FreeUser";
+      user.expiry_date = null;
+    }
+
     let userRole;
     if (admin) {
       const rawAdminRole = admin.user_role || admin.role || "Admin";

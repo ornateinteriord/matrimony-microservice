@@ -14,12 +14,34 @@ import { useUpgradeUserType } from "../../api/Admin";
 
 const userTypes = ["FreeUser", "PremiumUser", "SilverUser", "Assistance", "Promoter", "BasicUser"];
 
+const getTodayInputDate = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+};
+
+const getDefaultEndDateHint = (userType: string) => {
+    const target = new Date();
+    if (userType === "SilverUser") {
+        target.setMonth(target.getMonth() + 6);
+        return `Optional — defaults to 6 months (${target.toISOString().split("T")[0]})`;
+    }
+    if (userType === "PremiumUser") {
+        target.setFullYear(target.getFullYear() + 1);
+        return `Optional — defaults to 1 year (${target.toISOString().split("T")[0]})`;
+    }
+    return "";
+};
+
 const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
     const [formData, setFormData] = useState({
         userType: "",
         amountPaid: "",
         paidType: "",
         referenceNumber: "",
+        endDate: "",
     });
 
     useEffect(() => {
@@ -33,6 +55,7 @@ const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
                 amountPaid: initialAmount,
                 paidType: "Admin",
                 referenceNumber: "ADMIN_UPGRADE",
+                endDate: "",
             });
         }
     }, [open, defaultUserType]);
@@ -51,7 +74,12 @@ const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
             else if (value === "PremiumUser") defaultAmount = "999";
             else if (value === "FreeUser" || value === "Assistance" || value === "Promoter" || value === "BasicUser") defaultAmount = "0";
 
-            setFormData({ ...formData, userType: value, amountPaid: defaultAmount });
+            setFormData({
+                ...formData,
+                userType: value,
+                amountPaid: defaultAmount,
+                endDate: value === "SilverUser" || value === "PremiumUser" ? formData.endDate : "",
+            });
             return;
         }
 
@@ -67,12 +95,14 @@ const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
     };
 
     const handleSubmit = () => {
+        const isPaidPlan = formData.userType === "SilverUser" || formData.userType === "PremiumUser";
         upgradeUser({
             userType: formData.userType,
             amountPaid: Number(formData.amountPaid),
             paidType: formData.paidType || "Admin",
             referenceNumber: formData.referenceNumber || "ADMIN_UPGRADE",
-            registration_no: userId
+            registration_no: userId,
+            ...(isPaidPlan && formData.endDate ? { endDate: formData.endDate } : {}),
         }, {
             onSuccess: () => {
                 handleClose();
@@ -81,6 +111,7 @@ const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
                     amountPaid: "",
                     paidType: "",
                     referenceNumber: "",
+                    endDate: "",
                 });
             },
             onError: (error) => {
@@ -181,6 +212,25 @@ const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
                                 "& .MuiOutlinedInput-root": { borderRadius: "5px" },
                             }}
                         />
+
+                        {/* Optional End Date for Silver / Premium */}
+                        {(formData.userType === "SilverUser" || formData.userType === "PremiumUser") && (
+                            <TextField
+                                label="End Date (Optional)"
+                                name="endDate"
+                                type="date"
+                                value={formData.endDate}
+                                onChange={handleChange}
+                                fullWidth
+                                variant="outlined"
+                                InputLabelProps={{ shrink: true }}
+                                inputProps={{ min: getTodayInputDate() }}
+                                helperText={getDefaultEndDateHint(formData.userType)}
+                                sx={{
+                                    "& .MuiOutlinedInput-root": { borderRadius: "5px" },
+                                }}
+                            />
+                        )}
                     </Box>
                 </DialogContent>
 

@@ -18,6 +18,7 @@ const promoterRoutes = require('./routes/promoter.routes')
 const webenquireRoutes = require('./routes/WebEnquireRoutes')
 const ImageKit = require('imagekit');
 const { duplicateKeyErrorMiddleware, isDuplicateKeyError, formatDuplicateKeyError } = require('./utils/errorHandler');
+const { startPlanExpiryScheduler } = require('./services/planExpiryService');
 const projectName = process.env.PROJECT_NAME
 
 const app = express();
@@ -44,6 +45,7 @@ if (process.env.IMAGEKIT_PUBLIC_KEY && process.env.IMAGEKIT_PRIVATE_KEY && proce
 
 // Database connection
 connectDB();
+startPlanExpiryScheduler();
 
 // Middleware
 app.use(express.json({ limit: '10mb' })); // Increase limit for large payloads
