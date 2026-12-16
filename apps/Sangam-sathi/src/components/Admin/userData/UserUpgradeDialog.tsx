@@ -35,7 +35,34 @@ const getDefaultEndDateHint = (userType: string) => {
     return "";
 };
 
-const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
+const toInputDateString = (value: any) => {
+    if (!value) return "";
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+        return value.trim();
+    }
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+};
+
+const UserUpgradeDialog = ({
+    open,
+    handleClose,
+    defaultUserType,
+    userId,
+    defaultAmountPaid,
+    defaultEndDate,
+}: {
+    open: boolean;
+    handleClose: () => void;
+    defaultUserType?: string;
+    userId?: string;
+    defaultAmountPaid?: number | string | null;
+    defaultEndDate?: string | Date | null;
+}) => {
     const [formData, setFormData] = useState({
         userType: "",
         amountPaid: "",
@@ -47,18 +74,33 @@ const UserUpgradeDialog = ({ open, handleClose, defaultUserType, userId }) => {
     useEffect(() => {
         if (open) {
             const initialType = defaultUserType || "FreeUser";
+            const hasSavedAmount =
+                defaultAmountPaid !== undefined &&
+                defaultAmountPaid !== null &&
+                defaultAmountPaid !== "" &&
+                !Number.isNaN(Number(defaultAmountPaid)) &&
+                Number(defaultAmountPaid) > 0;
             let initialAmount = "0";
-            if (initialType === "SilverUser") initialAmount = "799";
-            else if (initialType === "PremiumUser") initialAmount = "999";
+            if (hasSavedAmount && (initialType === "SilverUser" || initialType === "PremiumUser")) {
+                initialAmount = String(defaultAmountPaid);
+            } else if (initialType === "SilverUser") {
+                initialAmount = "799";
+            } else if (initialType === "PremiumUser") {
+                initialAmount = "999";
+            }
+            const initialEndDate =
+                initialType === "SilverUser" || initialType === "PremiumUser"
+                    ? toInputDateString(defaultEndDate)
+                    : "";
             setFormData({
                 userType: initialType,
                 amountPaid: initialAmount,
                 paidType: "Admin",
                 referenceNumber: "ADMIN_UPGRADE",
-                endDate: "",
+                endDate: initialEndDate,
             });
         }
-    }, [open, defaultUserType]);
+    }, [open, defaultUserType, defaultAmountPaid, defaultEndDate]);
 
     const {
         mutate: upgradeUser,

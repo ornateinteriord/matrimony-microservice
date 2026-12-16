@@ -364,8 +364,40 @@ const getAllUserDetails = async (req, res) => {
       }
     ]).exec();
 
+    let enrichedData = data;
+    if (userRole?.toLowerCase() === "admin" && data.length > 0) {
+      const regNos = data.map((u) => u.registration_no || u.ref_no).filter(Boolean);
+      if (regNos.length > 0) {
+        const latestTx = await TransactionModel.aggregate([
+          {
+            $match: {
+              registration_no: { $in: regNos },
+              status: { $regex: /^success$/i },
+            },
+          },
+          { $sort: { createdAt: -1, _id: -1 } },
+          {
+            $group: {
+              _id: "$registration_no",
+              amount: { $first: "$amount" },
+              bank_ref_num: { $first: "$bank_ref_num" },
+            },
+          },
+        ]).exec();
+        const latestTxByRegNo = new Map(latestTx.map((t) => [t._id, t]));
+        enrichedData = data.map((u) => {
+          const tx = latestTxByRegNo.get(u.registration_no || u.ref_no);
+          return {
+            ...u,
+            last_paid_amount: u.amount_paid ?? tx?.amount ?? null,
+            last_reference_number: tx?.bank_ref_num ?? null,
+          };
+        });
+      }
+    }
+
     const userDetails = await processUserImages(
-      data,
+      enrichedData,
       loggedInUserId,
       userRole
     );
@@ -858,6 +890,7 @@ const upgradeUser = async (req, res) => {
           type_of_user: targetUserType,
           user_role: targetUserType,
           expiry_date: updatedExpiryDate,
+          amount_paid: targetUserType === "SilverUser" || targetUserType === "PremiumUser" ? finalAmount : null,
           status: "active",
         },
       },

@@ -76,11 +76,14 @@ export const getAllUserImageVerification = () => {
 
 export const getAllUserProfiles = () => {
    return useMutation({
-    mutationFn: async ({ page, pageSize }) => {
-      const response = await post("/api/admin/all-user-details", {
-        page,
-        pageSize,
-      });
+    mutationFn: async ({ page, pageSize, status, userType, fromDate, toDate, search }: any) => {
+      const payload: Record<string, any> = { page, pageSize };
+      if (status && status !== "all" && status !== "status") payload.status = status;
+      if (userType && userType !== "all") payload.userType = userType;
+      if (fromDate) payload.fromDate = fromDate;
+      if (toDate) payload.toDate = toDate;
+      if (search && String(search).trim()) payload.search = String(search).trim();
+      const response = await post("/api/admin/all-user-details", payload);
       if (response?.success) {
         return response;
       
