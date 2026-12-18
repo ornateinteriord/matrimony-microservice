@@ -689,6 +689,12 @@ export const getUserTableColumns = (
       minWidth: "185px",
     },
     {
+      name: "Password",
+      selector: (row: any) => row?.password || "-",
+      sortable: false,
+      minWidth: "140px",
+    },
+    {
       name: "Reference No",
       selector: (row: any) => row.registration_no,
       sortable: true,

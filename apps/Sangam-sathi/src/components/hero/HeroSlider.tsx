@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import { Box, Button, Chip, Container, Typography, useMediaQuery, useTheme } from "@mui/material";
 import {
   AutoAwesome,
@@ -12,9 +13,12 @@ import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { useNavigate } from "react-router-dom";
+import heroPatrika from "../../assets/graphics/hero-patrika.jpg";
 import wall1 from "../../assets/wallpaper/wall1.jpg";
 import card4 from "../../assets/card4.jpg";
 import wall2 from "../../assets/wallpaper/wall2.jpg";
+import wall3 from "../../assets/wallpaper/wall3.jpg";
+import wall4 from "../../assets/wallpaper/wall4.jpg";
 import Navbar from "../navbar/Navbar";
 import useAuth from "../hook/UseAuth";
 import TokenService from "../token/tokenService";
@@ -28,11 +32,15 @@ const HeroSlider = () => {
   const navigate = useNavigate();
   const isAdmin = TokenService.getRole()?.toLowerCase() === "admin";
   const { isLoggedIn } = useAuth();
+  const [activeSlide, setActiveSlide] = useState(0);
 
   const images = [
+    { src: heroPatrika, alt: "Sangam Sathi Editorial Patrika Illustration" },
     { src: wall1, alt: "Sangam Sathi Match Showcase 1" },
     { src: card4, alt: "Sangam Sathi Match Showcase 2" },
     { src: wall2, alt: "Sangam Sathi Match Showcase 3" },
+    { src: wall3, alt: "Sangam Sathi Match Showcase 4" },
+    { src: wall4, alt: "Sangam Sathi Match Showcase 5" },
   ];
 
   const settings = {
@@ -45,15 +53,32 @@ const HeroSlider = () => {
     autoplaySpeed: 4200,
     arrows: false,
     pauseOnHover: true,
+    beforeChange: (_current: number, next: number) => setActiveSlide(next),
   };
 
   return (
     <Box className="hero-editorial-root">
+      {/* Softly Blurred Sliding Hero Background */}
+      <Box aria-hidden="true" className="hero-bg-slider-layer">
+        {images.map((img, idx) => (
+          <Box
+            key={`bg-${idx}`}
+            component="img"
+            src={img.src}
+            alt=""
+            className={`hero-bg-slide ${activeSlide === idx ? "is-active" : ""}`}
+          />
+        ))}
+        <Box className="hero-bg-wash" />
+      </Box>
+
       <Navbar />
 
       <Container
         maxWidth="xl"
         sx={{
+          position: "relative",
+          zIndex: 2,
           px: { xs: 2, sm: 3, md: 5 },
           py: { xs: 3, sm: 4.5, md: 6.5 },
         }}
@@ -67,7 +92,7 @@ const HeroSlider = () => {
           }}
         >
           {/* Left Editorial Column */}
-          <Box sx={{ minWidth: 0, textAlign: { xs: "left", md: "left" } }}>
+          <Box sx={{ minWidth: 0, textAlign: { xs: "left", md: "left" }, order: { xs: 2, md: 1 } }}>
             <Chip
               icon={
                 <VerifiedUserOutlined
@@ -269,7 +294,7 @@ const HeroSlider = () => {
           </Box>
 
           {/* Right Editorial Patrika Preview Frame */}
-          <Box sx={{ minWidth: 0, position: "relative" }}>
+          <Box sx={{ minWidth: 0, position: "relative", order: { xs: 1, md: 2 } }}>
             <Box
               className="hero-editorial-slider"
               sx={{
