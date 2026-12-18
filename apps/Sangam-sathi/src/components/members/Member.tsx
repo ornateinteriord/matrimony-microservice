@@ -18,6 +18,7 @@ import Footer from "../footer/Footer";
 import { useGetRecentRegisters } from "../api/Auth";
 import { calculateAge } from "../../utils/common";
 import { SANGAM_TOKENS } from "../../theme/theme";
+import { SangamSuccessStoriesSection, SangamTrustBanner } from "../common/SangamGraphics";
 
 const Members = () => {
   const isLargeScreen = useMediaQuery("(min-width:1200px)");
@@ -308,6 +309,8 @@ const Members = () => {
           </Swiper>
         </Box>
       </Container>
+      <SangamTrustBanner />
+      <SangamSuccessStoriesSection />
       <Footer />
     </Box>
   );

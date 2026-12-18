@@ -18,6 +18,7 @@ import TokenService from "../../token/tokenService";
 import { useGetMemberDetails, useUpdateProfile } from "../../api/User";
 import { computeProfileCompletion } from "../../../utils/profileCompletion";
 import { LoadingComponent } from "../../../App";
+import { PatrikaCornerOrnament, PatrikaDivider } from "../../common/SangamGraphics";
 import { SANGAM_TOKENS } from "../../../theme/theme";
 
 const getOptions = (key: string) =>
@@ -247,8 +248,10 @@ const CompleteProfile = () => {
       }}
     >
       <Paper
-        elevation={0}
+        elevation={0} 
         sx={{
+          position: "relative",
+          overflow: "hidden",
           width: "100%",
           maxWidth: 740,
           p: { xs: 2.25, sm: 4 },
@@ -258,6 +261,8 @@ const CompleteProfile = () => {
           boxShadow: "0 12px 32px rgba(11, 25, 44, 0.08)",
         }}
       >
+        <PatrikaCornerOrnament position="top-left" size={48} opacity={0.5} />
+        <PatrikaCornerOrnament position="top-right" size={48} opacity={0.5} />
         <Box sx={{ textAlign: "center", mb: 3 }}>
           <Chip
             label={`PROFILE STRENGTH: ${completion.percentage}%`}
@@ -283,6 +288,7 @@ const CompleteProfile = () => {
           >
             Complete Your Bio-Data
           </Typography>
+          <PatrikaDivider maxWidth={180} />
           <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
             <Chip
               size="small"

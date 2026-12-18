@@ -30,6 +30,7 @@ import Navbar from '../navbar/Navbar';
 import Footer from '../footer/Footer';
 import { membershipOptions } from "../../assets/memberShipOptions/MemberShipPlans";
 import { useNavigate } from 'react-router-dom';
+import { PremiumCrestBadge } from "../common/SangamGraphics";
 
 
 
@@ -152,20 +153,30 @@ const MembershipPlans = () => {
 
             {/* Right Side - Membership Plans */}
             <Box sx={{ minWidth: 0 }}>
-              <Typography
-                variant="h4"
-                component="h2"
+              <Box
                 sx={{
-                  textAlign: isMobile ? 'center' : 'left',
-                  fontSize: isMobile ? "27px" : "30px",
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: isMobile ? 'center' : 'flex-start',
+                  gap: 1.5,
                   mb: 2,
-                  fontWeight: 500,
-                  color: theme.palette.text.secondary,
-                  textTransform: 'capitalize'
                 }}
               >
-                Membership Plans
-              </Typography>
+                <PremiumCrestBadge size={44} />
+                <Typography
+                  variant="h4"
+                  component="h2"
+                  sx={{
+                    textAlign: isMobile ? 'center' : 'left',
+                    fontSize: isMobile ? "27px" : "30px",
+                    fontWeight: 500,
+                    color: theme.palette.text.secondary,
+                    textTransform: 'capitalize'
+                  }}
+                >
+                  Membership Plans
+                </Typography>
+              </Box>
 
               <Box
                 sx={{
