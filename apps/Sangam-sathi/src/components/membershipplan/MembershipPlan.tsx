@@ -97,7 +97,7 @@ const MembershipPlans = () => {
             }}
           >
             {/* Left Side - Description Container */}
-            <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ minWidth: 0, order: { xs: 2, md: 1 } }}>
               <Paper
                 elevation={3}
                 sx={{
@@ -152,7 +152,7 @@ const MembershipPlans = () => {
             </Box>
 
             {/* Right Side - Membership Plans */}
-            <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ minWidth: 0, order: { xs: 1, md: 2 } }}>
               <Box
                 sx={{
                   display: 'flex',
@@ -168,10 +168,14 @@ const MembershipPlans = () => {
                   component="h2"
                   sx={{
                     textAlign: isMobile ? 'center' : 'left',
-                    fontSize: isMobile ? "27px" : "30px",
-                    fontWeight: 500,
-                    color: theme.palette.text.secondary,
-                    textTransform: 'capitalize'
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontSize: isMobile ? "28px" : "34px",
+                    fontWeight: 800,
+                    letterSpacing: "0.01em",
+                    textTransform: 'capitalize',
+                    background: 'linear-gradient(120deg, #0B192C 0%, #B4233C 52%, #D4AF37 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
                   }}
                 >
                   Membership Plans
