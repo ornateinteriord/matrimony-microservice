@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { debounce } from "lodash";
 import { useSearchParams } from "react-router-dom";
 import PaginationDataTable from "../../common/PaginationDataTable";
@@ -19,12 +19,13 @@ import {
   Button,
 } from "@mui/material";
 import { FaSearch } from "react-icons/fa";
-import { getAllUserProfiles, UpgradeUserStatus, UserResetPassword } from "../../api/Admin";
+import { getAllUserProfiles, UpgradeUserStatus, usePromoters, UserResetPassword } from "../../api/Admin";
 import { toast } from "../../../utils/toast";
 import { customStyles, getUserTableColumns } from "../../../utils/DataTableColumnsProvider";
 import { LoadingTextSpinner } from "../../../utils/common";
 import { SANGAM_TOKENS } from "../../../theme/theme";
 import UserUpgradeDialog from "../userData/UserUpgradeDialog";
+import AdminUserProfileDialog from "./AdminUserProfileDialog";
 
 interface UserTableProps {
   embedded?: boolean;
@@ -34,73 +35,106 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
   const [searchParams] = useSearchParams();
   const initialUserType = searchParams.get("userType") || "all";
   const initialStatus = searchParams.get("status") || "status";
+  const initialPromoter = searchParams.get("promoter") || "all";
   const initialSearch = searchParams.get("search") || "";
 
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 20 });
   const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(initialSearch);
   const [selectedUserType, setSelectedUserType] = useState(initialUserType);
   const [selectedStatus, setSelectedStatus] = useState(initialStatus);
+  const [selectedPromoter, setSelectedPromoter] = useState(initialPromoter);
   const [updatingRegno, setUpdatingRegno] = useState<string | null>(null);
 
+  const [viewUserRow, setViewUserRow] = useState<any>(null);
   const [upgradeUserRow, setUpgradeUserRow] = useState<any>(null);
   const [resetUserRow, setResetUserRow] = useState<any>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [tableData, setTableData] = useState<any>(null);
+  const latestRequestIdRef = useRef(0);
 
   const {
-    data,
     isPending: isLoading,
     isError,
     error,
-    mutate: fetchUsers,
+    mutateAsync: fetchUsersAsync,
   } = getAllUserProfiles();
 
+  const { data: promotersData = [] } = usePromoters();
   const upgradeUserMutation = UpgradeUserStatus();
   const { mutateAsync: resetPassword, isPending: isResetting } = UserResetPassword();
 
-  const loadUsers = useCallback(
-    (opts?: { page?: number; pageSize?: number; status?: string; userType?: string; search?: string }) => {
-      fetchUsers({
-        page: opts?.page ?? paginationModel.page,
-        pageSize: opts?.pageSize ?? paginationModel.pageSize,
-        status: opts?.status ?? selectedStatus,
-        userType: opts?.userType ?? selectedUserType,
-        search: opts?.search ?? searchTerm,
+  const promoterOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ id: string; label: string }> = [];
+    for (const p of Array.isArray(promotersData) ? promotersData : []) {
+      const code = String(p?.promoter_id || "").trim();
+      if (!code) continue;
+      const key = code.toUpperCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const name = String(p?.promoter_name || "").trim();
+      list.push({
+        id: code,
+        label: name ? `${code} — ${name}` : code,
       });
+    }
+    return list.sort((a, b) => a.label.localeCompare(b.label));
+  }, [promotersData]);
+
+  const loadUsers = useCallback(
+    async (opts?: { page?: number; pageSize?: number; status?: string; userType?: string; promoterId?: string; search?: string }) => {
+      const requestId = ++latestRequestIdRef.current;
+      try {
+        const res = await fetchUsersAsync({
+          page: opts?.page ?? paginationModel.page,
+          pageSize: opts?.pageSize ?? paginationModel.pageSize,
+          status: opts?.status ?? selectedStatus,
+          userType: opts?.userType ?? selectedUserType,
+          promoterId: opts?.promoterId ?? selectedPromoter,
+          search: opts?.search ?? debouncedSearchTerm,
+        });
+        if (requestId === latestRequestIdRef.current) {
+          setTableData(res);
+        }
+      } catch {
+        // Error toast handled by isError/error effect
+      }
     },
-    [fetchUsers, paginationModel.page, paginationModel.pageSize, selectedStatus, selectedUserType, searchTerm]
+    [fetchUsersAsync, paginationModel.page, paginationModel.pageSize, selectedStatus, selectedUserType, selectedPromoter, debouncedSearchTerm]
   );
 
-  const debouncedFetch = useMemo(
+  const debouncedSetSearch = useMemo(
     () =>
-      debounce((nextSearch: string, nextStatus: string, nextType: string) => {
-        fetchUsers({
-          page: 0,
-          pageSize: paginationModel.pageSize,
-          status: nextStatus,
-          userType: nextType,
-          search: nextSearch,
-        });
+      debounce((nextSearch: string) => {
+        setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
+        setDebouncedSearchTerm(nextSearch);
       }, 400),
-    [fetchUsers, paginationModel.pageSize]
+    []
   );
 
   useEffect(() => {
-    return () => debouncedFetch.cancel();
-  }, [debouncedFetch]);
+    return () => debouncedSetSearch.cancel();
+  }, [debouncedSetSearch]);
 
   useEffect(() => {
     const qpSearch = searchParams.get("search");
     const qpType = searchParams.get("userType");
     const qpStatus = searchParams.get("status");
-    if (qpSearch !== null) setSearchTerm(qpSearch);
+    const qpPromoter = searchParams.get("promoter");
+    if (qpSearch !== null) {
+      setSearchTerm(qpSearch);
+      setDebouncedSearchTerm(qpSearch);
+    }
     if (qpType) setSelectedUserType(qpType);
     if (qpStatus) setSelectedStatus(qpStatus);
+    if (qpPromoter) setSelectedPromoter(qpPromoter);
   }, [searchParams]);
 
   useEffect(() => {
     loadUsers();
-  }, [paginationModel.page, paginationModel.pageSize, selectedStatus, selectedUserType, upgradeUserMutation.isSuccess]);
+  }, [loadUsers, upgradeUserMutation.isSuccess]);
 
   useEffect(() => {
     if (isError && error) {
@@ -110,8 +144,44 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    setPaginationModel((prev) => ({ ...prev, page: 0 }));
-    debouncedFetch(value, selectedStatus, selectedUserType);
+    debouncedSetSearch(value);
+  };
+
+  const handleStatusFilterChange = (nextStatus: string) => {
+    debouncedSetSearch.cancel();
+    setDebouncedSearchTerm(searchTerm);
+    setSelectedStatus(nextStatus);
+    setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
+  };
+
+  const handleUserTypeFilterChange = (nextType: string) => {
+    debouncedSetSearch.cancel();
+    setDebouncedSearchTerm(searchTerm);
+    setSelectedUserType(nextType);
+    setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
+  };
+
+  const handlePromoterFilterChange = (nextPromoter: string) => {
+    debouncedSetSearch.cancel();
+    setDebouncedSearchTerm(searchTerm);
+    setSelectedPromoter(nextPromoter);
+    setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
+  };
+
+  const hasActiveFilters =
+    Boolean(searchTerm.trim()) ||
+    selectedStatus !== "status" ||
+    selectedUserType !== "all" ||
+    selectedPromoter !== "all";
+
+  const handleClearFilters = () => {
+    debouncedSetSearch.cancel();
+    setSearchTerm("");
+    setDebouncedSearchTerm("");
+    setSelectedStatus("status");
+    setSelectedUserType("all");
+    setSelectedPromoter("all");
+    setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
   };
 
   const formatUserRole = useCallback((role?: string) => {
@@ -165,13 +235,14 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
   };
 
   const filteredUsers = useMemo(() => {
-    const raw: any[] = data?.content || [];
+    const raw: any[] = tableData?.content || [];
     return raw.filter((user) => (user?.user_role || "").toLowerCase() !== "admin");
-  }, [data]);
+  }, [tableData]);
 
   const columns = useMemo(
     () =>
       getUserTableColumns(formatUserRole, {
+        onViewProfile: (row) => setViewUserRow(row),
         onUpgrade: (row) => setUpgradeUserRow(row),
         onResetPassword: handleOpenResetDialog,
         onToggleStatus: handleToggleStatus,
@@ -238,14 +309,11 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
             }}
           />
 
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 170 } }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} flexWrap="wrap" useFlexGap alignItems={{ sm: "center" }}>
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 160 } }}>
               <Select
                 value={selectedStatus}
-                onChange={(e) => {
-                  setSelectedStatus(e.target.value);
-                  setPaginationModel((prev) => ({ ...prev, page: 0 }));
-                }}
+                onChange={(e) => handleStatusFilterChange(e.target.value)}
               >
                 <MenuItem value="status">All Statuses</MenuItem>
                 <MenuItem value="active">Active</MenuItem>
@@ -255,13 +323,10 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
               </Select>
             </FormControl>
 
-            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 185 } }}>
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 170 } }}>
               <Select
                 value={selectedUserType}
-                onChange={(e) => {
-                  setSelectedUserType(e.target.value);
-                  setPaginationModel((prev) => ({ ...prev, page: 0 }));
-                }}
+                onChange={(e) => handleUserTypeFilterChange(e.target.value)}
               >
                 <MenuItem value="all">All Plans</MenuItem>
                 <MenuItem value="premium">Premium Users</MenuItem>
@@ -270,6 +335,52 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
                 <MenuItem value="free">Free Users</MenuItem>
               </Select>
             </FormControl>
+
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 210 } }}>
+              <Select
+                value={selectedPromoter}
+                displayEmpty
+                MenuProps={{ PaperProps: { sx: { maxHeight: 320 } } }}
+                onChange={(e) => handlePromoterFilterChange(e.target.value)}
+              >
+                <MenuItem value="all">All Promoters</MenuItem>
+                <MenuItem value="__none__">Direct (No Promoter)</MenuItem>
+                {selectedPromoter !== "all" &&
+                  selectedPromoter !== "__none__" &&
+                  !promoterOptions.some((p) => p.id === selectedPromoter) && (
+                    <MenuItem value={selectedPromoter}>{selectedPromoter}</MenuItem>
+                  )}
+                {promoterOptions.map((p) => (
+                  <MenuItem key={p.id} value={p.id}>
+                    {p.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            {hasActiveFilters && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleClearFilters}
+                sx={{
+                  height: 40,
+                  whiteSpace: "nowrap",
+                  textTransform: "none",
+                  fontWeight: 600,
+                  borderRadius: "8px",
+                  borderColor: SANGAM_TOKENS.sandBorder,
+                  color: SANGAM_TOKENS.inkMuted,
+                  "&:hover": {
+                    borderColor: SANGAM_TOKENS.midnightInk,
+                    color: SANGAM_TOKENS.midnightInk,
+                    backgroundColor: SANGAM_TOKENS.sandSoft,
+                  },
+                }}
+              >
+                Clear
+              </Button>
+            )}
           </Stack>
         </Stack>
       </Paper>
@@ -279,7 +390,7 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
         data={filteredUsers}
         customStyles={customStyles}
         isLoading={isLoading}
-        totalRows={data?.totalRecords || filteredUsers.length}
+        totalRows={tableData?.totalRecords ?? filteredUsers.length}
         paginationModel={paginationModel}
         setPaginationModel={setPaginationModel}
         rowsPerPageOptions={[10, 20, 50, 100]}
@@ -289,6 +400,12 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
           </Typography>
         }
         progressComponent={<LoadingTextSpinner />}
+      />
+
+      <AdminUserProfileDialog
+        open={Boolean(viewUserRow)}
+        onClose={() => setViewUserRow(null)}
+        user={viewUserRow}
       />
 
       <UserUpgradeDialog
