@@ -1,6 +1,7 @@
 const Profile = require("../models/profile");
 const { getCasteFilter } = require("../utils/casteFilter");
 const UserModel = require("../models/user");
+const PromotersModel = require("../models/promoters/Promoters");
 const TransactionModel = require("../models/Transactions/OnlineTransaction");
 const { blurAndGetURL } = require("../utils/ImageBlur");
 const { processUserImages } = require("../utils/SecureImageHandler");
@@ -387,6 +388,9 @@ const getAllUserDetails = async (req, res) => {
     const rawDiet = String(sourceParams.diet || "").trim();
     const verifiedOnly = sourceParams.verifiedOnly === true || sourceParams.verifiedOnly === "true";
     const rawSearch = String(sourceParams.search || "").trim();
+    const rawPromoter = String(
+      sourceParams.promoterId || sourceParams.promoter || sourceParams.refered_by || ""
+    ).trim();
     const rawFromDate = String(sourceParams.fromDate || "").trim();
     const rawToDate = String(sourceParams.toDate || "").trim();
 
@@ -558,6 +562,41 @@ const getAllUserDetails = async (req, res) => {
       }
       if (Object.keys(dateFilter).length > 0) {
         andConditions.push({ createdAt: dateFilter });
+      }
+    }
+
+    if (rawPromoter && isAdmin && rawPromoter.toLowerCase() !== "all") {
+      if (rawPromoter === "__none__") {
+        andConditions.push({
+          $or: [
+            { refered_by: { $exists: false } },
+            { refered_by: null },
+            { refered_by: "" },
+            { refered_by: "-" },
+          ],
+        });
+      } else {
+        const escapedPromoter = escapeRegex(rawPromoter);
+        const exactPromoterRx = new RegExp(`^\\s*${escapedPromoter}\\s*$`, "i");
+        const promoterDoc = await PromotersModel.findOne({
+          $or: [{ promoter_id: exactPromoterRx }, { username: exactPromoterRx }],
+        })
+          .select({ promoter_id: 1, username: 1 })
+          .lean();
+
+        const promoterCodes = Array.from(
+          new Set(
+            [rawPromoter, promoterDoc?.promoter_id, promoterDoc?.username]
+              .map((c) => String(c || "").trim())
+              .filter(Boolean)
+          )
+        );
+        const promoterRxList = promoterCodes.map(
+          (code) => new RegExp(`^\\s*${escapeRegex(code)}\\s*$`, "i")
+        );
+        andConditions.push({
+          $or: [{ refered_by: { $in: promoterRxList } }, { refered_name: { $in: promoterRxList } }],
+        });
       }
     }
 

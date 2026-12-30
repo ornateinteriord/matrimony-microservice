@@ -1,5 +1,6 @@
 import React from "react";
-import { Button, Typography, Chip, Tooltip, Box } from "@mui/material";
+import { Button, Typography, Chip, Tooltip, Box, IconButton } from "@mui/material";
+import { VisibilityOutlined as VisibilityIcon } from "@mui/icons-material";
 import { getRelativeTime } from "./common/date";
 import { ViewImagesComponent } from "../components/Admin/imageVarify/ImageVerificationdata";
 import { SANGAM_TOKENS } from "../theme/theme";
@@ -665,6 +666,7 @@ export const getPromotersDataColumns = (handleStatusChange) => [
 ];
 
 export interface UserTableInlineActions {
+  onViewProfile?: (row: any) => void;
   onUpgrade?: (row: any) => void;
   onResetPassword?: (row: any) => void;
   onToggleStatus?: (regno: string, status: string) => void;
@@ -773,7 +775,7 @@ export const getUserTableColumns = (
   if (inlineActions) {
     cols.push({
       name: "Actions",
-      minWidth: "265px",
+      minWidth: "305px",
       grow: 1.5,
       ignoreRowClick: true,
       allowOverflow: true,
@@ -791,6 +793,29 @@ export const getUserTableColumns = (
               py: 0.75,
             }}
           >
+            {inlineActions.onViewProfile && (
+              <Tooltip title="View Profile" arrow>
+                <IconButton
+                  size="small"
+                  aria-label={`View profile for ${row?.username || regno || "user"}`}
+                  onClick={() => inlineActions.onViewProfile?.(row)}
+                  sx={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: "6px",
+                    border: "1px solid #D6CEC2",
+                    backgroundColor: "#FFFFFF",
+                    color: SANGAM_TOKENS.midnightInk,
+                    "&:hover": {
+                      backgroundColor: SANGAM_TOKENS.sandSoft,
+                      borderColor: SANGAM_TOKENS.midnightInk,
+                    },
+                  }}
+                >
+                  <VisibilityIcon sx={{ fontSize: 17 }} />
+                </IconButton>
+              </Tooltip>
+            )}
             {inlineActions.onUpgrade && (
               <Button
                 size="small"
