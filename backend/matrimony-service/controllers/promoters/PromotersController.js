@@ -26,7 +26,12 @@ const getPaginationParams = (req) => {
 
 const getPromoters = async (req, res) => {
   try {
-    const Promoters = await PromotersModel.find().sort({ _id: -1 }).lean();
+    const status = String(req.query?.status || "").trim();
+    const filter =
+      status && status.toLowerCase() !== "all"
+        ? { status: { $regex: new RegExp(`^${escapeRegex(status)}$`, "i") } }
+        : {};
+    const Promoters = await PromotersModel.find(filter).sort({ _id: -1 }).lean();
     res.status(200).json({ success: true, Promoters });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

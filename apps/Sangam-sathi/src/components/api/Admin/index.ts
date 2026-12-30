@@ -294,11 +294,15 @@ export const usePromotersTransactions = () => {
   });
 };
 
-export const usePromoters = () => {
+export const usePromoters = (status?: string) => {
+  const normalizedStatus = status ? String(status).trim() : "";
   return useQuery({
-    queryKey: ['promoters'],
+    queryKey: ['promoters', normalizedStatus || 'all'],
     queryFn: async () => {
-      const response = await get('/api/admin/all-promoters');
+      const response = await get(
+        '/api/admin/all-promoters',
+        normalizedStatus ? { status: normalizedStatus } : undefined
+      );
       if (!response.success) {
         throw new Error(response.message || 'Failed to fetch promoters');
       }

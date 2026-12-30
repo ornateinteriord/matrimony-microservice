@@ -61,7 +61,7 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
     mutateAsync: fetchUsersAsync,
   } = getAllUserProfiles();
 
-  const { data: promotersData = [] } = usePromoters();
+  const { data: promotersData = [] } = usePromoters("active");
   const upgradeUserMutation = UpgradeUserStatus();
   const { mutateAsync: resetPassword, isPending: isResetting } = UserResetPassword();
 
@@ -69,6 +69,7 @@ const UserTable: React.FC<UserTableProps> = ({ embedded = false }) => {
     const seen = new Set<string>();
     const list: Array<{ id: string; label: string }> = [];
     for (const p of Array.isArray(promotersData) ? promotersData : []) {
+      if (String(p?.status || "").trim().toLowerCase() !== "active") continue;
       const code = String(p?.promoter_id || "").trim();
       if (!code) continue;
       const key = code.toUpperCase();
